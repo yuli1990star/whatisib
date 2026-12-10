@@ -3,7 +3,7 @@
 {% block main %}
 <div class="prose">
 <h1>Scholars</h1>
-<p>{{ s.n_scholars_fmt }} researchers with at least two IB papers. A paper counts as IB if it appeared in an IB journal, or if its content sits close to JIBS wherever it was published.</p>
+<p>{{ s.n_scholars_fmt }} researchers with at least two IB papers. A paper counts as IB if it appeared in an IB journal, or if most of the papers closest to it in content are IB papers, wherever it was published.</p>
 </div>
 <div class="finder ui">
   <input type="search" id="q" placeholder="Search by name or institution" aria-label="Search by name or institution">

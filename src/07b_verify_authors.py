@@ -128,6 +128,18 @@ with open(D / "review_possible_splits.csv", "w", newline="") as f:
     wr.writerow(["name_a", "id_a", "papers_a", "name_b", "id_b", "papers_b", "shared_coauthors", "shared_insts"])
     wr.writerows(sorted(rows, key=lambda r: -(r[2] + r[5])))
 
+# manual decisions on possible splits (data/manual_merges.json), then resolve chains
+mm = D / "manual_merges.json"
+if mm.exists():
+    for p in json.load(open(mm))["same_person"]:
+        if p["merge"] != p["keep"]:
+            merge[p["merge"]] = p["keep"]
+def root(x):
+    seen = set()
+    while x in merge and x not in seen:
+        seen.add(x); x = merge[x]
+    return x
+merge = {k: root(k) for k in merge if root(k) != k}
 json.dump(merge, open(D / "author_merge.json", "w"), indent=0)
 
 # ---- 3 + 4. affiliation checks

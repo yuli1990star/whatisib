@@ -21,8 +21,7 @@
       <label><input type="radio" name="col" value="pull"> JIBS or SMJ</label></fieldset>
     <fieldset><legend>Show papers from</legend>
       <label><input type="checkbox" value="ib" checked> IB journals</label>
-      <label><input type="checkbox" value="strategy_anchor" checked> SMJ</label>
-      <label><input type="checkbox" value="comparison" checked> Other management</label></fieldset>
+      <label><input type="checkbox" value="other" checked> Other journals</label></fieldset>
     <div><div class="yr"><span>Up to</span><span id="yrv"></span></div>
       <input type="range" id="yr" min="${D.y0}" max="${D.y1}" value="${D.y1}" aria-label="Show papers published up to this year"></div>`;
   box.append(ctl);
@@ -31,8 +30,8 @@
   const zoom = Object.assign(document.createElement("div"), { className: "zoom", innerHTML: `<button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button>` });
   box.append(tip, card, zoom);
 
-  let colourBy = "topic", maxYear = D.y1, groups = new Set(["ib", "strategy_anchor", "comparison"]);
-  const visible = i => YR[i] <= maxYear && groups.has(G[J[i]] === "ib_anchor" || G[J[i]] === "ib_corpus" ? "ib" : G[J[i]]);
+  let colourBy = "topic", maxYear = D.y1, groups = new Set(["ib", "other"]);
+  const visible = i => YR[i] <= maxYear && groups.has(G[J[i]] === "ib_anchor" || G[J[i]] === "ib_corpus" ? "ib" : "other");
 
   // ---- colours: theme palette from data, pull = diverging IB..strategy
   const topicCol = D.topics.map(t => t.colour);
@@ -77,9 +76,20 @@
       const labs = zoomed ? D.topics : D.regions;
       ctx.font = zoomed ? "500 12px Sans, sans-serif" : "600 15px Serif, serif";
       ctx.textAlign = "center"; ctx.lineJoin = "round";
+      const placed = [];
+      const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
       for (const l of labs) {
-        const x = l.cx * scale + tx, y = l.cy * scale + ty;
+        const x = l.cx * scale + tx;
+        let y = l.cy * scale + ty;
         if (x < -50 || y < -20 || x > W + 50 || y > H + 20) continue;
+        const tw = ctx.measureText(l.label).width, lh = zoomed ? 16 : 24;
+        let box = null;
+        for (const dy of [0, lh, -lh, 2 * lh, -2 * lh]) {
+          const b = { x0: x - tw / 2 - 3, x1: x + tw / 2 + 3, y0: y + dy - lh + 4, y1: y + dy + 4 };
+          if (!placed.some(p => hit(p, b))) { box = b; y += dy; break; }
+        }
+        if (!box) continue;
+        placed.push(box);
         ctx.lineWidth = 4; ctx.strokeStyle = "rgba(236,239,235,.9)"; ctx.strokeText(l.label, x, y);
         ctx.fillStyle = "#17212B"; ctx.fillText(l.label, x, y);
       }

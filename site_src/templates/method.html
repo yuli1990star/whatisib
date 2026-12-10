@@ -3,18 +3,49 @@
 {% block main %}
 <div class="prose">
 <h1>Method</h1>
-<p>{{ method_intro }}</p>
+<p class="lede">How papers were collected, what counts as international business, how the map is drawn, and where the data are thin.</p>
+
+<h2>What counts as an IB paper</h2>
+<p>Every research article in seven IB journals counts: JIBS, Journal of World Business, International Business Review, Management International Review, Journal of International Management, Global Strategy Journal and Journal of International Business Policy.</p>
+<p>IB research also appears elsewhere, so we checked {{ n_other_journals }} other journals as well: SMJ, the general flagships of IB's parent disciplines (American Economic Review, Journal of Marketing, Journal of Finance, Journal of Applied Psychology) and nine management journals. A paper from these journals counts as IB when most of the papers closest to it in content are IB-journal papers. Concretely, we take its 20 most similar papers from other journals (a journal never votes for its own papers, so house style cannot decide) and require at least half of them to come from the IB journals. {{ rob.n_vote }} papers qualify this way.</p>
+<p>Book reviews, editorials, comments, replies, errata, indexes and similar items are removed first.</p>
+
+<h3>Robustness: a keyword definition</h3>
+<p>A simpler rule would call a paper IB when its title and abstract use IB vocabulary. Using {{ rob.n_keywords }} terms (international, multinational, foreign, FDI, cross-border, global, country, subsidiary, expatriate, export, emerging market, offshoring, host or home country, institutional or cultural distance, internationalization) and requiring at least two of them:</p>
+<ul>
+<li>{{ rob.vote_with_any_keyword_pct }}% of the papers admitted by the neighbour vote use at least one of these terms, and {{ rob.vote_with_keywords_pct }}% use two or more.</li>
+<li>{{ rob.keyword_with_vote_pct }}% of the papers admitted by the keyword rule are also admitted by the vote.</li>
+</ul>
+<p>The papers the keyword rule adds are mostly economics and finance studies that use cross-country data without engaging IB questions; the papers only the vote admits are mostly IB studies that name a country instead of using the word "international". We therefore use the vote.</p>
+
+<h2>How the map is drawn</h2>
+<p>The title and abstract of each paper are turned into a vector of 768 numbers by an open text-embedding model, <a href="https://huggingface.co/BAAI/bge-base-en-v1.5">BAAI/bge-base-en-v1.5</a>, run locally. Papers about similar things get similar vectors. UMAP projects the vectors onto two dimensions for the map. K-means groups the IB papers into 50 topics, and Ward clustering groups the topics into 10 broad areas. Topic names were drafted from each topic's most central papers with the help of an AI assistant and reviewed by hand; the topics and areas themselves come from the data and were not adjusted.</p>
+<p>Each paper has one main topic, which sets its colour and its place in the counts. About a third of papers sit almost as close to a second topic; topic pages list these under "Also close to this topic".</p>
+
+<h2>How close IB is to other fields</h2>
+<p>For each five-year window we average the vectors of all papers in the seven IB journals and compare that average with the average paper of SMJ, AER, Journal of Marketing, Journal of Finance and Journal of Applied Psychology in the same window (cosine similarity). Only the comparison journals' papers are used for this; they are not listed on the site unless they qualify as IB papers.</p>
+<p>The same comparison with JIBS alone standing in for the IB journals:</p>
+</div>
+{{ jibs_table|safe }}
+<div class="prose">
+
+<h2>Scholar directory</h2>
+<p>A scholar is listed with at least two IB papers. Names and identities come from OpenAlex author profiles. Profiles that share an ORCID are merged, as are profiles with compatible names that share a co-author or an institution; uncertain cases were checked by hand. The affiliation shown is the most recent dated evidence: the institution on the scholar's latest paper, or a newer current position recorded in their public ORCID record. When OpenAlex matched a paper to the wrong institution, the affiliation printed on the paper is shown instead.</p>
+
+<h2>Data</h2>
+<p>Bibliographic records come from <a href="https://openalex.org">OpenAlex</a>. Many publishers do not pass abstracts to open databases, so abstracts missing from OpenAlex for the IB journals were filled from Scopus and, for a few papers, from Semantic Scholar. Abstracts are used only to compute the vectors and are never shown or shared.</p>
+
 <h2>Journals</h2>
 </div>
 <table class="ui">
-<thead><tr><th>Journal</th><th>Role</th><th class="r">Papers</th><th class="r">With abstract</th></tr></thead>
+<thead><tr><th>Journal</th><th>Included</th><th class="r">IB papers</th><th class="r">With abstract</th></tr></thead>
 <tbody>
-{% for j in journals %}<tr><td>{{ j.name }}</td><td>{{ j.role }}</td><td class="r num">{{ j.n }}</td><td class="r num">{{ j.pct }}%</td></tr>
+{% for j in journals %}<tr><td>{{ j.name }}</td><td>{{ j.how }}</td><td class="r num">{{ j.n }}</td><td class="r num">{{ j.pct }}</td></tr>
 {% endfor %}
 </tbody></table>
 <div class="prose">
 <h2>Coverage by decade</h2>
-<p>Share of papers with an abstract we could use. Only papers with an abstract are placed on the map; all papers count in the scholar directory. Cells below 70% are marked.</p>
+<p>Share of papers in the seven IB journals with an abstract we could use, by decade. (Papers in other journals can only qualify as IB through their abstract, so they all have one.) Only papers with an abstract are placed on the map; all count in the scholar directory. Cells below 70% are marked; empty cells have fewer than ten papers. {{ s.end_year }} is a partial year.</p>
 </div>
 <table class="ui coverage">
 <thead><tr><th>Journal</th>{% for d in decades %}<th class="r">{{ d }}s</th>{% endfor %}</tr></thead>
@@ -22,4 +53,14 @@
 {% for row in coverage %}<tr><td>{{ row.j }}</td>{% for c in row.cells %}<td class="r num {% if c is not none and c < 70 %}lo{% endif %}">{% if c is none %}{% else %}{{ c }}%{% endif %}</td>{% endfor %}</tr>
 {% endfor %}
 </tbody></table>
+<div class="prose">
+<h2>Limitations</h2>
+<ul>
+<li>Coverage is thinner before 1990, especially for Management International Review, whose abstracts we could not obtain before 2000.</li>
+<li>The map reflects how papers are written, not only what they study; a change in writing conventions can look like a change in content.</li>
+<li>Author profiles in OpenAlex are sometimes split or merged incorrectly. Corrections are welcome at <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>.</li>
+<li>The journal list is a choice. Book chapters, other IB outlets and working papers are not included.</li>
+</ul>
+<p>Code: <a href="{{ s.repo_url }}">{{ s.repo_url }}</a>.</p>
+</div>
 {% endblock %}

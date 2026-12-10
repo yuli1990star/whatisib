@@ -5,16 +5,17 @@
 <h1>{{ a.name }}</h1>
 <dl class="facts">
   {% if a.inst %}<dt>Latest affiliation</dt><dd>{{ a.inst }}{% if a.country %}, {{ a.country }}{% endif %} <span class="meta">(on {{ a.inst_year }} paper)</span></dd>{% endif %}
-  <dt>IB papers</dt><dd class="num">{{ a.n_ib }} of {{ a.n_papers }} papers in our journals</dd>
+  <dt>IB papers</dt><dd class="num">{{ a.n_ib }}</dd>
   <dt>Active</dt><dd class="num">{{ a.first_year }} to {{ a.last_year }}</dd>
   <dt>Profiles</dt><dd>{% if a.orcid %}<a href="{{ a.orcid }}">ORCID</a>, {% endif %}<a href="https://openalex.org/{{ a.id }}">OpenAlex</a></dd>
 </dl>
 <h2>Papers</h2>
 <ul class="papers">
 {% for p in a.papers %}
-  <li><div class="t">{% if p.ib %}<span class="ib-flag" title="IB paper"></span>{% endif %}{% if p.doi %}<a href="{{ p.doi }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</div>
+  <li><div class="t">{% if p.doi %}<a href="{{ p.doi }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</div>
   <div class="meta">{{ p.authors }}. <i>{{ p.journal }}</i>, {{ p.year }}.</div></li>
 {% endfor %}
 </ul>
-<p class="note">A blue dot marks an IB paper. Missing or merged papers usually mean OpenAlex has split or merged author profiles; fixing the OpenAlex profile fixes this page at the next update.</p>
+<p class="note">Only IB papers are listed: papers in IB journals, and papers elsewhere whose closest neighbours are mostly IB papers. Missing or merged papers usually mean OpenAlex has split or merged author profiles; fixing the OpenAlex profile fixes this page at the next update.</p>
+<p class="note"><a href="mailto:corrections@whatisib.org?subject={{ ('Correction: ' ~ a.name)|urlencode }}&amp;body={{ ('Page: https://whatisib.org/scholars/' ~ a.id ~ '/\n\nWhat should change:\n')|urlencode }}">Report an error on this page</a></p>
 {% endblock %}

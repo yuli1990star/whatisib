@@ -10,7 +10,7 @@
 </head>
 <body>
 <header class="top">
-  <a class="mark" href="/">What is <span>IB</span>?</a>
+  <a class="mark" href="/">What is <span>IB</span>?</a><span class="beta ui">Beta</span>
   <nav aria-label="Main">
     <a href="/" {% if page=='home' %}aria-current="page"{% endif %}>Map</a>
     <a href="/themes/" {% if page=='themes' %}aria-current="page"{% endif %}>Themes</a>
@@ -23,7 +23,7 @@
 </main>
 <footer>
   <p>Built by Yu Li. Bibliographic data from <a href="https://openalex.org">OpenAlex</a> (CC0). The site shows titles, authors and links to the publisher; it does not show abstracts or full text.</p>
-  <p>Data as of {{ s.data_date }}. {% if s.zenodo_doi %}Cite as <a href="https://doi.org/{{ s.zenodo_doi }}">doi:{{ s.zenodo_doi }}</a>.{% endif %} Code on <a href="{{ s.repo_url }}">GitHub</a>.</p>
+  <p>Data as of {{ s.data_date }}. {% if s.zenodo_doi %}Cite as <a href="https://doi.org/{{ s.zenodo_doi }}">doi:{{ s.zenodo_doi }}</a>.{% endif %} Code on <a href="{{ s.repo_url }}">GitHub</a>. Corrections to <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>.</p>
 </footer>
 {% block scripts %}{% endblock %}
 </body>

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ t.label }}: IB research theme{% endblock %}
+{% block main %}
+<div class="prose">
+<p class="meta"><a href="/themes/">Themes</a>, {{ t.region }}</p>
+<h1>{{ t.label }}</h1>
+{% if t.desc %}<p class="lede">{{ t.desc }}</p>{% endif %}
+<dl class="facts">
+  <dt>Papers</dt><dd class="num">{{ t.n }}</dd>
+  <dt>Main journals</dt><dd>{{ t.journals }}</dd>
+</dl>
+<h2>Share of IB papers over time</h2>
+<figure class="trend">{{ t.chart|safe }}
+<figcaption class="note">Papers in this topic as a share of all IB papers, by five-year window. {{ w1 }} is the last complete window; {{ partial }} papers are left out.</figcaption></figure>
+<h2>Most central papers</h2>
+<ul class="papers">
+{% for p in t.central %}<li><div class="t">{% if p.doi %}<a href="{{ p.doi }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</div>
+<div class="meta">{{ p.authors }}. <i>{{ p.journal }}</i>, {{ p.year }}.</div></li>
+{% endfor %}</ul>
+{% if t.also %}
+<h2>Also close to this topic</h2>
+<p class="note">{{ t.also_n }} papers have their main topic elsewhere but sit almost as close to this one. The closest of them:</p>
+<ul class="papers">
+{% for p in t.also %}<li><div class="t">{% if p.doi %}<a href="{{ p.doi }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</div>
+<div class="meta">{{ p.authors }}. <i>{{ p.journal }}</i>, {{ p.year }}. Main topic: <a href="/themes/{{ p.main_slug }}/">{{ p.main }}</a>.</div></li>
+{% endfor %}</ul>
+{% endif %}
+<h2>Most active scholars in this topic</h2>
+<ul class="people">
+{% for a in t.authors %}<li>{% if a.page %}<a href="/scholars/{{ a.id }}/">{{ a.name }}</a>{% else %}{{ a.name }}{% endif %} <span class="meta num">{{ a.n }} papers</span></li>
+{% endfor %}</ul>
+</div>
+{% endblock %}

@@ -1,4 +1,4 @@
-"""Map layout and topics for the papers drawn on the map (all groups except reference anchors).
+"""Map layout and topics for IB papers only (IB-journal papers plus IB-by-vote papers elsewhere).
 
 UMAP (cosine, n_neighbors 15, min_dist 0.1, seed 42) on the embeddings -> 2D
 k-means (50, seed 42) on the embeddings -> topics
@@ -23,7 +23,14 @@ info = {}
 for l in open(D / "corpus.jsonl"):
     w = json.loads(l)
     info[w["work_id"]] = w
-keep = np.array([info[i]["group"] != "reference_anchors" for i in ids])
+ex = set(json.load(open(D / "exclude_ids.json")))
+vote = {}
+for l in open(D / "scores.jsonl"):
+    r = json.loads(l); vote[r["work_id"]] = r.get("ib_vote")
+def is_ib(i):
+    v = vote.get(i)
+    return info[i]["group"] in ("ib_anchor", "ib_corpus") or (v is not None and v >= 0.5)
+keep = np.array([i not in ex and is_ib(i) for i in ids])   # the map shows IB papers only
 ids_m = [i for i, k in zip(ids, keep) if k]
 X = E[keep]
 print("papers on map:", len(ids_m))

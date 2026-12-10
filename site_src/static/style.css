@@ -136,3 +136,23 @@ footer p { max-width: 75ch; margin: .2rem 0; }
 .card button { position: absolute; right: .4rem; top: .3rem; all: unset; cursor: pointer; color: var(--graphite); font-size: 1.2rem; padding: .1rem .4rem; }
 .zoom { position: absolute; right: 1rem; top: 1rem; display: flex; flex-direction: column; }
 .zoom button { font: 500 1.1rem var(--sans); width: 2rem; height: 2rem; border: 1px solid var(--rule); background: var(--paper); cursor: pointer; }
+
+/* Themes */
+.region h2 { margin-top: 3rem; }
+.themes td:first-child a { font: 600 1rem var(--serif); text-decoration: none; }
+.themes svg { display: block; }
+.trend svg { width: 100%; max-width: 40rem; height: auto; }
+.trend { margin: 0 0 1rem; }
+.people { list-style: none; padding: 0; columns: 2 16rem; }
+.people li { padding: .25rem 0; break-inside: avoid; }
+
+/* Home finding */
+.finding { max-width: 60rem; margin: 3rem 0 1rem; }
+.finding figure { margin: 1rem 0 .5rem; }
+.drift { width: 100%; height: auto; font-family: var(--sans); }
+.drift .ax { font-size: 12px; fill: var(--graphite); }
+.drift .lab { font-size: 13px; fill: var(--graphite); }
+.drift .lab.hl { fill: var(--ink); font-weight: 600; }
+details summary { cursor: pointer; color: var(--ib); font-size: .9rem; margin: .5rem 0; }
+table.small { font-size: .8rem; }
+.beta { font-size: .75rem; color: var(--graphite); border: 1px solid var(--rule); border-radius: 3px; padding: .05rem .35rem; margin-left: -1.4rem; align-self: center; }

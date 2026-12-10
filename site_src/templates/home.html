@@ -11,6 +11,15 @@
     {% if not s.map_ready %}<div class="pending">The map appears here once the embeddings are done.</div>{% endif %}
   </div>
 </section>
+{% if drift %}
+<section class="finding">
+  <h2>How close is IB to its neighbouring fields?</h2>
+  <p class="prose">Each line compares the average paper in the seven IB journals with the average paper in a neighbouring field's flagship journal from the same five years. Higher means the two read more alike. IB moved closer to strategy from the 1980s to the mid-1990s; since 2010 the two have drifted slightly apart. Over the same decades IB moved away from economics and closer to organizational behaviour.</p>
+  <figure>{{ drift.chart|safe }}
+  <figcaption class="note">Cosine similarity between the mean text embeddings of the two sets of papers. For scale: two random halves of the same journal score about 0.998, and SMJ and AMJ in 2015 to 2019 score 0.976. The pattern is the same when JIBS alone stands in for the IB journals (see <a href="/method/">Method</a>).</figcaption></figure>
+  <details><summary class="ui">Show the numbers</summary>{{ drift.table|safe }}</details>
+</section>
+{% endif %}
 <div class="entries">
   <div><a href="/themes/">Themes</a><p>The topics IB research clusters into, and how each has grown or faded since {{ s.start_year }}.</p></div>
   <div><a href="/scholars/">Scholars</a><p>{{ s.n_scholars_fmt }} researchers with two or more IB papers, wherever they published them.</p></div>
