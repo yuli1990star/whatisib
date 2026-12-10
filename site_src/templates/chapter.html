@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ c.title }}: What is international business?{% endblock %}
+{% block desc %}{{ c.lede_plain }}{% endblock %}
+{% block main %}
+<div class="wrap">
+<p class="kicker">Chapter {{ c.n }}</p>
+<h1>{{ c.title }}</h1>
+<p class="lede">{{ c.lede|safe }}</p>
+{% if c.stats %}<div class="stats">{% for v, l in c.stats %}<div><b>{{ v }}</b><span>{{ l }}</span></div>{% endfor %}</div>{% endif %}
+{% for sec in c.sections %}
+<section class="scrolly" data-key="{{ sec.key }}">
+  <div class="graphic">
+    <div class="head"><b>{{ sec.title }}</b></div>
+    <svg role="img" aria-label="{{ sec.title }}"></svg>
+    <div class="caption">{{ sec.caption }}</div>
+  </div>
+  <div class="steps">
+  {% for st in sec.steps %}<div class="step" data-hl='{{ st.hl|tojson }}'><span class="k">{{ '%02d' % loop.index }}</span>{{ st.text|safe }}</div>
+  {% endfor %}</div>
+</section>
+{% endfor %}
+{% if c.body %}<div class="prose">{{ c.body|safe }}</div>{% endif %}
+{% if c.next %}<a class="next" href="/chapters/{{ c.next.slug }}/"><small>Up next: chapter {{ c.next.n }}</small><b>{{ c.next.q }}</b><span>Continue reading</span></a>{% endif %}
+</div>
+<script type="application/json" id="chdata">{{ chdata|safe }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/d3.min.js"></script><script src="/static/charts.js"></script>{% endblock %}

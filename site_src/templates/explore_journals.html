@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Journal comparison{% endblock %}
+{% block main %}
+<div class="wrap">
+<p class="kicker">Explore</p>
+<h1>Journal comparison</h1>
+<p class="lede">The seven IB journals share a field but not an agenda. How their papers spread across the ten areas, and how close each journal reads to SMJ.</p>
+<h2>What each journal publishes</h2>
+<p class="prose note">Share of each journal's mapped papers in each area. Darker cells are larger shares.</p>
+<div style="overflow-x:auto"><table class="ui heat">
+<thead><tr><th>Area</th>{% for j in jcols %}<th class="r">{{ j }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in heat %}<tr><td>{{ row.area }}</td>{% for c in row.cells %}<td class="v" style="background:{{ c.bg }};color:{{ c.fg }}">{{ c.txt }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>
+<h2>How close each journal reads to SMJ</h2>
+<div class="panel"><div class="picker" id="jpicker"></div><svg id="jsim" role="img" aria-label="Similarity of each IB journal to SMJ over time"></svg>
+<p class="note">Cosine similarity between the average paper of each journal and the average SMJ paper of the same five years.</p></div>
+<h2>At a glance</h2>
+<table class="ui"><thead><tr><th>Journal</th><th class="r">IB papers</th><th class="r">First year in our data</th><th class="r">Median citations (papers to 2020)</th></tr></thead>
+<tbody>{% for j in facts %}<tr><td>{{ j.name }}</td><td class="r num">{{ j.n }}</td><td class="r num">{{ j.first }}</td><td class="r num">{{ j.cites }}</td></tr>{% endfor %}</tbody></table>
+</div>
+<script type="application/json" id="jdata">{{ jdata|safe }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/d3.min.js"></script><script src="/static/charts.js"></script><script src="/static/explore.js"></script>{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Topic lifecycles{% endblock %}
+{% block main %}
+<div class="wrap">
+<p class="kicker">Explore</p>
+<h1>Topic lifecycles</h1>
+<p class="lede">How each of the 50 topics has risen or faded, as a share of all IB papers in each five-year window. Pick up to three topics to compare.</p>
+<div class="panel">
+  <div class="picker" id="picker"></div>
+  <svg id="lc" role="img" aria-label="Topic shares over time"></svg>
+  <p class="caption note">Share of IB papers in each five-year window, {{ w0 }} to {{ w1 }}. Windows with fewer than 50 IB papers are left out.</p>
+</div>
+<h2>Largest changes</h2>
+<p class="prose">Change in share between 1995 to 2004 and 2015 to 2024.</p>
+<table class="ui">
+<thead><tr><th>Topic</th><th class="r">1995 to 2004</th><th class="r">2015 to 2024</th><th class="r">Change</th></tr></thead>
+<tbody>{% for t in table %}<tr><td><a href="/themes/{{ t.slug }}/">{{ t.label }}</a></td><td class="r num">{{ t.early }}</td><td class="r num">{{ t.late }}</td><td class="r num">{{ t.change }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+<script type="application/json" id="lcdata">{{ lcdata|safe }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/d3.min.js"></script><script src="/static/charts.js"></script><script src="/static/explore.js"></script>{% endblock %}

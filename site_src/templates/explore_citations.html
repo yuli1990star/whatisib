@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Citation flows{% endblock %}
+{% block main %}
+<div class="wrap">
+<p class="kicker">Explore</p>
+<h1>Citation flows</h1>
+<p class="lede">Where the references in IB-journal papers point, among the 21 journals in our data, and how that has changed since the late 1970s.</p>
+<div class="multiples" id="cmult"></div>
+<p class="note">Each panel shows the share of IB-journal papers' references to the 21 journals that go to one group, by five-year window. About {{ cover }} of all references in IB-journal papers point to one of these journals; the rest go to books, other journals and working papers.</p>
+<h2>And the other direction</h2>
+<div class="panel"><svg id="csmj" role="img" aria-label="Share of SMJ references going to IB journals"></svg>
+<p class="note">Share of SMJ papers' references to the 21 journals that go to the seven IB journals.</p></div>
+</div>
+<script type="application/json" id="cdata">{{ cdata|safe }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/d3.min.js"></script><script src="/static/charts.js"></script><script src="/static/explore.js"></script>{% endblock %}

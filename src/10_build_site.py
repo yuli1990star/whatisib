@@ -34,6 +34,9 @@ def country_name(code):
     except Exception:
         return None
 
+import re as _re
+slug = lambda x: _re.sub(r"[^a-z0-9]+", "-", x.lower()).strip("-")
+
 # ---- papers
 scores = {}
 EXCLUDE = set(json.load(open(D / "exclude_ids.json"))) if (D / "exclude_ids.json").exists() else set()
@@ -131,7 +134,8 @@ if layout_f.exists():
     topics_out = []
     for t in range(n_t):
         cx, cy = centre(tarr == t)
-        topics_out.append({"label": (labels.get("topics") or {}).get(str(t), f"Topic {t + 1}"), "cx": cx, "cy": cy,
+        lab_t = (labels.get("topics") or {}).get(str(t), f"Topic {t + 1}")
+        topics_out.append({"label": lab_t, "slug": slug(lab_t), "cx": cx, "cy": cy,
                            "colour": reg_colour[t_reg[t]], "region": t_reg[t]})
     regions_out = []
     for k in range(n_r):
@@ -139,18 +143,19 @@ if layout_f.exists():
         regions_out.append({"label": (labels.get("regions") or {}).get(str(k), f"Region {k + 1}"), "cx": cx, "cy": cy,
                             "n": int((rarr == k).sum())})
     W = [papers[r["work_id"]] for r in L]
+    FL = json.load(open(D / "site" / "flags.json")) if (D / "site" / "flags.json").exists() else {}
     CH = 2000
     map_files = {
         "points": {"n": n_map, "x": qx.tolist(), "y": qy.tolist(), "t": tarr.tolist(),
                    "yr": [w["year"] for w in W], "j": [jidx[w["journal"]] for w in W], "p": pull.tolist(),
-                   "y0": min(w["year"] for w in W), "y1": max(w["year"] for w in W), "chunk": CH,
+                   "f": [FL.get(r["work_id"], 0) for r in L], "y0": min(w["year"] for w in W), "y1": max(w["year"] for w in W), "chunk": CH,
                    "journals": [{"abbr": j, "name": journals[j]["name"], "group": journals[j]["group"]} for j in jlist],
                    "topics": topics_out, "regions": sorted(regions_out, key=lambda r: -r["n"])},
         "meta": [[[w["title"], w["authors"], w["doi"]] for w in W[s:s + CH]] for s in range(0, n_map, CH)],
     }
 site = {
     "n_papers_fmt": f"{len(papers):,}", "n_mapped_fmt": f"{n_map:,}", "n_journals": len(cov), "n_map_journals": len(cov),
-    "start_year": S["start_year"], "end_year": S["end_year"],
+    "start_year": S["start_year"], "end_year": S["end_year"], "n_years": S["end_year"] - S["start_year"] + 1,
     "n_scholars_fmt": f"{len(scholars):,}", "active_since": ACTIVE_SINCE,
     "data_date": "10 December 2026", "zenodo_doi": None,
     "repo_url": "https://github.com/yuli1990star/whatisib", "map_ready": map_files is not None,
@@ -163,6 +168,17 @@ shutil.copytree(SRC / "static", OUT / "static")
 (OUT / "CNAME").write_text("whatisib.org\n")      # GitHub Pages custom domain
 (OUT / ".nojekyll").write_text("")
 env = Environment(loader=FileSystemLoader(SRC / "templates"), autoescape=select_autoescape())
+import sys as _sys; _sys.path.insert(0, str(ROOT / "src"))
+from chapters import CHAPTERS
+NAV = {"chapters": [{"n": i + 1, "slug": c["slug"], "q": c["q"]} for i, c in enumerate(CHAPTERS)],
+       "explore": [{"id": "map", "label": "Semantic map", "href": "/explore/map/"},
+                   {"id": "themes", "label": "Theme browser", "href": "/themes/"},
+                   {"id": "topics", "label": "Topic lifecycles", "href": "/explore/topics/"},
+                   {"id": "journals", "label": "Journal comparison", "href": "/explore/journals/"},
+                   {"id": "citations", "label": "Citation flows", "href": "/explore/citations/"},
+                   {"id": "scholars", "label": "Scholars", "href": "/scholars/"},
+                   {"id": "method", "label": "Method and data", "href": "/method/"}]}
+env.globals["nav"] = NAV
 def render(tpl, path, **kw):
     p = OUT / path; p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(env.get_template(tpl).render(s=site, **kw))
@@ -242,15 +258,113 @@ if map_files and td_f.exists():
                    partial=f"{wins[last] + 5} onward")
     render("themes.html", "themes/index.html", page="themes", regions=regions_pg, n_topics=len(TD["topics"]),
            w0=wins[first], w1=wins[last] + 4)
-# ---- drift chart for the home page
-drift = None
-if (D / "drift.json").exists():
-    import sys as _sys; _sys.path.insert(0, str(ROOT / "src"))
-    from chart_svg import drift_chart, drift_table
-    DR = json.load(open(D / "drift.json"))
-    ser = {k: DR["similarity"][k] for k in ["SMJ", "AER", "JM", "JF", "JAP"]}
-    drift = {"chart": drift_chart(DR["windows"], ser), "table": drift_table(DR["windows"], ser)}
-render("home.html", "index.html", page="home", drift=drift)
+# ---- chapters
+SD = D / "site"
+ld = lambda n: json.load(open(SD / n))
+DR = json.load(open(D / "drift.json"))
+GR, AR, CI, LC, GE, JO, TH = (ld(n) for n in ["growth.json", "areas.json", "citations.json", "lifecycle.json", "geography.json", "journals.json", "theories.json"])
+P = lambda v, d=0: f"{100 * v:.{d}f}%"
+wix = lambda y: CI["windows"].index(y)
+def gsum(y0, y1, keys=None):
+    return sum(v[y - 1970] for k, v in GR["series"].items() if keys is None or k in keys for y in range(y0, y1 + 1))
+areas_ix = {a: i for i, a in enumerate(AR["areas"])}
+ash = lambda a, y: AR["share"][areas_ix[a]][AR["windows"].index(y)]
+lct = {d["label"]: d for d in LC["topics"].values()}
+rg = lambda r, y: GE["share"][GE["regions"].index(r)][GE["windows"].index(y)]
+dsim = lambda j, y: DR["similarity"][j][DR["windows"].index(f"{y}-{y + 4}")]
+cs = CI["share"]
+N = {
+ "n_ib": f"{len(papers):,}", "partial": GR["partial_year"],
+ "per_year_now": f"{round(gsum(2020, 2024) / 5, -1):,.0f}", "per_year_1975": f"{round(gsum(1975, 1979) / 5):,}",
+ "share_other_now": P(gsum(2020, 2024, ["Other journals"]) / gsum(2020, 2024)),
+ "fin_trade_1975": P(ash("International finance and investment", 1975) + ash("Trade and development", 1975)),
+ "fin_trade_2020": P(ash("International finance and investment", 2020) + ash("Trade and development", 2020)),
+ "inst_1990": P(ash("Institutions, politics and governance", 1990)), "inst_2020": P(ash("Institutions, politics and governance", 2020)),
+ "sus_2020": P(ash("Sustainability and CSR", 2020), 1),
+ "smj_cite_peak": P(max(v for v in cs["Strategy (SMJ, Strategy Science)"] if v)), "smj_cite_now": P(cs["Strategy (SMJ, Strategy Science)"][wix(2020)]),
+ "self_cite_1990": P(cs["IB journals"][wix(1990)]), "self_cite_now": P(cs["IB journals"][wix(2020)]),
+ "smj_sim_1980": f"{dsim('SMJ', 1980):.3f}", "smj_sim_1995": f"{dsim('SMJ', 1995):.3f}", "smj_sim_2020": f"{dsim('SMJ', 2020):.3f}",
+ "aer_sim_1980": f"{dsim('AER', 1980):.3f}", "aer_sim_2020": f"{dsim('AER', 2020):.3f}",
+ "smj_to_ib_peak": P(max(v for v in CI["smj_to_ib"] if v), 1), "smj_to_ib_now": P(CI["smj_to_ib"][wix(2020)], 1),
+ "fin_cite_1980": P(cs["Finance"][wix(1980)]), "fin_cite_now": P(cs["Finance"][wix(2020)], 1),
+ "aer_cite_1980": P(cs["Economics"][wix(1980)]), "jm_cite_peak": P(max(v for v in cs["Marketing"] if v), 1), "jm_cite_now": P(cs["Marketing"][wix(2020)], 1),
+ "ijv_early": P(lct["International joint ventures"]["early"], 1), "ijv_late": P(lct["International joint ventures"]["late"], 1),
+ "nm_ratio": f"{lct['Nonmarket and political strategy']['late'] / lct['Nonmarket and political strategy']['early']:.0f}x",
+ "na_1975": P(rg("North America", 1975)), "na_2020": P(rg("North America", 2020)), "eu_2020": P(rg("Europe", 2020)),
+ "ea_2020": P(rg("East Asia", 2020)), "oc_2020": P(rg("Oceania", 2020)),
+ "cross_1975": P(GE["cross_country"][0]), "cross_2020": P(GE["cross_country"][-1]),
+ "inst_now": P(TH["share"]["Institutional theory"][-1], 1), "any_theory_now": P(TH["any"][-1]), "n_theories": len(TH["share"]),
+ "intl_now": P(TH["share"]["Internalization and transaction costs"][-1], 1), "legit_now": P(TH["share"]["Stakeholder theory and legitimacy"][-1], 1),
+ "dyncap_now": P(TH["share"]["Dynamic capabilities"][-1], 1),
+ "team_1975": f"{GE['mean_authors'][0]:.1f}", "team_2020": f"{GE['mean_authors'][-1]:.1f}",
+}
+fill = lambda t: t.format(**N)
+win_ok = lambda arr, ws: arr
+def chart_cfg(name):
+    if name == "growth":
+        return {"kind": "stack", "years": GR["years"], "partial": GR["partial_year"],
+                "series": {"IB journals": [sum(GR["series"][j][i] for j in GR["series"] if j != "Other journals") for i in range(len(GR["years"]))],
+                           "Other journals": GR["series"]["Other journals"]},
+                "launches": [[1993, "IBR"], [1997, "JWB"], [1998, "JIM"], [2011, "GSJ"], [2018, "JIBP"]]}
+    if name == "areas":
+        return {"kind": "lines", "x": AR["windows"], "series": {a: AR["share"][i] for i, a in enumerate(AR["areas"])}, "names": {}, "fmt": "pct", "window": True, "labelAll": False}
+    if name == "drift":
+        ks = ["SMJ", "AER", "JM", "JF", "JAP"]
+        names = {"SMJ": "Strategy (SMJ)", "AER": "Economics (AER)", "JM": "Marketing (JM)", "JF": "Finance (JF)", "JAP": "Org. behaviour (JAP)"}
+        return {"kind": "lines", "x": [int(w[:4]) for w in DR["windows"]], "series": {k: DR["similarity"][k] for k in ks}, "names": names, "fmt": "dec", "window": True}
+    if name == "cites":
+        return {"kind": "lines", "x": CI["windows"][1:], "series": {c: cs[c][1:] for c in CI["cats"]}, "names": {}, "fmt": "pct", "window": True}
+    if name == "smjcites":
+        return {"kind": "lines", "x": CI["windows"][1:], "series": {"SMJ citing IB journals": CI["smj_to_ib"][1:]}, "names": {}, "fmt": "pct", "window": True}
+    if name == "theory_any":
+        return {"kind": "lines", "x": TH["windows"], "series": {"Names a theory": TH["any"]}, "names": {}, "fmt": "pct", "window": True}
+    if name == "theories":
+        return {"kind": "lines", "x": TH["windows"][3:], "series": {k: v[3:] for k, v in TH["share"].items()}, "names": {}, "fmt": "pct", "window": True, "labelAll": False}
+    if name == "dumbbell":
+        srt = sorted(LC["topics"].values(), key=lambda d: d["change"])
+        rows = [dict(label=d["label"], early=d["early"], late=d["late"], kind="fall") for d in srt[:6]] + \
+               [dict(label=d["label"], early=d["early"], late=d["late"], kind="rise") for d in srt[::-1][:6]]
+        return {"kind": "dumbbell", "rows": rows}
+    if name == "geo":
+        keep = ["North America", "Europe", "East Asia", "Oceania"]
+        ser = {r: GE["share"][GE["regions"].index(r)] for r in keep}
+        ser["Rest of the world"] = [round(1 - sum(GE["share"][GE["regions"].index(r)][i] for r in keep), 4) for i in range(len(GE["windows"]))]
+        return {"kind": "lines", "x": GE["windows"], "series": ser, "names": {}, "fmt": "pct", "window": True}
+    if name == "collab":
+        return {"kind": "lines", "x": GE["windows"], "series": {"Cross-country co-authorship": GE["cross_country"]}, "names": {}, "fmt": "pct", "window": True}
+for i, c in enumerate(CHAPTERS):
+    cc = {"n": i + 1, "title": c["title"], "lede": fill(c["lede"]), "lede_plain": _re.sub("<[^>]+>", "", fill(c["lede"])),
+          "stats": [[fill(v), fill(l)] for v, l in c["stats"]], "body": fill(c.get("body", "")) if c.get("body") else None,
+          "next": NAV["chapters"][i + 1] if i + 1 < len(CHAPTERS) else None, "sections": []}
+    chdata = {}
+    for k, sec in enumerate(c["sections"]):
+        key = f"s{k}"; chdata[key] = chart_cfg(sec["chart"])
+        cc["sections"].append({"key": key, "title": sec["title"], "caption": fill(sec["caption"]),
+                               "steps": [{"hl": st["hl"], "text": fill(st["text"])} for st in sec["steps"]]})
+    render("chapter.html", f"chapters/{c['slug']}/index.html", page="ch-" + c["slug"], c=cc, chdata=json.dumps(chdata, separators=(",", ":")))
+
+# ---- explore pages
+render("explore_map.html", "explore/map/index.html", page="map")
+lc_items = sorted(LC["topics"].values(), key=lambda d: -abs(d["change"]))[:16]
+render("explore_topics.html", "explore/topics/index.html", page="topics", w0=LC["windows"][0], w1=LC["windows"][-1] + 4,
+       lcdata=json.dumps({"windows": LC["windows"], "topics": {t: {"label": d["label"], "share": d["share"]} for t, d in LC["topics"].items()},
+                          "initial": [t for t, d in LC["topics"].items() if d["label"] in ("International joint ventures", "Nonmarket and political strategy")]}),
+       table=[{"label": d["label"], "slug": slug(d["label"]), "early": P(d["early"], 1), "late": P(d["late"], 1),
+               "change": ("+" if d["change"] > 0 else "") + f"{100 * d['change']:.1f} pts"} for d in lc_items])
+IBJ = ["JIBS", "JWB", "IBR", "MIR", "JIM", "GSJ", "JIBP"]
+mx = max(max(JO["journals"][j]["mix"]) for j in IBJ)
+def cell(v):
+    t = v / mx; bg = f"rgba(31,78,121,{0.06 + 0.84 * t:.2f})"
+    return {"bg": bg, "fg": "#fff" if t > 0.5 else "#17212B", "txt": P(v)}
+heat = [{"area": a, "cells": [cell(JO["journals"][j]["mix"][i]) for j in IBJ]} for i, a in enumerate(JO["areas"])]
+heat.sort(key=lambda r: -sum(float(c["txt"][:-1]) for c in r["cells"]))
+render("explore_journals.html", "explore/journals/index.html", page="journals", jcols=IBJ, heat=heat,
+       jdata=json.dumps({"windows": JO["windows"], "journals": {j: {"sim_smj": JO["journals"][j]["sim_smj"]} for j in IBJ}, "initial": ["JIBS", "IBR", "GSJ"]}),
+       facts=[{"name": journals[j]["name"], "n": f"{JO['journals'][j]['n']:,}", "first": JO["journals"][j]["first"], "cites": JO["journals"][j]["median_cites"]} for j in IBJ])
+cover = sum(CI["refs_in_corpus"]) / sum(CI["refs_all"])
+render("explore_citations.html", "explore/citations/index.html", page="citations", cover=P(cover),
+       cdata=json.dumps({"windows": CI["windows"][1:], "cats": CI["cats"], "share": {c: v[1:] for c, v in cs.items()}, "smj_to_ib": CI["smj_to_ib"][1:]}))
+render("home.html", "index.html", page="home")
 render("scholars.html", "scholars/index.html", page="scholars")
 for sc in scholars:
     render("scholar.html", f"scholars/{sc['id']}/index.html", page="scholars", a=sc)
@@ -258,9 +372,10 @@ rob = json.load(open(D / "robustness.json")) if (D / "robustness.json").exists()
 rob["n_keywords"] = len(rob.get("keywords", []))
 rob["n_vote"] = f"{sum(1 for p in papers.values() if journals[p['journal']]['group'] not in IB_GROUPS):,}"
 jibs_table = ""
-if (D / "drift.json").exists():
+if True:
+    from chart_svg import drift_table
     jibs_table = drift_table(DR["windows"], {k: DR["similarity_jibs_only"][k] for k in ["SMJ", "AER", "JM", "JF", "JAP"]})
-render("method.html", "method/index.html", page="method", journals=jt, decades=decades, coverage=coverage,
+render("method.html", "method/index.html", page="method", theories=TH["patterns"], journals=jt, decades=decades, coverage=coverage,
        rob=rob, jibs_table=jibs_table, n_other_journals=len(journals) - 7)
 (OUT / "static" / "scholars.json").write_text(json.dumps(
     [[s["id"], s["name"], s["inst"] or "", s["n_ib"], s["first_year"], s["last_year"]] for s in scholars],

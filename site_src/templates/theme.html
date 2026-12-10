@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ t.label }}: IB research theme{% endblock %}
 {% block main %}
+<div class="wrap">
 <div class="prose">
 <p class="meta"><a href="/themes/">Themes</a>, {{ t.region }}</p>
 <h1>{{ t.label }}</h1>
@@ -29,5 +30,6 @@
 <ul class="people">
 {% for a in t.authors %}<li>{% if a.page %}<a href="/scholars/{{ a.id }}/">{{ a.name }}</a>{% else %}{{ a.name }}{% endif %} <span class="meta num">{{ a.n }} papers</span></li>
 {% endfor %}</ul>
+</div>
 </div>
 {% endblock %}

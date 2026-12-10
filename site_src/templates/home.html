@@ -1,29 +1,19 @@
 {% extends "base.html" %}
 {% block main %}
-<section class="hero">
-  <div class="hero-text">
-    <h1>What is international business?</h1>
-    <p class="lede">{{ s.n_mapped_fmt }} papers from {{ s.n_map_journals }} journals, {{ s.start_year }} to {{ s.end_year }}, placed by what they are about. Papers close together study similar things.</p>
-    <div class="poles"><span class="ib"><i></i>Close to JIBS</span><span class="st"><i></i>Close to SMJ</span></div>
-  </div>
-  <div class="mapbox" id="map">
-    <canvas aria-label="Map of {{ s.n_mapped_fmt }} papers"></canvas>
-    {% if not s.map_ready %}<div class="pending">The map appears here once the embeddings are done.</div>{% endif %}
-  </div>
-</section>
-{% if drift %}
-<section class="finding">
-  <h2>How close is IB to its neighbouring fields?</h2>
-  <p class="prose">Each line compares the average paper in the seven IB journals with the average paper in a neighbouring field's flagship journal from the same five years. Higher means the two read more alike. IB moved closer to strategy from the 1980s to the mid-1990s; since 2010 the two have drifted slightly apart. Over the same decades IB moved away from economics and closer to organizational behaviour.</p>
-  <figure>{{ drift.chart|safe }}
-  <figcaption class="note">Cosine similarity between the mean text embeddings of the two sets of papers. For scale: two random halves of the same journal score about 0.998, and SMJ and AMJ in 2015 to 2019 score 0.976. The pattern is the same when JIBS alone stands in for the IB journals (see <a href="/method/">Method</a>).</figcaption></figure>
-  <details><summary class="ui">Show the numbers</summary>{{ drift.table|safe }}</details>
-</section>
-{% endif %}
-<div class="entries">
-  <div><a href="/themes/">Themes</a><p>The topics IB research clusters into, and how each has grown or faded since {{ s.start_year }}.</p></div>
-  <div><a href="/scholars/">Scholars</a><p>{{ s.n_scholars_fmt }} researchers with two or more IB papers, wherever they published them.</p></div>
-  <div><a href="/method/">Method</a><p>Which journals, how papers are placed, and where the data are thin.</p></div>
+<div class="wrap">
+<p class="kicker">An empirical map of the field, {{ s.start_year }} to {{ s.end_year }}</p>
+<h1>What is international business?</h1>
+<p class="byline">By Yu Li</p>
+<p class="lede">Is IB being absorbed into strategy? Has it left its roots in economics behind? Which topics are rising and which are fading, and who is doing the research? To find out, every research paper in the seven IB journals since 1970, and every IB paper in fourteen neighbouring journals, was placed on a map by what it is about.</p>
+<div class="stats">
+  <div><b>{{ s.n_papers_fmt }}</b><span>IB papers</span></div>
+  <div><b>{{ s.n_journals }}</b><span>journals</span></div>
+  <div><b>{{ s.n_years }}</b><span>years</span></div>
+  <div><b>50</b><span>topics</span></div>
+</div>
+<div class="hero-map"><div class="mapbox" id="map"><canvas aria-label="Map of {{ s.n_mapped_fmt }} IB papers"></canvas><div class="pending">Loading the map</div></div></div>
+<p class="note">Each dot is a paper; papers close together are about similar things. Hover for titles, click for details, scroll to zoom. The <a href="/explore/map/">full map</a> has search and filters.</p>
+<a class="next" href="/chapters/{{ nav.chapters[0].slug }}/"><small>Start reading: chapter 1</small><b>{{ nav.chapters[0].q }}</b><span>Continue reading</span></a>
 </div>
 {% endblock %}
 {% block scripts %}<script src="/static/map.js" defer></script>{% endblock %}

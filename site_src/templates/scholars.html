@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Scholars of international business{% endblock %}
 {% block main %}
+<div class="wrap">
 <div class="prose">
+<p class="kicker">Explore</p>
 <h1>Scholars</h1>
 <p>{{ s.n_scholars_fmt }} researchers with at least two IB papers. A paper counts as IB if it appeared in an IB journal, or if most of the papers closest to it in content are IB papers, wherever it was published.</p>
 </div>
@@ -21,5 +23,6 @@
 </table>
 <div class="pager ui"><button id="prev">Previous</button><span class="meta" id="pg"></span><button id="next">Next</button></div>
 <p class="note">Affiliation is the one listed on the scholar's most recent paper in our data, with its year. Names and affiliations come from OpenAlex; corrections made there flow into the next update.</p>
+</div>
 {% endblock %}
 {% block scripts %}<script src="/static/scholars.js" defer></script>{% endblock %}

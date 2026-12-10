@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Semantic map of IB research{% endblock %}
+{% block main %}
+<div class="map-page">
+  <div class="bar" id="mapbar"></div>
+  <div class="mapbox" id="map"><canvas aria-label="Map of {{ s.n_mapped_fmt }} IB papers"></canvas><div class="pending">Loading the map</div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/map.js" defer></script>{% endblock %}

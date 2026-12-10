@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Method and coverage{% endblock %}
 {% block main %}
+<div class="wrap">
 <div class="prose">
+<p class="kicker">Explore</p>
 <h1>Method</h1>
 <p class="lede">How papers were collected, what counts as international business, how the map is drawn, and where the data are thin.</p>
 
@@ -27,6 +29,14 @@
 <p>The same comparison with JIBS alone standing in for the IB journals:</p>
 </div>
 {{ jibs_table|safe }}
+<div class="prose">
+
+<h2>Theories</h2>
+<p>The theory chapter counts papers whose title or abstract names a theory, using the dictionary below (case-insensitive regular expressions). It finds explicit mentions only: a paper that uses institutional arguments without naming them is not counted, and abstracts have become longer and more explicit over time.</p>
+</div>
+<table class="ui small"><thead><tr><th>Theory</th><th>Pattern</th></tr></thead><tbody>
+{% for k, v in theories.items() %}<tr><td>{{ k }}</td><td><code>{{ v }}</code></td></tr>{% endfor %}
+</tbody></table>
 <div class="prose">
 
 <h2>Scholar directory</h2>
@@ -62,5 +72,6 @@
 <li>The journal list is a choice. Book chapters, other IB outlets and working papers are not included.</li>
 </ul>
 <p>Code: <a href="{{ s.repo_url }}">{{ s.repo_url }}</a>.</p>
+</div>
 </div>
 {% endblock %}

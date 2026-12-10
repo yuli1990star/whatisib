@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Themes in international business research{% endblock %}
 {% block main %}
+<div class="wrap">
 <div class="prose">
+<p class="kicker">Explore</p>
 <h1>Themes</h1>
 <p>IB papers grouped into {{ n_topics }} topics by the text of their titles and abstracts, and the topics into {{ regions|length }} broader areas. The small line shows each topic's share of all IB papers in each five-year window from {{ w0 }} to {{ w1 }}.</p>
 </div>
@@ -16,4 +18,5 @@
 </tbody></table>
 </section>
 {% endfor %}
+</div>
 {% endblock %}
