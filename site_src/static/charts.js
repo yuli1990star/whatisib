@@ -69,39 +69,67 @@
     return { update };
   }
 
-  // ---------- stacked area for yearly growth ----------
-  function stack(svgEl, cfg) {
-    const W = 760, H = 360, m = { t: 14, r: 150, b: 30, l: 44 };
+  // ---------- stacked area (counts or shares), categorical colours, legend, highlight dims the rest ----------
+  const CAT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+  function stack(svgEl, cfg, legendEl) {
+    const W = 760, H = 360, m = { t: 14, r: 16, b: 30, l: 44 };
     const w = W - m.l - m.r, h = H - m.t - m.b;
     const svg = d3.select(svgEl), g = frame(svg, W, H, m);
-    const keys = Object.keys(cfg.series);
-    const rows = cfg.years.map((yv, i) => Object.assign({ year: yv }, ...keys.map(k => ({ [k]: cfg.series[k][i] }))))
-      .filter(r => r.year < cfg.partial);
-    const st = d3.stack().keys(keys)(rows);
-    const x = d3.scaleLinear().domain(d3.extent(rows, r => r.year)).range([0, w]);
-    const y = d3.scaleLinear().domain([0, d3.max(st[st.length - 1], d => d[1])]).nice().range([h, 0]);
-    g.append("g").attr("class", "grid").call(d3.axisLeft(y).ticks(5).tickSize(-w).tickFormat("")).call(s => s.select(".domain").remove());
-    g.append("g").attr("class", "ax").call(d3.axisLeft(y).ticks(5).tickSize(0)).call(s => s.select(".domain").remove()).selectAll("text").attr("dx", -6);
+    const keys = Object.keys(cfg.series), xs = cfg.x;
+    const rows = xs.map((xv, i) => Object.assign({ x: xv }, ...keys.map(k => ({ [k]: cfg.series[k][i] ?? 0 }))));
+    const st = d3.stack().keys(keys).offset(cfg.normalize ? d3.stackOffsetExpand : d3.stackOffsetNone)(rows);
+    const x = d3.scaleLinear().domain(d3.extent(xs)).range([0, w]);
+    const y = d3.scaleLinear().domain([0, cfg.normalize ? 1 : d3.max(st[st.length - 1], d => d[1])]).nice().range([h, 0]);
+    const yf = cfg.normalize ? d3.format(".0%") : d3.format(",");
+    g.append("g").attr("class", "ax").call(d3.axisLeft(y).ticks(5).tickFormat(yf).tickSize(0)).call(s => s.select(".domain").remove()).selectAll("text").attr("dx", -6);
     g.append("g").attr("class", "ax").attr("transform", `translate(0,${h})`).call(d3.axisBottom(x).tickFormat(d3.format("d")).ticks(8).tickSize(4));
-    const area = d3.area().x(d => x(d.data.year)).y0(d => y(d[0])).y1(d => y(d[1])).curve(d3.curveMonotoneX);
-    const fills = ["#2F6DB5", "#B7701B"];
-    const paths = st.map((s, i) => g.append("path").attr("d", area(s)).attr("fill", fills[i]).attr("stroke", "#fff").attr("stroke-width", 1));
-    st.forEach((s, i) => { const d = s[s.length - 1]; g.append("text").attr("class", "lab hl").attr("x", w + 10).attr("y", y((d[0] + d[1]) / 2) + 4).text(keys[i]); });
+    const area = d3.area().x(d => x(d.data.x)).y0(d => y(d[0])).y1(d => y(d[1])).curve(d3.curveMonotoneX);
+    const col = i => (cfg.colours && cfg.colours[i]) || CAT[i % CAT.length];
+    const paths = st.map((s, i) => g.append("path").attr("d", area(s)).attr("fill", col(i)).attr("stroke", "#fff").attr("stroke-width", 1.5));
+    if (legendEl) legendEl.innerHTML = keys.map((k, i) => `<span data-k="${i}"><i style="background:${col(i)}"></i>${k}</span>`).join("");
+    const fmtv = v => cfg.normalize ? (v * 100).toFixed(1) + "%" : v.toLocaleString("en");
     const hit = g.append("rect").attr("width", w).attr("height", h).attr("fill", "transparent");
-    hit.on("mousemove", e => { const yr = Math.round(x.invert(d3.pointer(e)[0])); const r = rows.find(r => r.year === yr); if (!r) return;
-      showTip(e, `<b>${yr}</b><br>${keys.map(k => `${k}: ${r[k]}`).join("<br>")}`); }).on("mouseleave", hideTip);
-    const marks = g.append("g");
+    hit.on("mousemove", e => {
+      const xv = x.invert(d3.pointer(e)[0]); const r = rows.reduce((a, b) => Math.abs(b.x - xv) < Math.abs(a.x - xv) ? b : a);
+      const tot = keys.reduce((s, k) => s + r[k], 0);
+      showTip(e, `<b>${cfg.window ? winLabel(r.x) : r.x}</b><br>` + keys.slice().reverse().map(k => `${k}: ${fmtv(cfg.normalize ? r[k] / (tot || 1) : r[k])}`).join("<br>"));
+    }).on("mouseleave", hideTip);
+    const marks = g.append("g").attr("opacity", 0);
     (cfg.launches || []).forEach(([yr, name]) => {
       const gx = marks.append("g").attr("transform", `translate(${x(yr)},0)`);
       gx.append("line").attr("y1", 0).attr("y2", h).attr("stroke", "#17212B").attr("stroke-dasharray", "2,3");
-      gx.append("text").attr("class", "lab").attr("transform", "rotate(-90)").attr("x", -4).attr("y", -4).attr("text-anchor", "end").text(name);
+      gx.append("text").attr("class", "lab hl").attr("transform", "rotate(-90)").attr("x", -4).attr("y", -5).attr("text-anchor", "end").text(name);
     });
     function update(hl) {
       hl = hl || [];
-      paths.forEach((p, i) => p.transition().duration(350).attr("opacity", !hl.length || hl.includes(keys[i]) ? 1 : 0.25));
+      const focus = hl.filter(k => keys.includes(k));
+      paths.forEach((p, i) => p.transition().duration(350).attr("opacity", !focus.length || focus.includes(keys[i]) ? 1 : 0.18));
+      if (legendEl) legendEl.querySelectorAll("span").forEach(sp => sp.style.opacity = !focus.length || focus.includes(keys[+sp.dataset.k]) ? 1 : 0.4);
       marks.transition().duration(350).attr("opacity", hl.includes("launches") ? 1 : 0);
     }
     update(cfg.hl);
+    return { update };
+  }
+
+  // ---------- columns: one value per window ----------
+  function bars(svgEl, cfg) {
+    const W = 760, H = 320, m = { t: 22, r: 16, b: 30, l: 44 };
+    const w = W - m.l - m.r, h = H - m.t - m.b;
+    const svg = d3.select(svgEl), g = frame(svg, W, H, m);
+    const key = Object.keys(cfg.series)[0], vals = cfg.series[key];
+    const x = d3.scaleBand().domain(cfg.x).range([0, w]).padding(0.28);
+    const y = d3.scaleLinear().domain([0, d3.max(vals)]).nice().range([h, 0]);
+    g.append("g").attr("class", "grid").call(d3.axisLeft(y).ticks(4).tickSize(-w).tickFormat("")).call(s => s.select(".domain").remove());
+    g.append("g").attr("class", "ax").call(d3.axisLeft(y).ticks(4).tickFormat(d3.format(".0%")).tickSize(0)).call(s => s.select(".domain").remove()).selectAll("text").attr("dx", -6);
+    g.append("g").attr("class", "ax").attr("transform", `translate(0,${h})`).call(d3.axisBottom(x).tickSize(0)).selectAll("text").attr("dy", "1em");
+    const r = 4;
+    const bar = (d, i) => { const x0 = x(cfg.x[i]), bw = x.bandwidth(), y0 = y(d), hh = h - y0;
+      return `M${x0},${h}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + bw - r}Q${x0 + bw},${y0} ${x0 + bw},${y0 + r}V${h}Z`; };
+    const bs = g.selectAll("path.b").data(vals).join("path").attr("class", "b").attr("d", (d, i) => d == null ? "" : bar(d, i)).attr("fill", cfg.colour || "#257de0")
+      .on("mousemove", (e, d) => showTip(e, `<b>${cfg.window ? winLabel(cfg.x[vals.indexOf(d)]) : ""}</b><br>${key}: ${pct(d)}`)).on("mouseleave", hideTip);
+    g.selectAll("text.v").data(vals).join("text").attr("class", "lab").attr("text-anchor", "middle")
+      .attr("x", (d, i) => x(cfg.x[i]) + x.bandwidth() / 2).attr("y", d => y(d) - 6).text(d => d == null ? "" : pct(d));
+    function update() {}
     return { update };
   }
 
@@ -137,7 +165,7 @@
     return { update };
   }
 
-  const R = { lines, stack, dumbbell };
+  const R = { lines, stack, dumbbell, bars };
   window.WIBcharts = R;
 
   // ---------- wire up scroll-driven sections ----------
@@ -145,14 +173,19 @@
   document.querySelectorAll(".scrolly").forEach(sec => {
     const cfg = data[sec.dataset.key];
     if (!cfg) return;
-    const steps = [...sec.querySelectorAll(".step")];
-    cfg.hl = JSON.parse(steps[0]?.dataset.hl || "[]");
-    const chart = R[cfg.kind](sec.querySelector("svg"), cfg);
-    const io = new IntersectionObserver(es => es.forEach(e => {
-      if (!e.isIntersecting) return;
-      steps.forEach(s => s.classList.toggle("on", s === e.target));
-      chart.update(JSON.parse(e.target.dataset.hl || "[]"));
-    }), { rootMargin: "-45% 0px -45% 0px" });
-    steps.forEach(s => io.observe(s));
+    const trig = [...sec.querySelectorAll(".trigger")];
+    const sub = sec.querySelector(".subtitle"), subP = sub.querySelector("p"), subK = sub.querySelector(".k");
+    cfg.hl = JSON.parse(trig[0]?.dataset.hl || "[]");
+    const chart = R[cfg.kind](sec.querySelector("svg"), cfg, sec.querySelector(".legend"));
+    let cur = 0;
+    const show = i => {
+      if (i === cur) return; cur = i;
+      sub.classList.add("swap");
+      setTimeout(() => { subP.innerHTML = trig[i].dataset.text; subK.textContent = `${i + 1} / ${trig.length}`; sub.classList.remove("swap"); }, 160);
+      chart.update(JSON.parse(trig[i].dataset.hl || "[]"));
+    };
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) show(trig.indexOf(e.target)); }),
+      { rootMargin: "-50% 0px -50% 0px" });
+    trig.forEach(t => io.observe(t));
   });
 })();

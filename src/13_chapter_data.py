@@ -196,6 +196,13 @@ for w in IB:
     for name, r in RXT.items():
         if r.search(txt): tc[name][k] += 1; hit = True
     tany[k] += hit
+pt = {}
+for w in IB:
+    if not w["abstract"]: continue
+    txt = w["title"] + ". " + w["abstract"]
+    hits = [i for i, (name, r) in enumerate(RXT.items()) if r.search(txt)]
+    if hits: pt[w["work_id"]] = hits
+dump("paper_theories.json", {"names": list(THEORIES), "papers": pt})
 dump("theories.json", {"windows": wins, "n": tn, "patterns": THEORIES,
                        "any": [round(a / b, 4) if b >= 50 else None for a, b in zip(tany, tn)],
                        "share": {t: [round(a / b, 4) if b >= 50 else None for a, b in zip(v, tn)] for t, v in tc.items()}})

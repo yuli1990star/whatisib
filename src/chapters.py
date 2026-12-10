@@ -1,20 +1,21 @@
 """Chapter texts. Numbers in {braces} are filled from the data at build time (see numbers in 10_build_site.py),
-so the prose always matches the charts. Each section is one sticky chart with text steps that scroll over it;
-each step names the series to highlight."""
+so the prose always matches the charts. Each section is one sticky chart; the text of each step appears
+below the chart, like a subtitle, as the reader scrolls. Each step names the series to highlight."""
 
 CHAPTERS = [{'slug': 'what-is-ib',
   'q': 'What is IB, and how has the field evolved?',
-  'title': 'A field that grew up and spread out',
-  'lede': 'International business started as a handful of papers a year in one journal. It now fills seven journals, about {per_year_now} '
-          'papers a year, and its centre of gravity has moved from trade and finance to institutions, politics and the firm.',
+  'title': 'How the field has grown',
+  'lede': 'The number of IB papers has grown from about {per_year_1975} a year in the late 1970s to about {per_year_now} a year, across '
+          'seven IB journals and a growing number of papers in other journals. The mix of subjects has shifted from trade and finance '
+          'towards institutions, politics and the multinational firm.',
   'stats': [['{n_ib}', 'IB papers since 1970'], ['7', 'IB journals'], ['{share_other_now}', 'of recent IB papers appear outside them']],
   'sections': [{'chart': 'growth',
                 'title': 'IB papers per year',
                 'caption': 'Research papers only. {partial} is a partial year.',
-                'steps': [{'hl': ['IB journals'],
-                           'text': 'In the late 1970s, IB research meant JIBS and Management International Review: about {per_year_1975} '
-                                   'papers a year in our data.'},
-                          {'hl': ['IB journals'],
+                'steps': [{'hl': ['JIBS', 'MIR'],
+                           'text': 'From 1975 to 1979 there were about {per_year_1975} IB papers a year in our data, mostly in JIBS and '
+                                   'Management International Review.'},
+                          {'hl': ['launches'],
                            'text': 'Then the outlets multiplied. In our data International Business Review starts in 1993, the Journal of '
                                    'World Business in 1997 (it was the Columbia Journal of World Business before), the Journal of '
                                    'International Management in 1998, the Global Strategy Journal in 2011 and the Journal of International '
@@ -24,14 +25,14 @@ CHAPTERS = [{'slug': 'what-is-ib',
                                    'closest neighbours are mostly IB papers make up {share_other_now} of IB papers in 2020 to 2024.'}]},
                {'chart': 'areas',
                 'title': 'Share of IB papers in each broad area',
-                'caption': 'Five-year windows. Areas are groups of the 50 topics on the map.',
-                'steps': [{'hl': ['International finance and investment', 'Trade and development'],
+                'caption': 'Five-year windows. Areas group the 50 topics on the map; trade is grouped with finance and investment.',
+                'steps': [{'hl': ['Finance, investment and trade'],
                            'text': 'In the 1970s, about {fin_trade_1975} of IB papers dealt with international finance, investment or '
                                    'trade. By 2020 to 2024 that share was {fin_trade_2020}.'},
                           {'hl': ['Institutions, politics and governance'],
                            'text': 'The largest gain went to institutions, politics and governance: from {inst_1990} of papers in the '
                                    'early 1990s to {inst_2020} in 2020 to 2024.'},
-                          {'hl': ['Sustainability and CSR', 'Global disruption'],
+                          {'hl': ['Sustainability and CSR', 'IB field and global disruption'],
                            'text': 'Two newer areas appear only recently: sustainability and CSR ({sus_2020} of papers in 2020 to 2024) '
                                    'and work on the pandemic and global disruption.'},
                           {'hl': ['Internationalization and MNE strategy'],
@@ -39,10 +40,10 @@ CHAPTERS = [{'slug': 'what-is-ib',
                                    'the field, with about a third of all papers.'}]}]},
  {'slug': 'theories',
   'q': 'Which theories does IB use?',
-  'title': 'The rise of institutional theory',
-  'lede': "IB's founding theories, internalization and the eclectic paradigm, never disappeared, but they were overtaken. Since the "
-          'mid-2000s institutional theory has been the theory IB papers name most, and two thirds of IB abstracts still name no theory at '
-          'all.',
+  'title': 'Theories named in IB papers',
+  'lede': 'The share of IB papers that name a theory in their title or abstract has risen from almost none before 1990 to about a third. '
+          'Institutional theory is the theory named most often since the mid-2000s; internalization and transaction cost theory has '
+          'remained steady.',
   'stats': [['{inst_now}', 'of IB papers in 2020 to 2024 name institutional theory'],
             ['{any_theory_now}', 'name at least one of {n_theories} theories']],
   'sections': [{'chart': 'theory_any',
@@ -58,8 +59,9 @@ CHAPTERS = [{'slug': 'what-is-ib',
                 'title': 'Share of IB papers that name each theory',
                 'caption': 'Five-year windows. A paper can name several theories.',
                 'steps': [{'hl': ['Internalization and transaction costs', 'Eclectic paradigm (OLI)'],
-                           'text': 'Internalization and transaction cost theory, the core of the theory of the multinational, has held '
-                                   "steady at about {intl_now} of papers. Dunning's eclectic paradigm is named in under one percent."},
+                           'text': 'Internalization and transaction cost theory, central to the theory of the multinational, is named in '
+                                   "about {intl_now} of papers in 2020 to 2024, a share that has changed little since the 1990s. Dunning's "
+                                   'eclectic paradigm is named in under one percent.'},
                           {'hl': ['Institutional theory'],
                            'text': 'Institutional theory went from almost nothing in the 1990s to {inst_now} of papers in 2020 to 2024, '
                                    'more than any other theory since the mid-2000s.'},
@@ -71,9 +73,9 @@ CHAPTERS = [{'slug': 'what-is-ib',
                                    'percent each since.'}]}]},
  {'slug': 'rising-and-fading',
   'q': 'Which topics are rising, and which are fading?',
-  'title': 'Joint ventures out, politics in',
-  'lede': 'Comparing 1995 to 2004 with 2015 to 2024, the topics that defined IB in the 1990s have shrunk sharply, while work on politics, '
-          'CSR, entrepreneurship and capabilities has grown several times over.',
+  'title': 'How topics have changed',
+  'lede': 'Comparing 1995 to 2004 with 2015 to 2024, the share of IB papers on international joint ventures, cross-cultural management and '
+          'global strategy has fallen, and the share on nonmarket strategy, CSR, entrepreneurship and capabilities has risen.',
   'stats': [['{ijv_early}', 'of IB papers on international joint ventures, 1995 to 2004'],
             ['{ijv_late}', 'in 2015 to 2024'],
             ['{nm_ratio}', 'growth in nonmarket and political strategy']],
@@ -82,16 +84,16 @@ CHAPTERS = [{'slug': 'what-is-ib',
                 'caption': 'The six largest declines and the six largest gains among the 50 topics.',
                 'steps': [{'hl': ['fall'],
                            'text': 'International joint ventures, cross-cultural management and global strategy were among the largest '
-                                   'topics of the 1990s. Each now accounts for a small fraction of what it did.'},
+                                   'topics in 1995 to 2004. Their shares in 2015 to 2024 are much smaller.'},
                           {'hl': ['rise'],
-                           'text': 'The biggest gains went to born globals, CSR in host countries, nonmarket and political strategy, '
+                           'text': 'The largest increases are in born globals, CSR in host countries, nonmarket and political strategy, '
                                    'entrepreneurship across countries and dynamic capabilities.'},
                           {'hl': ['all'], 'text': 'Every topic\'s full history is in <a href="/explore/topics/">Topic lifecycles</a>.'}]}]},
  {'slug': 'who-does-ib',
   'q': 'Who does IB?',
-  'title': 'From an American field to a global one',
-  'lede': 'In the late 1970s almost every IB author worked in North America. Today most work in Europe or Asia, and most papers are '
-          'written by teams spanning several countries.',
+  'title': 'Where IB authors work',
+  'lede': 'In the late 1970s most IB authors worked at North American institutions. In 2020 to 2024 the largest share work in Europe, '
+          'followed by North America and East Asia, and most papers have co-authors in more than one country.',
   'stats': [['{na_1975}', 'of IB authorship in North America, late 1970s'],
             ['{na_2020}', 'in 2020 to 2024'],
             ['{cross_2020}', 'of recent papers have co-authors in more than one country']],
@@ -112,9 +114,9 @@ CHAPTERS = [{'slug': 'what-is-ib',
                                    '{cross_2020} did. The average team grew from {team_1975} to {team_2020} authors.'}]}]},
  {'slug': 'absorbed-into-strategy',
   'q': 'Is IB being absorbed into strategy?',
-  'title': 'Close to strategy, but not absorbed',
-  'lede': 'IB moved steadily towards strategic management through the 1990s, in what it studied and in what it cited. Since the mid-2000s '
-          'the movement has reversed: IB papers cite strategy less and their own journals more.',
+  'title': 'IB and strategy over time',
+  'lede': 'IB papers became more similar to SMJ papers through the 1990s, in their text and in their references. Since the mid-2000s the '
+          'similarity has eased slightly, the share of references to strategy journals has fallen, and the share to IB journals has risen.',
   'stats': [['{smj_cite_peak}', 'of IB references went to strategy journals at the peak, 2000 to 2004'],
             ['{smj_cite_now}', 'in 2020 to 2024'],
             ['{self_cite_now}', 'of IB references now go to IB journals']],
@@ -133,46 +135,46 @@ CHAPTERS = [{'slug': 'what-is-ib',
                 'title': "Where IB-journal papers' references go",
                 'caption': 'Share of references to the 21 journals in our data. About 40% of all references point to these journals.',
                 'steps': [{'hl': ['Strategy (SMJ, Strategy Science)'],
-                           'text': 'Citations tell the same story. In the early 1980s almost no IB reference went to SMJ. By 2000 to 2004, '
+                           'text': 'In the early 1980s, almost no references in IB-journal papers went to SMJ. By 2000 to 2004, '
                                    '{smj_cite_peak} did.'},
                           {'hl': ['Strategy (SMJ, Strategy Science)'], 'text': 'Since then the share has fallen back to {smj_cite_now}.'},
                           {'hl': ['IB journals'],
-                           'text': 'Meanwhile IB cites itself more: {self_cite_1990} of references went to IB journals in the early 1990s, '
-                                   '{self_cite_now} in 2020 to 2024. A field being absorbed would do the opposite.'}]},
+                           'text': 'Over the same period the share of references to IB journals rose from {self_cite_1990} in the early '
+                                   '1990s to {self_cite_now} in 2020 to 2024.'}]},
                {'chart': 'smjcites',
                 'title': "Share of SMJ papers' references that go to IB journals",
                 'caption': 'References to the 21 journals in our data.',
                 'steps': [{'hl': ['SMJ citing IB journals'],
-                           'text': "The traffic was never balanced. At its peak in 2000 to 2004, {smj_to_ib_peak} of SMJ's references to "
-                                   'these journals went to IB journals; in 2020 to 2024, {smj_to_ib_now}.'}]}]},
+                           'text': 'In the other direction, the share of SMJ references going to IB journals peaked at {smj_to_ib_peak} in '
+                                   '2000 to 2004 and was {smj_to_ib_now} in 2020 to 2024.'}]}]},
  {'slug': 'parent-disciplines',
   'q': 'Does IB still borrow from its parent disciplines?',
-  'title': 'From economics to management',
-  'lede': 'IB grew out of international economics and finance. Those roots have largely been cut: IB papers now read less like economics '
-          'and cite economics, finance and marketing journals only rarely.',
+  'title': 'IB and its parent disciplines',
+  'lede': 'Similarity to economics and finance has declined since the early 1980s, and so has the share of IB references to economics, '
+          'finance and marketing journals. Similarity to organizational behaviour has increased.',
   'stats': [['{fin_cite_1980}', 'of IB references went to the Journal of Finance in the early 1980s'],
             ['{fin_cite_now}', 'in 2020 to 2024']],
   'sections': [{'chart': 'drift',
                 'title': "How alike IB papers and each field's flagship journal read",
                 'caption': 'Same measure as in the previous chapter.',
                 'steps': [{'hl': ['AER', 'JF'],
-                           'text': 'IB has moved away from economics and finance in what it studies: similarity to the American Economic '
-                                   'Review fell from {aer_sim_1980} to {aer_sim_2020}.'},
+                           'text': 'Similarity to the American Economic Review fell from {aer_sim_1980} in the early 1980s to '
+                                   '{aer_sim_2020} in 2020 to 2024; similarity to the Journal of Finance followed a similar path.'},
                           {'hl': ['JM'],
-                           'text': 'Marketing stayed close until the early 2000s, then dropped as international marketing moved to its own '
-                                   'journals.'},
+                           'text': 'Similarity to the Journal of Marketing stayed close to its earlier level until the early 2000s, then '
+                                   'fell.'},
                           {'hl': ['JAP'],
-                           'text': 'The one discipline IB has moved towards is organizational behaviour, through work on expatriates, '
-                                   'teams, culture and leadership.'}]},
+                           'text': 'Similarity to organizational behaviour, measured by the Journal of Applied Psychology, has increased, '
+                                   'alongside research on expatriates, teams, culture and leadership.'}]},
                {'chart': 'cites',
                 'title': "Where IB-journal papers' references go",
                 'caption': 'Share of references to the 21 journals in our data.',
                 'steps': [{'hl': ['Finance', 'Economics'],
                            'text': 'In the early 1980s, {fin_cite_1980} of IB references went to the Journal of Finance and '
-                                   '{aer_cite_1980} to the AER. Today each gets about one percent.'},
+                                   '{aer_cite_1980} to the AER. In 2020 to 2024 each received about one percent.'},
                           {'hl': ['Marketing'],
-                           'text': 'The Journal of Marketing peaked at {jm_cite_peak} of IB references in the late 1980s and has fallen to '
-                                   '{jm_cite_now}.'},
+                           'text': 'References to the Journal of Marketing peaked at {jm_cite_peak} in the late 1980s and were '
+                                   '{jm_cite_now} in 2020 to 2024.'},
                           {'hl': ['Other management'],
-                           'text': 'Their place was taken by management: AMJ, AMR, Organization Science, JMS and the rest account for '
-                                   'between a quarter and a third of IB references.'}]}]}]
+                           'text': 'Management journals such as AMJ, AMR, Organization Science and JMS received between a quarter and a '
+                                   'third of IB references throughout.'}]}]}]

@@ -10,13 +10,15 @@
 {% for sec in c.sections %}
 <section class="scrolly" data-key="{{ sec.key }}">
   <div class="graphic">
-    <div class="head"><b>{{ sec.title }}</b></div>
+    <div class="head"><b>{{ sec.title }}</b><span class="legend" aria-hidden="true"></span></div>
     <svg role="img" aria-label="{{ sec.title }}"></svg>
+    <div class="subtitle" aria-live="polite"><span class="k">1 / {{ sec.steps|length }}</span><p>{{ sec.steps[0].text|safe }}</p></div>
     <div class="caption">{{ sec.caption }}</div>
   </div>
-  <div class="steps">
-  {% for st in sec.steps %}<div class="step" data-hl='{{ st.hl|tojson }}'><span class="k">{{ '%02d' % loop.index }}</span>{{ st.text|safe }}</div>
+  <div class="triggers">
+  {% for st in sec.steps %}<div class="trigger" data-hl='{{ st.hl|tojson }}' data-text="{{ st.text }}"></div>
   {% endfor %}</div>
+  <ol class="sr-only">{% for st in sec.steps %}<li>{{ st.text|safe }}</li>{% endfor %}</ol>
 </section>
 {% endfor %}
 {% if c.body %}<div class="prose">{{ c.body|safe }}</div>{% endif %}

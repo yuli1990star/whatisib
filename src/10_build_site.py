@@ -80,7 +80,7 @@ for aid, wids in by_author.items():
     scholars.append({
         "id": aid, "name": a["name"], "orcid": a["orcid"],
         "inst": c.get("display_inst"),
-        "country": country_name((a.get("latest_inst") or {}).get("country")) if src == "paper" else None,
+        "country": None,
         "inst_year": c.get("display_year"), "inst_src": src,
         "n_ib": n_ib, "n_papers": len(ps),
         "first_year": min(p["year"] for p in ps), "last_year": max(p["year"] for p in ps),
@@ -302,22 +302,29 @@ fill = lambda t: t.format(**N)
 win_ok = lambda arr, ws: arr
 def chart_cfg(name):
     if name == "growth":
-        return {"kind": "stack", "years": GR["years"], "partial": GR["partial_year"],
-                "series": {"IB journals": [sum(GR["series"][j][i] for j in GR["series"] if j != "Other journals") for i in range(len(GR["years"]))],
-                           "Other journals": GR["series"]["Other journals"]},
+        order = ["JIBS", "MIR", "IBR", "JWB", "JIM", "GSJ", "JIBP", "Other journals"]
+        keep = [i for i, y in enumerate(GR["years"]) if y < GR["partial_year"]]
+        return {"kind": "stack", "x": [GR["years"][i] for i in keep], "series": {k: [GR["series"][k][i] for i in keep] for k in order},
                 "launches": [[1993, "IBR"], [1997, "JWB"], [1998, "JIM"], [2011, "GSJ"], [2018, "JIBP"]]}
     if name == "areas":
-        return {"kind": "lines", "x": AR["windows"], "series": {a: AR["share"][i] for i, a in enumerate(AR["areas"])}, "names": {}, "fmt": "pct", "window": True, "labelAll": False}
+        grp = {"International finance and investment": "Finance, investment and trade", "Trade and development": "Finance, investment and trade",
+               "The IB field itself": "IB field and global disruption", "Global disruption": "IB field and global disruption"}
+        order = ["Internationalization and MNE strategy", "Institutions, politics and governance", "Finance, investment and trade",
+                 "Culture and people", "Knowledge and innovation across borders", "Sustainability and CSR", "International marketing", "IB field and global disruption"]
+        ser = {k: [0.0] * len(AR["windows"]) for k in order}
+        for i, a in enumerate(AR["areas"]):
+            for k, v in enumerate(AR["share"][i]): ser[grp.get(a, a)][k] += v
+        return {"kind": "stack", "x": AR["windows"], "series": ser, "normalize": True, "window": True}
     if name == "drift":
         ks = ["SMJ", "AER", "JM", "JF", "JAP"]
         names = {"SMJ": "Strategy (SMJ)", "AER": "Economics (AER)", "JM": "Marketing (JM)", "JF": "Finance (JF)", "JAP": "Org. behaviour (JAP)"}
         return {"kind": "lines", "x": [int(w[:4]) for w in DR["windows"]], "series": {k: DR["similarity"][k] for k in ks}, "names": names, "fmt": "dec", "window": True}
     if name == "cites":
-        return {"kind": "lines", "x": CI["windows"][1:], "series": {c: cs[c][1:] for c in CI["cats"]}, "names": {}, "fmt": "pct", "window": True}
+        return {"kind": "stack", "x": CI["windows"][1:], "series": {c: cs[c][1:] for c in CI["cats"]}, "normalize": True, "window": True}
     if name == "smjcites":
-        return {"kind": "lines", "x": CI["windows"][1:], "series": {"SMJ citing IB journals": CI["smj_to_ib"][1:]}, "names": {}, "fmt": "pct", "window": True}
+        return {"kind": "bars", "x": [f"{w}s"[:5] if False else str(w) for w in CI["windows"][1:]], "series": {"SMJ citing IB journals": CI["smj_to_ib"][1:]}, "colour": "#f47230", "window": False}
     if name == "theory_any":
-        return {"kind": "lines", "x": TH["windows"], "series": {"Names a theory": TH["any"]}, "names": {}, "fmt": "pct", "window": True}
+        return {"kind": "bars", "x": [str(w) for w in TH["windows"]], "series": {"Names a theory": TH["any"]}, "colour": "#6a4ce2"}
     if name == "theories":
         return {"kind": "lines", "x": TH["windows"][3:], "series": {k: v[3:] for k, v in TH["share"].items()}, "names": {}, "fmt": "pct", "window": True, "labelAll": False}
     if name == "dumbbell":
@@ -329,9 +336,9 @@ def chart_cfg(name):
         keep = ["North America", "Europe", "East Asia", "Oceania"]
         ser = {r: GE["share"][GE["regions"].index(r)] for r in keep}
         ser["Rest of the world"] = [round(1 - sum(GE["share"][GE["regions"].index(r)][i] for r in keep), 4) for i in range(len(GE["windows"]))]
-        return {"kind": "lines", "x": GE["windows"], "series": ser, "names": {}, "fmt": "pct", "window": True}
+        return {"kind": "stack", "x": GE["windows"], "series": ser, "normalize": True, "window": True}
     if name == "collab":
-        return {"kind": "lines", "x": GE["windows"], "series": {"Cross-country co-authorship": GE["cross_country"]}, "names": {}, "fmt": "pct", "window": True}
+        return {"kind": "bars", "x": [str(w) for w in GE["windows"]], "series": {"Cross-country co-authorship": GE["cross_country"]}, "colour": "#00b894"}
 for i, c in enumerate(CHAPTERS):
     cc = {"n": i + 1, "title": c["title"], "lede": fill(c["lede"]), "lede_plain": _re.sub("<[^>]+>", "", fill(c["lede"])),
           "stats": [[fill(v), fill(l)] for v, l in c["stats"]], "body": fill(c.get("body", "")) if c.get("body") else None,
@@ -364,6 +371,47 @@ render("explore_journals.html", "explore/journals/index.html", page="journals", 
 cover = sum(CI["refs_in_corpus"]) / sum(CI["refs_all"])
 render("explore_citations.html", "explore/citations/index.html", page="citations", cover=P(cover),
        cdata=json.dumps({"windows": CI["windows"][1:], "cats": CI["cats"], "share": {c: v[1:] for c, v in cs.items()}, "smj_to_ib": CI["smj_to_ib"][1:]}))
+# ---- map group summaries (areas and topics) for hover and click on the map
+PT = ld("paper_theories.json")
+cites = {}
+for l in open(D / "corpus.jsonl"):
+    w = json.loads(l)
+    if w["work_id"] in papers: cites[w["work_id"]] = (w["cited_by_count"], [merge.get(a.get("author_id"), a.get("author_id")) for a in w["authors"]])
+dir_set = {sc["id"] for sc in scholars}
+wins5 = LC["windows"]
+def summarize(wids, label, extra=None):
+    n = len(wids)
+    bywin = Counter(); jc = Counter(); ac = Counter(); tc = Counter()
+    for w in wids:
+        p_ = papers[w]; y = p_["year"]
+        if wins5[0] <= y <= wins5[-1] + 4: bywin[(y - wins5[0]) // 5] += 1
+        jc[p_["journal"]] += 1
+        for a in set(x for x in cites[w][1] if x): ac[a] += 1
+        for t in PT["papers"].get(w, []): tc[t] += 1
+    tot_w = [sum(v[i] for v in tot_by_win.values()) for i in range(len(wins5))]
+    top = sorted(wids, key=lambda w: -cites[w][0])[:5]
+    out = {"label": label, "n": n,
+           "trend": [round(bywin[i] / tot_w[i], 4) if tot_w[i] >= 50 else None for i in range(len(wins5))],
+           "papers": [[papers[w]["title"], papers[w]["authors"], journals[papers[w]["journal"]]["name"], papers[w]["year"], papers[w]["doi"], cites[w][0]] for w in top],
+           "authors": [[authors[a]["name"], a if a in dir_set else None, c] for a, c in ac.most_common(6) if a in authors],
+           "journals": [[j, c] for j, c in jc.most_common(5)],
+           "theories": [[PT["names"][t], round(c / n, 3)] for t, c in tc.most_common(4)]}
+    if extra: out.update(extra)
+    return out
+from collections import Counter
+tot_by_win = defaultdict(lambda: [0] * len(wins5))
+for r in L:
+    y = papers[r["work_id"]]["year"]
+    if wins5[0] <= y <= wins5[-1] + 4: tot_by_win["all"][(y - wins5[0]) // 5] += 1
+by_t = defaultdict(list); by_r = defaultdict(list)
+for r in L:
+    by_t[r["topic"]].append(r["work_id"]); by_r[r["region"]].append(r["work_id"])
+groups = {"windows": wins5,
+          "topics": [summarize(by_t[t], topics_out[t]["label"], {"slug": topics_out[t]["slug"], "region": topics_out[t]["region"]}) for t in range(len(topics_out))],
+          "regions": [summarize(by_r[k], (labels.get("regions") or {}).get(str(k)),
+                                {"topics": sorted([[topics_out[t]["label"], topics_out[t]["slug"], len(by_t[t])] for t in range(len(topics_out)) if topics_out[t]["region"] == k], key=lambda x: -x[2])})
+                      for k in range(len(by_r))]}
+(OUT / "static" / "map" / "groups.json").write_text(json.dumps(groups, ensure_ascii=False, separators=(",", ":")))
 render("home.html", "index.html", page="home")
 render("scholars.html", "scholars/index.html", page="scholars")
 for sc in scholars:

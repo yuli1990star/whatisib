@@ -5,7 +5,7 @@
 <div class="wrap">
 <h1>{{ a.name }}</h1>
 <dl class="facts">
-  {% if a.inst %}<dt>Latest affiliation</dt><dd>{{ a.inst }}{% if a.country %}, {{ a.country }}{% endif %} <span class="meta">(on {{ a.inst_year }} paper)</span></dd>{% endif %}
+  {% if a.inst %}<dt>Current affiliation</dt><dd>{{ a.inst }}{% if a.country %}, {{ a.country }}{% endif %} <span class="meta">({% if a.inst_src == 'openalex' %}most recent in OpenAlex, {{ a.inst_year }}{% elif a.inst_src == 'orcid' %}from ORCID{% else %}on {{ a.inst_year }} paper{% endif %})</span></dd>{% endif %}
   <dt>IB papers</dt><dd class="num">{{ a.n_ib }}</dd>
   <dt>Active</dt><dd class="num">{{ a.first_year }} to {{ a.last_year }}</dd>
   <dt>Profiles</dt><dd>{% if a.orcid %}<a href="{{ a.orcid }}">ORCID</a>, {% endif %}<a href="https://openalex.org/{{ a.id }}">OpenAlex</a></dd>

@@ -149,6 +149,28 @@ if (D / "orcid_cache.jsonl").exists():
         r = json.loads(l)
         orc[r["orcid"]] = r
 
+# OpenAlex author records: affiliations across ALL works, and OpenAlex's last known institutions
+OA = {}
+if (D / "oa_authors.jsonl").exists():
+    for l in open(D / "oa_authors.jsonl"):
+        r = json.loads(l)
+        if not r.get("missing"):
+            OA[r["id"]] = r
+BAD_INST = re.compile(r"\bsystem\b|ministry|government|council|foundation|national bureau", re.I)
+def oa_current(aid):
+    r = OA.get(aid)
+    if not r:
+        return None, None
+    yrs = {a["name"]: max(a["years"]) for a in r["affiliations"] if a["years"]}
+    top = max(yrs.values(), default=None)
+    if top and sum(1 for y in yrs.values() if y == top) >= 4:
+        return None, "conflated"      # several people merged into one OpenAlex profile: do not trust it
+    for name in r["last_known"]:
+        if not BAD_INST.search(name) and name in yrs:
+            return name, yrs[name]
+    good = [(y, n) for n, y in yrs.items() if not BAD_INST.search(n)]
+    return (max(good)[1], max(good)[0]) if good else (None, None)
+
 stats = Counter()
 with open(D / "author_checks.jsonl", "w") as f:
     for aid in sorted(cands):
@@ -184,13 +206,29 @@ with open(D / "author_checks.jsonl", "w") as f:
                         orcid_status = "moved_after_paper"
                     else:
                         orcid_status = "disagree"
-        # display rule: the most recent dated evidence wins
-        if orcid_status == "moved_after_paper":
-            disp, src, dyear = orcid_cur, "orcid", orcid_start
-        elif parsed_ok is False:
-            disp, src, dyear = org_from_raw(raw), "paper_text", last_year
+        # display rule: the most recent dated evidence wins.
+        # Evidence: OpenAlex last known institution (from all of the author's works, any outlet), ORCID current
+        # position, and the latest paper in our data. Ties go to OpenAlex, whose names are standardised.
+        oa_name, oa_year = oa_current(aid)
+        conflated = oa_year == "conflated"
+        if conflated:
+            oa_year = None
+        ev = []
+        if oa_name:
+            ev.append((oa_year, 2, oa_name, "openalex"))
+        if orcid_cur and orcid_status in ("moved_after_paper", "disagree", "agree"):
+            ev.append(((orcid_start or 0), 1, orcid_cur, "orcid"))
+        paper_inst = inst if parsed_ok is not False and inst and not BAD_INST.search(inst) else org_from_raw(raw)
+        if paper_inst:
+            ev.append((last_year, 0, paper_inst, "paper"))
+        if conflated and orcid_cur:
+            ev = [(orcid_start or 0, 1, orcid_cur, "orcid")]
+        if ev:
+            dyear, _, disp, src = max(ev)
+            if src == "orcid" and oa_name and oa_year and oa_year >= (orcid_start or 0):
+                dyear, disp, src = oa_year, oa_name, "openalex"
         else:
-            disp, src, dyear = inst or org_from_raw(raw), "paper", last_year
+            disp, src, dyear = None, None, None
         stats[("display", src if disp else None)] += 1
         stats[("parsed_ok", parsed_ok)] += 1
         stats[("orcid", orcid_status)] += 1
@@ -198,7 +236,7 @@ with open(D / "author_checks.jsonl", "w") as f:
             "author_id": aid, "name": names[aid], "orcid": o, "last_year": last_year,
             "inst": inst, "raw": raw, "parsed_ok": parsed_ok,
             "orcid_status": orcid_status, "orcid_current": orcid_cur, "orcid_start": orcid_start,
-            "display_inst": disp, "display_source": src, "display_year": dyear,
+            "display_inst": disp, "display_source": src, "display_year": dyear, "oa_conflated": conflated,
         }, ensure_ascii=False) + "\n")
 
 print(f"candidates {len(cands):,}; merges {len(merge)} (name-rule {auto_merged}); possible splits for review {len(rows)}")

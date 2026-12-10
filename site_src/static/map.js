@@ -7,6 +7,8 @@
   let D;
   try { D = await (await fetch("/static/map/points.json")).json(); } catch { return; }
   box.querySelector(".pending")?.remove();
+  let GR = null; fetch("/static/map/groups.json").then(r => r.json()).then(j => { GR = j; });
+  const regionOf = D.topics.map(t => t.region);
   const N = D.n, X = D.x, Y = D.y, YR = D.yr, J = D.j, T = D.t, P = D.p, F = D.f || [];
   const G = D.journals.map(j => j.group);
   const ctx = canvas.getContext("2d");
@@ -67,7 +69,11 @@
   function fit() { scale = Math.min(W, H) / 65535 * 0.92; tx = (W - 65535 * scale) / 2; ty = (H - 65535 * scale) / 2; }
   function resize() { dpr = devicePixelRatio || 1; W = box.clientWidth; H = box.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; if (scale === undefined) fit(); draw(); }
   const sx = i => X[i] * scale + tx, sy = i => Y[i] * scale + ty;
-  let hot = -1, picked = -1, raf = 0;
+  let hot = -1, picked = -1, raf = 0, hotG = null, pickG = null;
+  const base = () => Math.min(W, H) / 65535;
+  const paperMode = () => scale > base() * 4;
+  const level = () => scale > base() * 2.2 ? "topic" : "region";
+  const groupOf = i => level() === "topic" ? "t" + T[i] : "r" + regionOf[T[i]];
   function draw() {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
@@ -79,8 +85,9 @@
         n++; const c = colour(i); let b = buckets.get(c); if (!b) buckets.set(c, b = []); b.push(i);
       }
       if (ghost.length < N) { ctx.fillStyle = "rgba(160,168,164,.18)"; for (const i of ghost) ctx.fillRect(sx(i) - r / 2, sy(i) - r / 2, r, r); }
-      ctx.globalAlpha = 0.8;
-      for (const [c, idx] of buckets) { ctx.fillStyle = c; for (const i of idx) ctx.fillRect(sx(i) - r / 2, sy(i) - r / 2, r, r); }
+      const fg = !paperMode() ? (hotG || pickG) : null;
+      for (const [c, idx] of buckets) { ctx.fillStyle = c;
+        for (const i of idx) { ctx.globalAlpha = fg && groupOf(i) !== fg ? 0.12 : 0.85; ctx.fillRect(sx(i) - r / 2, sy(i) - r / 2, r, r); } }
       ctx.globalAlpha = 1;
       const cnt = document.getElementById("mcount"); if (cnt) cnt.textContent = `${n.toLocaleString("en")} papers shown`;
       // labels: areas when zoomed out, topics when zoomed in
@@ -101,15 +108,15 @@
         ctx.lineWidth = 4; ctx.strokeStyle = "rgba(236,239,235,.92)"; ctx.strokeText(l.label, x, y);
         ctx.fillStyle = "#17212B"; ctx.fillText(l.label, x, y);
       }
-      for (const [i, lw] of [[hot, 1.5], [picked, 2.5]]) if (i >= 0) { ctx.beginPath(); ctx.arc(sx(i), sy(i), r + 3, 0, 7); ctx.lineWidth = lw; ctx.strokeStyle = "#17212B"; ctx.stroke(); }
+      if (paperMode()) for (const [i, lw] of [[hot, 1.5], [picked, 2.5]]) if (i >= 0) { ctx.beginPath(); ctx.arc(sx(i), sy(i), r + 3, 0, 7); ctx.lineWidth = lw; ctx.strokeStyle = "#17212B"; ctx.stroke(); }
     });
   }
 
   // ---- hit testing grid
   const grid = new Map();
   for (let i = 0; i < N; i++) { const k = (X[i] >> 10) * 64 + (Y[i] >> 10); (grid.get(k) || grid.set(k, []).get(k)).push(i); }
-  function nearest(mx, my) {
-    const dx = (mx - tx) / scale, dy = (my - ty) / scale, rad = 9 / scale; let best = -1, bd = rad * rad;
+  function nearest(mx, my, px = 9) {
+    const dx = (mx - tx) / scale, dy = (my - ty) / scale, rad = px / scale; let best = -1, bd = rad * rad;
     for (let gx = (dx - rad) >> 10; gx <= (dx + rad) >> 10; gx++) for (let gy = (dy - rad) >> 10; gy <= (dy + rad) >> 10; gy++)
       for (const i of grid.get(gx * 64 + gy) || []) { if (!visible(i)) continue; const d = (X[i] - dx) ** 2 + (Y[i] - dy) ** 2; if (d < bd) { bd = d; best = i; } }
     return best;
@@ -133,7 +140,20 @@
       zoomAt(d / pinch.d, (a[0] + b[0]) / 2 - bb.left, (a[1] + b[1]) / 2 - bb.top); pinch.d = d; return; }
     if (drag) { const ddx = e.clientX - drag.x, ddy = e.clientY - drag.y; if (Math.abs(ddx) + Math.abs(ddy) > 3) drag.moved = true;
       if (drag.moved) { tx = drag.tx + ddx; ty = drag.ty + ddy; tip.style.display = "none"; draw(); return; } }
-    const i = nearest(mx, my); if (i !== hot) { hot = i; draw(); }
+    const i = nearest(mx, my, paperMode() ? 9 : 18);
+    if (!paperMode()) {
+      const gk = i >= 0 ? groupOf(i) : null;
+      if (gk !== hotG) { hotG = gk; draw(); }
+      if (!gk || !GR) { tip.style.display = "none"; canvas.style.cursor = ""; return; }
+      const gd = gk[0] === "t" ? GR.topics[+gk.slice(1)] : GR.regions[+gk.slice(1)];
+      canvas.style.cursor = "pointer";
+      tip.innerHTML = `<b>${esc(gd.label)}</b>${gd.n.toLocaleString("en")} papers. Click for details; zoom in to see single papers.`;
+      tip.style.display = "block";
+      tip.style.left = Math.min(mx + 14, W - tip.offsetWidth - 8) + "px"; tip.style.top = Math.min(my + 14, H - tip.offsetHeight - 8) + "px";
+      return;
+    }
+    canvas.style.cursor = "";
+    if (i !== hot) { hot = i; draw(); }
     if (i < 0) { tip.style.display = "none"; return; }
     const m = await info(i); if (hot !== i) return;
     tip.innerHTML = `<b>${esc(m[0])}</b>${D.journals[J[i]].abbr}, ${YR[i]}`; tip.style.display = "block";
@@ -142,15 +162,50 @@
   canvas.addEventListener("pointerup", async e => {
     ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
     const wasDrag = drag && drag.moved; drag = null; if (wasDrag) return;
-    const bb = canvas.getBoundingClientRect(); hot = nearest(e.clientX - bb.left, e.clientY - bb.top);
+    const bb = canvas.getBoundingClientRect();
+    if (!paperMode()) {
+      const i = nearest(e.clientX - bb.left, e.clientY - bb.top, 18);
+      if (i < 0 || !GR) { pickG = null; panel.style.display = "none"; draw(); return; }
+      pickG = groupOf(i); openPanel(pickG); draw(); return;
+    }
+    hot = nearest(e.clientX - bb.left, e.clientY - bb.top, 9);
     picked = hot; draw(); if (picked < 0) { card.style.display = "none"; return; }
     const m = await info(picked), t = D.topics[T[picked]];
-    card.innerHTML = `<button aria-label="Close">×</button><h3>${esc(m[0])}</h3><div>${esc(m[1])}</div>
+    card.innerHTML = `<button aria-label="Close">\u00d7</button><h3>${esc(m[0])}</h3><div>${esc(m[1])}</div>
       <div class="meta">${D.journals[J[picked]].name}, ${YR[picked]}. Topic: <a href="/themes/${t.slug}/">${esc(t.label)}</a></div>
       ${m[2] ? `<p style="margin:.5rem 0 0"><a href="${esc(m[2])}" target="_blank" rel="noopener">Read at the publisher</a></p>` : ""}`;
     card.style.display = "block"; card.querySelector("button").onclick = () => { card.style.display = "none"; picked = -1; draw(); };
   });
-  canvas.addEventListener("pointerleave", () => { hot = -1; tip.style.display = "none"; draw(); });
+  canvas.addEventListener("pointerleave", () => { hot = -1; hotG = null; tip.style.display = "none"; draw(); });
+
+  // ---- group panel
+  const panel = Object.assign(document.createElement("aside"), { className: "gpanel" });
+  box.append(panel);
+  function spark(vals) {
+    const w = 300, h = 64, ok = vals.map((v, i) => [i, v]).filter(d => d[1] != null), top = Math.max(...ok.map(d => d[1])) || 1;
+    const X = i => 6 + i * (w - 12) / (vals.length - 1), Y = v => h - 16 - v / top * (h - 26);
+    const pts = ok.map(([i, v]) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+    const lab = (i, a) => `<text x="${X(i)}" y="${h - 2}" font-size="10" text-anchor="${a}" fill="#5B6670">${GR.windows[i]}</text>`;
+    const last = ok[ok.length - 1];
+    return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Share of IB papers by five-year window"><polyline points="${pts}" fill="none" stroke="#257de0" stroke-width="2"/>` +
+      `<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="3" fill="#257de0"/><text x="${X(last[0]) - 4}" y="${Y(last[1]) - 6}" font-size="11" text-anchor="end" fill="#17212B">${(last[1] * 100).toFixed(1)}%</text>` +
+      lab(ok[0][0], "start") + lab(last[0], "end") + `</svg>`;
+  }
+  function openPanel(gk) {
+    const isT = gk[0] === "t", gd = isT ? GR.topics[+gk.slice(1)] : GR.regions[+gk.slice(1)];
+    const li = a => a.map(x => `<li>${x}</li>`).join("");
+    panel.innerHTML = `<button class="x" aria-label="Close">\u00d7</button>
+      <p class="meta">${isT ? "Topic" : "Area"}</p><h3>${esc(gd.label)}</h3>
+      <p class="meta">${gd.n.toLocaleString("en")} papers on the map${isT ? `. <a href="/themes/${gd.slug}/">Open the theme page</a>` : ""}</p>
+      <h4>Share of IB papers over time</h4>${spark(gd.trend)}
+      ${!isT ? `<h4>Topics</h4><ul class="plain">${li(gd.topics.map(t => `<a href="/themes/${t[1]}/">${esc(t[0])}</a> <span class="meta">${t[2]}</span>`))}</ul>` : ""}
+      <h4>Most cited papers</h4><ul class="plain">${li(gd.papers.map(p => `${p[4] ? `<a href="${esc(p[4])}" target="_blank" rel="noopener">${esc(p[0])}</a>` : esc(p[0])}<br><span class="meta">${esc(p[1])}. ${esc(p[2])}, ${p[3]}. Cited ${p[5].toLocaleString("en")} times.</span>`))}</ul>
+      <h4>Most active scholars</h4><ul class="plain">${li(gd.authors.map(a => `${a[1] ? `<a href="/scholars/${a[1]}/">${esc(a[0])}</a>` : esc(a[0])} <span class="meta">${a[2]} papers</span>`))}</ul>
+      <h4>Main journals</h4><p class="meta">${gd.journals.map(j => `${j[0]} (${j[1]})`).join(", ")}</p>
+      ${gd.theories.length ? `<h4>Theories named most</h4><p class="meta">${gd.theories.map(t => `${esc(t[0])} (${(t[1] * 100).toFixed(0)}%)`).join(", ")}</p>` : ""}`;
+    panel.style.display = "block";
+    panel.querySelector(".x").onclick = () => { panel.style.display = "none"; pickG = null; draw(); };
+  }
   function zoomAt(f, mx = W / 2, my = H / 2) { const base = Math.min(W, H) / 65535;
     const ns = Math.max(base * 0.5, Math.min(scale * f, base * 40)); tx = mx - (mx - tx) * ns / scale; ty = my - (my - ty) * ns / scale; scale = ns; draw(); }
   canvas.addEventListener("wheel", e => { e.preventDefault(); const bb = canvas.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - bb.left, e.clientY - bb.top); }, { passive: false });
