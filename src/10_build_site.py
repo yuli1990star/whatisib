@@ -46,8 +46,88 @@ if (D / "scores.jsonl").exists():
     for l in open(D / "scores.jsonl"):
         r = json.loads(l); scores[r["work_id"]] = r
 
+_BAD_INST = _re.compile(r"system|ministry|government|council|foundation|national bureau", _re.I)
+def printed_inst(insts, raw):
+    """The institution as printed on the paper: OpenAlex can attach every affiliation a person has ever had to a
+    paper, so prefer the institutions whose names appear in the paper's own affiliation text."""
+    names = [i["name"] for i in insts if i.get("name")]
+    if not names: return None
+    r = (raw or "").lower()
+    named = [n for n in names if n.lower() in r] if r else []
+    for pool in (named, names):
+        good = [n for n in pool if not _BAD_INST.search(n)]
+        if good: return good[0]
+    return names[0]
 papers, allp, by_author, authorship = {}, {}, defaultdict(list), {}
 merge = json.load(open(D / "author_merge.json"))
+# ---- keep a merge of two OpenAlex profiles only when the papers support it:
+# compatible printed names, and a shared institution, two shared co-authors, or one ORCID record listing papers of both
+import unicodedata as _ud1
+_n1 = lambda n: " ".join(_ud1.normalize("NFKD", n or "").encode("ascii", "ignore").decode().lower().replace("-", " ").replace(".", " ").split())
+_orcid_oa = {json.loads(l)["author_id"]: json.loads(l).get("orcid") for l in open(D / "author_checks.jsonl")}
+_ow = {}
+if (D / "orcid_works.jsonl").exists():
+    for l in open(D / "orcid_works.jsonl"):
+        r = json.loads(l); _ow[r["orcid"]] = (set(r["dois"]), set(r["titles"]))
+_pi, _pc, _pn, _pw, _aorc = defaultdict(set), defaultdict(Counter), defaultdict(set), defaultdict(set), {}
+for l in open(D / "corpus.jsonl"):
+    w = json.loads(l); nm = [_n1(a["name"]) for a in w["authors"]]
+    for k, a in enumerate(w["authors"]):
+        x = a.get("author_id")
+        if not x: continue
+        _pi[x] |= {i["name"] for i in a.get("institutions") or [] if i.get("name")}
+        for c in set(nm) - {nm[k]}: _pc[x][c] += 1
+        if a.get("orcid"): _aorc[x] = a["orcid"].rsplit("/", 1)[-1]
+        _pn[x].add(nm[k]); _pw[x].add(((w.get("doi") or "").lower().replace("https://doi.org/", ""), (w["title"] or "").lower().strip()))
+def _compat(a, b):
+    """Printed names that can belong to one person: same surname and first initial; or the same tokens in another
+    order (Chen Qi, Qi Chen); or a shorter name contained in a longer one (Revti Raman, Revti Raman Sharma); or the
+    same first name plus another shared name (Amanda L. Woods, Amanda Woods Herron); a single token equal to the surname."""
+    x, y = a.split(), b.split()
+    if not (x and y): return False
+    if x[-1] == y[-1] and (len(x) == 1 or len(y) == 1 or x[0][0] == y[0][0]): return True
+    sx, sy = set(x), set(y)
+    if sx == sy or sx <= sy or sy <= sx: return True
+    if sorted("".join(x)) == sorted("".join(y)): return True          # Zhang Xiao-jun, Xiaojun Zhang
+    if x[-1] == y[-1] and {t for t in x[:-1] if len(t) > 1} & set(y[:-1]): return True
+    return x[0] == y[0] and len({t for t in sx & sy if len(t) > 1}) >= 2
+def _orcid_lists(o, x):
+    return o in _ow and any(d in _ow[o][0] or t in _ow[o][1] for d, t in _pw[x])
+_groups = defaultdict(set)
+for s, t in merge.items(): _groups[t].add(s)
+dropped = []
+_unmerge = set(json.load(open(D / "manual_unmerge.json"))) if (D / "manual_unmerge.json").exists() else set()
+for s, t in list(merge.items()):
+    others = ({t} | _groups[t]) - {s}
+    if s in _unmerge or not any(_compat(x, y) for x in _pn[s] for y in set().union(*(_pn[o] for o in others))):
+        dropped.append(s); del merge[s]
+print("profile merges kept:", len(merge), "; dropped because the printed names do not match:", len(dropped))
+json.dump([[s, sorted(_pn[s])] for s in dropped], open(D / "merges_dropped.json", "w"), ensure_ascii=False)
+# ---- authorships OpenAlex left without a person: attach them by the paper itself
+# (same name, and a co-author or an institution shared with that person's other papers; only if one person fits)
+import unicodedata as _ud0
+_n0 = lambda n: " ".join(_ud0.normalize("NFKD", n or "").encode("ascii", "ignore").decode().lower().replace("-", " ").replace(".", " ").split())
+_ids_of_name, _inst_of, _co_of = defaultdict(set), defaultdict(set), defaultdict(set)
+_corpus = [json.loads(l) for l in open(D / "corpus.jsonl")]
+for w in _corpus:
+    nm = [_n0(a["name"]) for a in w["authors"]]
+    for k, a in enumerate(w["authors"]):
+        aid = merge.get(a.get("author_id"), a.get("author_id"))
+        if not aid: continue
+        _ids_of_name[nm[k]].add(aid)
+        _inst_of[aid] |= {i["name"] for i in a.get("institutions") or [] if i.get("name")}
+        _co_of[aid] |= set(nm) - {nm[k]}
+filled = {}
+for w in _corpus:
+    nm = [_n0(a["name"]) for a in w["authors"]]
+    for k, a in enumerate(w["authors"]):
+        if a.get("author_id"): continue
+        insts = {i["name"] for i in a.get("institutions") or [] if i.get("name")}
+        co = set(nm) - {nm[k]}
+        fit = [x for x in _ids_of_name.get(nm[k], ()) if (insts & _inst_of[x]) or (co & _co_of[x])]
+        if len(fit) == 1:
+            filled[(w["work_id"], k)] = fit[0]
+print("authorships without an OpenAlex person, attached by name plus shared co-author or institution:", len(filled))
 for l in open(D / "corpus.jsonl"):
     w = json.loads(l)
     if w["work_id"] in EXCLUDE:
@@ -62,16 +142,16 @@ for l in open(D / "corpus.jsonl"):
     if is_ib:
         papers[w["work_id"]] = rec          # charts, map and themes use IB papers only
     seen = set()
-    ids_here = [merge.get(a.get("author_id"), a.get("author_id")) for a in w["authors"]]
-    for a in w["authors"]:
-        aid = merge.get(a.get("author_id"), a.get("author_id"))
+    ids_here = [merge.get(a.get("author_id"), a.get("author_id")) or filled.get((w["work_id"], k)) for k, a in enumerate(w["authors"])]
+    for k, a in enumerate(w["authors"]):
+        aid = ids_here[k]
         if aid and aid not in seen:
             seen.add(aid); by_author[aid].append(w["work_id"])
             insts = a.get("institutions") or []
             authorship[(w["work_id"], aid)] = ({i["name"] for i in insts if i.get("name")},
                                               {i["country"] for i in insts if i.get("country")},
                                               {x for x in ids_here if x and x != aid},
-                                              (insts[0]["name"] if insts else None))
+                                              printed_inst(insts, a.get("raw_affiliation")))
 
 authors_name = {json.loads(l)["author_id"]: json.loads(l)["name"] for l in open(D / "authors.jsonl")}
 # ---- split OpenAlex profiles that hold several people
@@ -115,21 +195,94 @@ for l in open(D / "corpus.jsonl"):
         if a.get("author_id"): ids_by_name[_nn(a["name"])].add(a["author_id"])
 conflated = {json.loads(l)["author_id"] for l in open(D / "author_checks.jsonl") if json.loads(l).get("oa_conflated")}
 split_ids, split_inst = {}, {}
+# an ORCID record is the authority: papers listed in the holder's ORCID works stay together under the main profile
+_orcid_of = {json.loads(l)["author_id"]: json.loads(l).get("orcid") for l in open(D / "author_checks.jsonl")}
+orcid_works = {}
+if (D / "orcid_works.jsonl").exists():
+    for l in open(D / "orcid_works.jsonl"):
+        r = json.loads(l); orcid_works[r["orcid"]] = (set(r["dois"]), set(r["titles"]))
+_doi = lambda w: (allp[w].get("doi") or "").lower().replace("https://doi.org/", "")
+def in_orcid(w, ow):
+    return _doi(w) in ow[0] or (allp[w]["title"] or "").lower().strip() in ow[1]
+keep_whole = json.load(open(D / "manual_keep_whole.json")) if (D / "manual_keep_whole.json").exists() else {}
+split_candidates, orcid_kept, orcid_wrong = set(), 0, set()
 for aid in list(by_author):
     wids = by_author[aid]
     if len(wids) < 2: continue
     # only profiles at risk of holding several people: a name shared by 3+ OpenAlex ids, or a conflated profile
     if aid not in conflated and len(ids_by_name[_nn(authors_name.get(aid, ""))]) < 3: continue
     gs = split_profile(aid, wids)
+    if len(gs) < 2: continue
+    split_candidates.add(aid)
+    o = _orcid_of.get(aid)
+    if o and o in orcid_works:
+        ow = orcid_works[o]
+        if not (ow[0] or ow[1]):
+            if aid not in conflated:
+                gs = [wids]                            # ORCID with no works listed: trust the ORCID, keep one person
+        else:
+            own = [g for g in gs if any(in_orcid(w, ow) for w in g)]
+            rest = [g for g in gs if g not in own]
+            if own:
+                gs = [sum(own, [])] + sorted(rest, key=lambda g: -len(g))
+            else:
+                orcid_wrong.add(aid)                   # the ORCID record lists none of these papers: it is someone else's
+        if len(gs) == 1: orcid_kept += 1
+    if aid in keep_whole:
+        gs = [wids]
+    if len(gs) == 1 and aid in orcid_wrong:
+        latest = max(wids, key=lambda w: allp[w]["year"])
+        split_inst[aid] = (authorship.get((latest, aid), (None, None, None, None))[3], allp[latest]["year"])
     if len(gs) > 1:
+        owner_first = bool(o and o in orcid_works and any(in_orcid(w, orcid_works[o]) for w in gs[0]))
         for k, g in enumerate(gs):
             nid = aid if k == 0 else f"{aid}-{k + 1}"
             by_author[nid] = g
+            if k == 0 and owner_first:
+                continue                                # the ORCID holder keeps the profile's own affiliation
             latest = max(g, key=lambda w: allp[w]["year"])
             split_inst[nid] = (authorship.get((latest, aid), (None, None, None, None))[3], allp[latest]["year"])
             split_ids[nid] = aid
-print("profiles split into several people:", sum(1 for k in split_ids if "-" not in k))
+print("profiles split into several people:", len({v for v in split_ids.values()}), "; kept whole by ORCID:", orcid_kept)
+json.dump(sorted(split_candidates), open(D / "split_profiles.json", "w"))
 
+_corr = json.load(open(D / "manual_affiliations.json")) if (D / "manual_affiliations.json").exists() else {}
+_orc_emp = {}
+for l in open(D / "orcid_cache.jsonl"):
+    r = json.loads(l); _orc_emp[r["orcid"]] = r.get("employments") or []
+def verified_orcid(aid):
+    """The ORCID OpenAlex attached, only if the ORCID record itself lists at least one of these papers."""
+    o = (authors.get(split_ids.get(aid, aid), {}).get("orcid") or "").rsplit("/", 1)[-1]
+    if not o or o not in _ow or aid in orcid_wrong: return None
+    for w in by_author[aid]:
+        d = (allp[w].get("doi") or "").lower().replace("https://doi.org/", ""); t = (allp[w]["title"] or "").lower().strip()
+        if (d and d in _ow[o][0]) or t in _ow[o][1]: return o
+    return None
+def latest_affiliation_paper(aid):
+    """Affiliation as printed on the person's most recent paper in the 21 journals (first institution listed).
+    Within the latest year with any affiliation, the institution named on most of that year's papers wins."""
+    by_year = defaultdict(Counter)
+    for w in by_author[aid]:
+        inst = authorship.get((w, aid), (None, None, None, None))[3]
+        if inst: by_year[allp[w]["year"]][inst] += 1
+    if not by_year: return {}
+    y = max(by_year)
+    return {"display_inst": by_year[y].most_common(1)[0][0], "display_year": y, "display_source": "paper"}
+def latest_affiliation(aid):
+    """Papers first. A verified ORCID record overrides only when it names a current employer that started after
+    the latest paper (people who moved recently)."""
+    if aid in _corr:
+        return {"display_inst": _corr[aid]["inst"], "display_year": _corr[aid]["year"], "display_source": "correction"}
+    c = latest_affiliation_paper(aid)
+    o = verified_orcid(aid)
+    if o:
+        cur = [e for e in _orc_emp.get(o, []) if not e.get("end") and e.get("start")]
+        if cur:
+            e = max(cur, key=lambda e: e["start"])
+            if e["start"] > (c.get("display_year") or 0):
+                return {"display_inst": e["org"], "display_year": e["start"], "display_source": "orcid"}
+    return c
+split_ids_base_ok = lambda aid: aid not in orcid_wrong
 # ---- scholars: listed with >= 1 IB paper; their other papers in the 21 journals are shown too
 checks = {json.loads(l)["author_id"]: json.loads(l) for l in open(D / "author_checks.jsonl")}
 authors = {json.loads(l)["author_id"]: json.loads(l) for l in open(D / "authors.jsonl")}
@@ -147,11 +300,12 @@ for aid, wids in by_author.items():
         continue
     base = split_ids.get(aid, aid)
     a = authors[base]
-    c = checks.get(aid, {}) if aid not in split_ids else {"display_inst": split_inst[aid][0], "display_year": split_inst[aid][1], "display_source": "paper"}
+    c = latest_affiliation(aid)
+    if c.get("display_inst"): c = dict(c, display_inst=_re.sub(r"\s*\((e-?mail|email)[^)]*\)", "", c["display_inst"]).strip())
     tcount = Counter(topic_of[p["id"]] for p in ib_ps if p["id"] in topic_of)
     other_j = Counter(p["journal"] for p in ps if not p["ib"])
     scholars.append({
-        "id": aid, "name": a["name"], "orcid": a["orcid"] if aid not in split_ids else None, "split": aid in split_ids,
+        "id": aid, "name": a["name"], "orcid": ("https://orcid.org/" + verified_orcid(aid)) if verified_orcid(aid) else None, "split": aid in split_ids,
         "inst": c.get("display_inst"), "country": None,
         "inst_year": c.get("display_year"), "inst_src": c.get("display_source"),
         "n_ib": n_ib, "n_papers": len(ps), "ib_share": round(n_ib / len(ps), 2),

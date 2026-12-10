@@ -5,9 +5,9 @@
 <div class="wrap">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/scholars/">Scholars</a><span aria-hidden="true">›</span>{{ a.name }}</nav>
 <h1>{{ a.name }}</h1>
-{% if a.split %}<p class="note">OpenAlex holds several researchers called {{ a.name }} under one profile. We separated them by affiliation and co-authors; this page shows one of them.</p>{% endif %}
+{% if a.split %}<p class="note">The OpenAlex profile for this name holds papers by more than one researcher. We separated them by the affiliations and co-authors printed on the papers; this page shows one of them.</p>{% endif %}
 <dl class="facts">
-  {% if a.inst %}<dt>Current affiliation</dt><dd>{{ a.inst }}{% if a.country %}, {{ a.country }}{% endif %} <span class="meta">({% if a.inst_src == 'openalex' %}most recent in OpenAlex, {{ a.inst_year }}{% elif a.inst_src == 'orcid' %}from ORCID{% else %}on {{ a.inst_year }} paper{% endif %})</span></dd>{% endif %}
+  {% if a.inst %}<dt>Latest affiliation</dt><dd>{{ a.inst }} <span class="meta">({% if a.inst_src == 'orcid' %}from their ORCID record, since {{ a.inst_year }}{% elif a.inst_src == 'correction' %}updated after a correction, {{ a.inst_year }}{% else %}as printed on their most recent paper in these journals, {{ a.inst_year }}{% endif %})</span></dd>{% endif %}
   <dt>IB papers</dt><dd class="num">{{ a.n_ib }} of {{ a.n_papers }} papers in the 21 journals we cover</dd>
   <dt>IB share</dt><dd><span class="ibbar" aria-hidden="true"><i style="width:{{ (a.ib_share * 100)|round|int }}%"></i></span> <span class="num">{{ (a.ib_share * 100)|round|int }}%</span> <span class="meta">of their papers in these journals are IB papers</span></dd>
   {% if a.topics %}<dt>Main IB topics</dt><dd>{% for t in a.topics %}<a href="/themes/{{ t[1] }}/">{{ t[0] }}</a> <span class="meta">({{ t[2] }})</span>{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
