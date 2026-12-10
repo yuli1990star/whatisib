@@ -6,7 +6,7 @@
 <title>Sustainability and CSR: an area of IB research</title>
 <meta name="description" content="An empirical map of international business research: 9,921 IB papers from 21 journals, 1970 to 2026.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v=202612110015">
 </head>
 <body>
 <div class="shell">
@@ -68,9 +68,9 @@
 (() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
-<script src="/static/vendor/d3.min.js"></script><script src="/static/charts.js"></script>
+<script src="/static/vendor/d3.min.js?v=202612110015"></script><script src="/static/charts.js?v=202612110015"></script>
 <script>(() => { const d = JSON.parse(document.getElementById("adata").textContent);
   WIBcharts.lines(document.getElementById("atrend"), { x: d.years, series: { [d.label]: d.share }, names: { [d.label]: "" }, fmt: "pct", hl: [d.label], compact: false }); })();</script>
-<script src="/static/nav.js" defer></script>
+<script src="/static/nav.js?v=202612110015" defer></script>
 </body>
 </html>
