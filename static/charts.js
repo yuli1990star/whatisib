@@ -54,9 +54,11 @@
       .on("mousemove", e => {
         const xv = d3.pointer(e, g.node())[0], i = d3.minIndex(xs, v => Math.abs(x(v) - xv));
         xh.attr("x1", x(xs[i])).attr("x2", x(xs[i])).attr("opacity", 0.5);
-        const hl = (current || []).filter(k => keys.includes(k));
-        const ks = keys.filter(k => cfg.series[k][i] != null).sort((a, b) => cfg.series[b][i] - cfg.series[a][i]).slice(0, 10);
-        showTip(e, `<b>${cfg.window ? winLabel(xs[i]) : xs[i]}</b>` + ks.map(k => `<br>${hl.includes(k) ? "<b>" : ""}${cfg.names[k] || k}: ${fmt(cfg.series[k][i])}${hl.includes(k) ? "</b>" : ""}`).join(""));
+        const yv = d3.pointer(e, g.node())[1];
+        const ks = keys.filter(k => cfg.series[k][i] != null);
+        if (!ks.length) return;
+        const k = ks.reduce((a, b) => Math.abs(y(cfg.series[b][i]) - yv) < Math.abs(y(cfg.series[a][i]) - yv) ? b : a);
+        showTip(e, `<b>${cfg.names[k] || k}</b><br>${cfg.window ? winLabel(xs[i]) : xs[i]}: ${fmt(cfg.series[k][i])}`);
       }).on("mouseleave", () => { xh.attr("opacity", 0); hideTip(); });
     // spread the visible end labels so they never overlap
     function spread(vis) {
@@ -106,14 +108,16 @@
     let current = cfg.hl;
     paths.forEach((p, i) => p.on("mousemove", e => {
         const xv = x.invert(d3.pointer(e, g.node())[0]); const r = rows.reduce((a, b) => Math.abs(b.x - xv) < Math.abs(a.x - xv) ? b : a);
-        const tot = keys.reduce((s, k) => s + r[k], 0);
-        const val = k => cfg.normalize ? ((r[k] / (tot || 1)) * 100).toFixed(1) + "%" : r[k].toLocaleString("en");
-        showTip(e, `<b>${cfg.window ? winLabel(r.x) : r.x}</b>` + keys.slice().reverse().map(k => `<br>${k === keys[i] ? "<b>" : ""}${k}: ${val(k)}${k === keys[i] ? "</b>" : ""}`).join("") +
-          (cfg.normalize ? "" : `<br>Total: ${tot.toLocaleString("en")}`));
+        const tot = keys.reduce((s, k) => s + r[k], 0), v = r[keys[i]];
+        showTip(e, `<b>${keys[i]}</b><br>${cfg.window ? winLabel(r.x) : r.x}: ${cfg.normalize ? ((v / (tot || 1)) * 100).toFixed(1) + "% of IB papers" : v.toLocaleString("en") + " papers"}` +
+          (cfg.links && cfg.links[i] ? "<br><span style=\"opacity:.75\">Click to open</span>" : ""));
+        xh.attr("x1", x(r.x)).attr("x2", x(r.x)).attr("opacity", 0.6);
         paths.forEach((q, j) => q.attr("opacity", j === i ? 1 : 0.35));
-      }).on("mouseleave", () => { hideTip(); update(current); })
+      }).on("mouseleave", () => { hideTip(); xh.attr("opacity", 0); update(current); })
         .on("click", () => { if (cfg.links && cfg.links[i]) location.href = cfg.links[i]; }));
-    if (legendEl) legendEl.innerHTML = keys.map((k, i) => `<span data-k="${i}"><i style="background:${col(i)}"></i>${k}</span>`).join("");
+    const xh = g.append("line").attr("y1", 0).attr("y2", h).attr("stroke", "#17212B").attr("stroke-dasharray", "2,3").attr("opacity", 0).style("pointer-events", "none");
+    if (legendEl) legendEl.innerHTML = cfg.areas ? cfg.areas.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")
+      : keys.map((k, i) => `<span data-k="${i}"><i style="background:${col(i)}"></i>${k}</span>`).join("");
     const fmtv = v => cfg.normalize ? (v * 100).toFixed(1) + "%" : v.toLocaleString("en");
     const marks = g.append("g").attr("opacity", 0);
     (cfg.launches || []).forEach(([yr, name]) => {
@@ -126,7 +130,7 @@
       hl = hl || [];
       const focus = hl.filter(k => keys.includes(k));
       paths.forEach((p, i) => p.transition().duration(350).attr("opacity", !focus.length || focus.includes(keys[i]) ? 1 : 0.18));
-      if (legendEl) legendEl.querySelectorAll("span").forEach(sp => sp.style.opacity = !focus.length || focus.includes(keys[+sp.dataset.k]) ? 1 : 0.4);
+      if (legendEl && !cfg.areas) legendEl.querySelectorAll("span").forEach(sp => sp.style.opacity = !focus.length || focus.includes(keys[+sp.dataset.k]) ? 1 : 0.4);
       marks.transition().duration(350).attr("opacity", hl.includes("launches") ? 1 : 0);
     }
     update(cfg.hl);
@@ -250,7 +254,31 @@
     update(cfg.hl);
     return { update };
   }
-  const R = { lines, stack, dumbbell, bars, events, ranked };
+
+  // ---------- diverging bars: change in share between two periods, coloured by area ----------
+  function diverge(svgEl, cfg, legendEl) {
+    const rows = cfg.rows, W = 980, rowH = 24, m = { t: 30, r: 70, b: 10, l: 330 };
+    const H = m.t + m.b + rows.length * rowH, w = W - m.l - m.r, svg = d3.select(svgEl), g = frame(svg, W, H, m);
+    svgEl.classList.add("tall");
+    const ext = d3.max(rows, r => Math.abs(r.change));
+    const x = d3.scaleLinear().domain([-ext, ext]).nice().range([0, w]);
+    g.append("g").attr("class", "grid").call(d3.axisTop(x).ticks(6).tickSize(-rows.length * rowH).tickFormat("")).call(s => s.select(".domain").remove());
+    g.append("g").attr("class", "ax").call(d3.axisTop(x).ticks(6).tickFormat(v => (v > 0 ? "+" : "") + (v * 100).toFixed(1) + " pts").tickSize(0)).call(s => s.select(".domain").remove());
+    g.append("line").attr("x1", x(0)).attr("x2", x(0)).attr("y1", 0).attr("y2", rows.length * rowH).attr("stroke", "#17212B");
+    const G = g.append("g").selectAll("g").data(rows).join("g").attr("transform", (r, i) => `translate(0,${i * rowH})`).style("cursor", "pointer");
+    G.append("text").attr("class", "lab").attr("x", -12).attr("y", rowH / 2 + 4).attr("text-anchor", "end").text(r => r.label);
+    G.append("rect").attr("y", 4).attr("height", rowH - 8).attr("rx", 3).attr("x", r => x(Math.min(0, r.change))).attr("width", r => Math.abs(x(r.change) - x(0))).attr("fill", r => r.colour);
+    G.on("mousemove", (e, r) => showTip(e, `<b>${r.label}</b><br>${cfg.p0}: ${pct(r.early)}<br>${cfg.p1}: ${pct(r.late)}<br>Change: ${(r.change > 0 ? "+" : "") + (r.change * 100).toFixed(1)} points<br>Area: ${r.area}<br><span style="opacity:.75">Click to open the topic</span>`))
+      .on("mouseleave", hideTip).on("click", (e, r) => { location.href = r.link; });
+    if (legendEl && cfg.legend) legendEl.innerHTML = cfg.legend.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
+    function update(hl) {
+      const which = (hl || ["all"])[0] || "all";
+      G.transition().duration(350).attr("opacity", r => which === "all" || (which === "rise") === (r.change > 0) ? 1 : 0.2);
+    }
+    update(cfg.hl);
+    return { update };
+  }
+  const R = { lines, stack, dumbbell, bars, events, ranked, diverge };
   window.WIBcharts = R;
 
   // ---------- wire up scroll-driven sections ----------
