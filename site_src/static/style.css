@@ -312,3 +312,24 @@ details summary { cursor: pointer; color: var(--ib); font: 400 .9rem var(--sans)
 .sprog { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--wash); }
 .sprog i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .1s linear; }
 @media (max-width: 900px) { .pagedots { display: none; } }
+/* theory cards */
+.secnote { text-align: center; max-width: 52rem; margin: 0 auto 1.5rem; }
+.tcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: 1rem; }
+.tcard { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 1rem 1.1rem; }
+.tcard h3 { margin: 0 0 .2rem; font-size: 1.15rem; }
+.tcard .tspark { width: 100%; height: auto; display: block; margin: .4rem 0; }
+.tcard .tl { margin: .4rem 0 .2rem; font-weight: 600; color: var(--ink); }
+.tcard ol { margin: 0; padding-left: 1.1rem; font: 400 .86rem/1.4 var(--sans); }
+.tcard li { margin-bottom: .45rem; }
+.tcard li a { color: var(--ink); text-decoration-color: var(--rule); }
+/* journal filter on charts */
+.jfilter { position: relative; font: 400 .82rem var(--sans); }
+.jfilter summary { cursor: pointer; list-style: none; border: 1px solid var(--rule); border-radius: 999px; padding: .2rem .7rem; background: #fff; white-space: nowrap; }
+.jfilter summary::-webkit-details-marker { display: none; }
+.jfilter .jpanel { position: absolute; right: 0; top: 1.9rem; z-index: 20; background: #fff; border: 1px solid var(--rule); border-radius: 6px; padding: .7rem .8rem; width: 22rem; box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+.jfilter .jquick { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .5rem; }
+.jfilter .jquick button { font: inherit; border: 1px solid var(--rule); background: var(--paper); border-radius: 999px; padding: .15rem .55rem; cursor: pointer; }
+.jfilter .jlist { columns: 2; column-gap: .8rem; }
+.jfilter label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.graphic .head { display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap; }
+.graphic .head .jfilter { margin-left: auto; }

@@ -9,6 +9,7 @@
 {% if c.stats %}<div class="stats">{% for v, l in c.stats %}<div><b>{{ v }}</b><span>{{ l }}</span></div>{% endfor %}</div>{% endif %}
 {% for sec in c.sections %}
 {% if sec.q %}<h2 class="secq">{{ sec.q }}</h2>{% endif %}
+{% if sec.html %}<section class="static">{{ sec.html|safe }}</section>{% else %}
 <section class="scrolly" data-key="{{ sec.key }}">
   <div class="graphic">
     <div class="head"><b>{{ sec.title }}</b><span class="legend" aria-hidden="true"></span></div>
@@ -20,7 +21,7 @@
   {% for st in sec.steps %}<div class="trigger" data-hl='{{ st.hl|tojson }}' data-text="{{ st.text }}"></div>
   {% endfor %}</div>
   <ol class="sr-only">{% for st in sec.steps %}<li>{{ st.text|safe }}</li>{% endfor %}</ol>
-</section>
+</section>{% endif %}
 {% endfor %}
 {% if c.body %}<div class="prose">{{ c.body|safe }}</div>{% endif %}
 {% if c.next %}<div class="upnext">

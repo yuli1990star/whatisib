@@ -58,6 +58,18 @@ def printed_inst(insts, raw):
         good = [n for n in pool if not _BAD_INST.search(n)]
         if good: return good[0]
     return names[0]
+# ---- citation-style labels: one to three authors are all listed (APA style); four or more become "et al."
+def _surname(n): t = (n or "").split(); return t[-1] if t else ""
+def cite_names(names, n_total):
+    s = [_surname(x) for x in names if x]
+    if n_total >= 4 or not s: return f"{s[0]} et al." if s else ""
+    if len(s) == 1: return s[0]
+    if len(s) == 2: return f"{s[0]} and {s[1]}"
+    return f"{s[0]}, {s[1]}, and {s[2]}"
+def cite_label(p, paren=True):
+    n = len(p.get("names") or []) + (10 if p.get("more") else 0)
+    a = cite_names(p.get("names") or [], n)
+    return f"{a} ({p['year']})" if paren else f"{a} {p['year']}"
 # names OpenAlex prints family name first, put back in the order the publisher deposited (see 07f)
 _name_fix = {}
 if (D / "crossref_names.json").exists():
@@ -458,16 +470,16 @@ if layout_f.exists():
         t = _ext_meta[x]["type"]
         return {"book": "book", "book-chapter": "book chapter"}.get(t, "paper in another outlet")
     def _ext_label(x):
-        m = _ext_meta[x]; a = (m["authors"] or [""])[0].split()
-        return f"{a[-1] if a else (m['venue'] or '')} {m['year'] or ''}".strip()
+        m = _ext_meta[x]
+        a = cite_names(m["authors"] or [], m["n_authors"] or len(m["authors"] or [])) or (m["venue"] or "")
+        return f"{a} {m['year'] or ''}".strip()
     ext_meta_out = [[_ext_meta[x]["title"], ", ".join(_ext_meta[x]["authors"] or []) + (" et al." if (_ext_meta[x]["n_authors"] or 0) > 3 else ""),
                      _ext_meta[x]["venue"] or "", _ext_meta[x]["doi"] or "", _ext_kind(x)] for x in EXT]
     cite_off, cite_to = [0], []
     for k in range(n_map):
         cite_to += _refs.get(k, []); cite_off.append(len(cite_to))
     def _short(w):
-        a = (w["authors"] or "").split(",")[0].strip().split()
-        return f"{a[-1] if a else ''} {w['year']}".strip()
+        return cite_label(w, paren=False)
     CH = 2000
     map_files = {
         "points": {"n": n_map, "ne": len(EXT), "x": qx.tolist() + ext_x, "y": qy.tolist() + ext_y, "t": tarr.tolist(),
@@ -505,9 +517,12 @@ NAV = {"chapters": [{"n": i + 1, "slug": c["slug"], "q": c["q"]} for i, c in enu
                    {"id": "scholars", "label": "Scholars", "href": "/scholars/"},
                    {"id": "method", "label": "Method and data", "href": "/method/"}]}
 env.globals["nav"] = NAV
+VER = datetime.datetime.now().strftime("%Y%m%d%H%M")
 def render(tpl, path, **kw):
     p = OUT / path; p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(env.get_template(tpl).render(s=site, **kw))
+    html = env.get_template(tpl).render(s=site, **kw)
+    html = _re.sub(r'(/static/[^"?]+\.(?:js|css))"', rf'\1?v={VER}"', html)     # new builds are fetched fresh, not from cache
+    p.write_text(html)
 
 if map_files:
     (OUT / "static" / "map" / "meta").mkdir(parents=True)
@@ -645,15 +660,12 @@ for _d0 in (1970, 1980, 1990, 2000, 2010):
         _a = [x.strip() for x in (W[k]["authors"] or "").replace(" et al.", "").split(",") if x.strip()]
         _sn = lambda s: s.split()[-1] if s.split() else s
         _au = _sn(_a[0]) if len(_a) == 1 else (f"{_sn(_a[0])} and {_sn(_a[1])}" if len(_a) == 2 else f"{_sn(_a[0])} et al.")
-        CANON.append({"decade": f"{_d0}s", "label": f"{_au} ({W[k]['year']})", "title": W[k]["title"], "journal": W[k]["journal"],
+        CANON.append({"decade": f"{_d0}s", "label": cite_label(W[k]), "title": W[k]["title"], "journal": W[k]["journal"],
                       "n": _ind[k], "doi": W[k]["doi"], "area": topics_out[L[k]["topic"]]["region"]})
 REGION_COL = (labels.get("region_colours") or REGION_PALETTE) if map_files else []
 REGION_NAME = [(labels.get("regions") or {}).get(str(k)) for k in range(len(REGION_COL))]
 def CANON_LABEL(k):
-    _a = [x.strip() for x in (W[k]["authors"] or "").replace(" et al.", "").split(",") if x.strip()]
-    _sn = lambda s: s.split()[-1] if s.split() else s
-    _au = _sn(_a[0]) if len(_a) == 1 else (f"{_sn(_a[0])} and {_sn(_a[1])}" if len(_a) == 2 else f"{_sn(_a[0])} et al.")
-    return f"{_au} ({W[k]['year']}), \u201c{W[k]['title']}\u201d"
+    return f"{cite_label(W[k])}, \u201c{W[k]['title']}\u201d"
 _canon_d = lambda d: [c for c in CANON if c["decade"] == d]
 N.update({
  "smj_ib_peak": P(_peak("SMJ")[0]), "smj_ib_peak_w": f"{_peak('SMJ')[1]} to {_peak('SMJ')[1] + 4}", "smj_ib_now": P(_osh("SMJ", 2020)),
@@ -682,6 +694,82 @@ _kmax_in = max(range(len(C_IN)), key=lambda k: C_IN[k]); _ks = sorted(range(len(
 N.update({"ch_cross": P(C_CROSS), "ch_top": _rn(_kmax_in), "ch_top_share": P(C_IN[_kmax_in] / sum(C_IN)),
           "ch_self_hi": _rn(_ks[0]), "ch_self_hi_v": P(C_SELF[_ks[0]]), "ch_self_lo": _rn(_ks[-1]), "ch_self_lo_v": P(C_SELF[_ks[-1]]),
           "ch_self_min": P(min(C_SELF)), "ch_self_max": P(max(C_SELF))})
+# ---- per-journal counts for charts that can be filtered by journal; geography at the time of publication
+import pycountry_convert as _pcc, pycountry as _pyc
+_CNAME = {"KR": "South Korea", "TW": "Taiwan", "HK": "Hong Kong", "MO": "Macau", "CN": "Mainland China", "GB": "United Kingdom",
+          "US": "United States", "RU": "Russia", "IR": "Iran", "VN": "Vietnam", "CZ": "Czech Republic", "TR": "Turkey"}
+def cname(c):
+    if c in _CNAME: return _CNAME[c]
+    x = _pyc.countries.get(alpha_2=c); return (getattr(x, "common_name", None) or x.name) if x else c
+def continent(c):
+    if c in ("US", "CA"): return "North America"
+    try: k = _pcc.country_alpha2_to_continent_code(c)
+    except Exception: return "Other"
+    return {"NA": "Latin America", "SA": "Latin America", "EU": "Europe", "AS": "Asia", "OC": "Oceania", "AF": "Africa"}.get(k, "Other")
+CONTS = ["North America", "Europe", "Asia", "Oceania", "Latin America", "Africa"]
+JLIST = list(journals)
+GEOW = list(range(1975, 2025, 5))
+YRS = list(range(1980, GR["partial_year"]))
+_z = lambda n: [0] * n
+GEOJ = {j: {"tot": _z(len(GEOW)), "s": {c: _z(len(GEOW)) for c in CONTS}} for j in JLIST}
+COLT = ["Single author", "One institution", "Several institutions, one country", "Several countries"]
+COLJ = {j: {"tot": _z(len(YRS)), "s": {c: _z(len(YRS)) for c in COLT}} for j in JLIST}
+PER = {"1995 to 2004": (1995, 2004), "2005 to 2014": (2005, 2014), "2015 to 2024": (2015, 2024)}
+CTRY = {p: Counter() for p in PER}; INST = {p: Counter() for p in PER}
+for l in open(D / "corpus.jsonl"):
+    w = json.loads(l)
+    if w["work_id"] not in papers: continue
+    y, j = w["year"], w["journal"]
+    aff = []
+    for a in w["authors"]:
+        insts = a.get("institutions") or []
+        pi = printed_inst(insts, a.get("raw_affiliation"))
+        c = next((i.get("country") for i in insts if i.get("name") == pi and i.get("country")), None)
+        if pi and c: aff.append((pi, c))
+    if aff:
+        wt = 1 / len(aff)
+        if 1975 <= y <= 2024:
+            k = (y - 1975) // 5
+            GEOJ[j]["tot"][k] += 1
+            for pi, c in aff:
+                cc = continent(c)
+                if cc in CONTS: GEOJ[j]["s"][cc][k] += wt
+        for p, (a0, a1) in PER.items():
+            if a0 <= y <= a1:
+                for pi, c in aff: CTRY[p][c] += wt; INST[p][pi] += wt
+        if y in YRS:
+            kk = YRS.index(y)
+            typ = "Single author" if w["n_authors"] == 1 else ("One institution" if len({x[0] for x in aff}) <= 1 else
+                  ("Several institutions, one country" if len({x[1] for x in aff}) <= 1 else "Several countries"))
+            COLJ[j]["tot"][kk] += 1; COLJ[j]["s"][typ][kk] += 1
+for j in JLIST:
+    for c in CONTS: GEOJ[j]["s"][c] = [round(v, 2) for v in GEOJ[j]["s"][c]]
+JGROUPS = {"IB journals": [j for j in JLIST if journals[j]["group"] in ("ib_anchor", "ib_corpus")],
+           "Leading management journals": [j for j in ("SMJ", "AMJ", "AMR", "ASQ", "OrgSci", "MS") if j in JLIST]}
+JNAMES = {j: journals[j]["name"] for j in JLIST}
+def _geo_share(cont, p0):
+    k = GEOW.index(p0); tot = sum(sum(GEOJ[j]["s"][c][k] for c in CONTS) for j in JLIST)
+    return sum(GEOJ[j]["s"][cont][k] for j in JLIST) / tot if tot else 0
+def _col_share(typ, y0, y1):
+    ks = [YRS.index(y) for y in range(y0, y1 + 1) if y in YRS]
+    t = sum(COLJ[j]["tot"][k] for j in JLIST for k in ks); return sum(COLJ[j]["s"][typ][k] for j in JLIST for k in ks) / t if t else 0
+_cs = lambda p: sum(CTRY[p].values())
+_top_c = CTRY["2015 to 2024"].most_common(1)[0][0]
+_top_i = INST["2015 to 2024"].most_common(1)[0][0]
+N.update({
+ "na_1975": P(_geo_share("North America", 1975)), "na_2020": P(_geo_share("North America", 2020)), "eu_2020": P(_geo_share("Europe", 2020)),
+ "as_1975": P(_geo_share("Asia", 1975)), "as_2020": P(_geo_share("Asia", 2020)), "oc_2020": P(_geo_share("Oceania", 2020)),
+ "la_2020": P(_geo_share("Latin America", 2020), 1), "af_2020": P(_geo_share("Africa", 2020), 1),
+ "top_ctry": cname(_top_c), "top_ctry_v": P(CTRY["2015 to 2024"][_top_c] / _cs("2015 to 2024")),
+ "us_early": P(CTRY["1995 to 2004"]["US"] / _cs("1995 to 2004")), "us_late": P(CTRY["2015 to 2024"]["US"] / _cs("2015 to 2024")),
+ "cn_early": P(CTRY["1995 to 2004"]["CN"] / _cs("1995 to 2004"), 1), "cn_late": P(CTRY["2015 to 2024"]["CN"] / _cs("2015 to 2024")),
+ "gb_late": P(CTRY["2015 to 2024"]["GB"] / _cs("2015 to 2024")),
+ "top_inst": _top_i, "top_inst_early": INST["1995 to 2004"].most_common(1)[0][0],
+ **{f"inst_{k}_3": ", ".join(i for i, _ in INST[p].most_common(2)) + ", and " + INST[p].most_common(3)[2][0]
+    for k, p in (("early", "1995 to 2004"), ("mid", "2005 to 2014"), ("late", "2015 to 2024"))},
+ "single_1980": P(_col_share("Single author", 1980, 1989)), "single_now": P(_col_share("Single author", 2020, 2024)),
+ "multictry_1980": P(_col_share("Several countries", 1980, 1989)), "multictry_now": P(_col_share("Several countries", 2020, 2024)),
+})
 EV = json.load(open(D / "events.json"))
 _ev = {e["event"]: e for e in EV}
 _evn = lambda name: _ev[name]["n"]
@@ -701,10 +789,19 @@ fill = lambda t: t.format(**N)
 win_ok = lambda arr, ws: arr
 def chart_cfg(name):
     if name == "growth":
-        order = ["JIBS", "MIR", "IBR", "JWB", "JIM", "GSJ", "JIBP", "Other journals"]
-        keep = [i for i, y in enumerate(GR["years"]) if y < GR["partial_year"]]
-        return {"kind": "stack", "x": [GR["years"][i] for i in keep], "series": {k: [GR["series"][k][i] for i in keep] for k in order},
-                "launches": [[1993, "IBR"], [1997, "JWB"], [1998, "JIM"], [2011, "GSJ"], [2018, "JIBP"]]}
+        yrs = [y for y in range(1970, GR["partial_year"])]
+        ibj = ["JIBS", "MIR", "IBR", "JWB", "JIM", "GSJ", "JIBP"]
+        cnt = defaultdict(Counter)
+        for pp in papers.values(): cnt[pp["journal"]][pp["year"]] += 1
+        others = sorted([j for j in cnt if j not in ibj], key=lambda j: -sum(cnt[j].values()))
+        strong = ["#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F", "#EDC948", "#B07AA1"]
+        soft = ["#C9D6E8", "#F6D2B0", "#F2C2C3", "#CFE5E3", "#CBE3C6", "#F7E9B8", "#E0CFDE", "#FFD7DC", "#DCCBBF", "#D9DEDB",
+                "#BFD3E6", "#E8D3B9", "#D5E8D4", "#E6E0F0"]
+        ser = {}
+        for j in ibj + others: ser[j if j in ibj else journals[j]["name"]] = [cnt[j][y] for y in yrs]
+        return {"kind": "stack", "x": yrs, "series": ser, "colours": strong + soft[:len(others)], "tall": True,
+                "launches": [[1993, "IBR"], [1997, "JWB"], [1998, "JIM"], [2011, "GSJ"], [2018, "JIBP"]],
+                "hlGroups": {"Other journals": [journals[j]["name"] for j in others]}}
     if name == "areas":
         grp = {"International finance and investment": "Finance, investment and trade", "Trade and development": "Finance, investment and trade",
                "The IB field itself": "IB field and global disruption", "Global disruption": "IB field and global disruption"}
@@ -734,7 +831,14 @@ def chart_cfg(name):
             for t in ts: byt[names[t]][y] += 1
         roll = lambda cnt: [round(sum(cnt[z] for z in (y - 1, y, y + 1) if z in yrs) / max(1, sum(tot[z] for z in (y - 1, y, y + 1) if z in yrs)), 4) for y in yrs]
         if name == "theory_any":
-            return {"kind": "lines", "x": yrs, "series": {"Names a theory": roll(anyc)}, "names": {}, "fmt": "pct", "tickEvery": 5, "area": True}
+            byj = {}
+            for w, pp in papers.items():
+                if pp["year"] in yrs:
+                    d = byj.setdefault(pp["journal"], {"tot": [0] * len(yrs), "s": {"Uses a theory": [0] * len(yrs)}})
+                    k = yrs.index(pp["year"]); d["tot"][k] += 1
+                    if pt.get(w): d["s"]["Uses a theory"][k] += 1
+            return {"kind": "lines", "x": yrs, "series": {"Uses a theory": roll(anyc)}, "names": {}, "fmt": "pct", "tickEvery": 5, "area": True,
+                    "byJ": byj, "share": True, "roll": 1}
         keep = ["Institutional theory", "Internalization and transaction costs", "Eclectic paradigm (OLI)", "Uppsala model and psychic distance",
                 "Knowledge-based view and learning", "Network theory and social capital", "Stakeholder theory and legitimacy", "Resource-based view",
                 "Dynamic capabilities", "Agency theory", "Cultural dimensions (Hofstede, GLOBE)", "Liability of foreignness"]
@@ -766,11 +870,6 @@ def chart_cfg(name):
         rows = [dict(label=d["label"], early=d["early"], late=d["late"], kind="fall") for d in srt[:6]] + \
                [dict(label=d["label"], early=d["early"], late=d["late"], kind="rise") for d in srt[::-1][:6]]
         return {"kind": "dumbbell", "rows": rows}
-    if name == "geo":
-        keep = ["North America", "Europe", "East Asia", "Oceania"]
-        ser = {r: GE["share"][GE["regions"].index(r)] for r in keep}
-        ser["Rest of the world"] = [round(1 - sum(GE["share"][GE["regions"].index(r)][i] for r in keep), 4) for i in range(len(GE["windows"]))]
-        return {"kind": "stack", "x": GE["windows"], "series": ser, "normalize": True, "window": True}
     if name == "chord":
         k_reg = [r["region"] for r in L]
         nr = len(REGION_COL); M = [[0] * nr for _ in range(nr)]
@@ -793,8 +892,14 @@ def chart_cfg(name):
                 rr, gg, bb = colorsys.hls_to_rgb(hh, l2, ss)
                 ser[t["label"]] = t["counts"]; cols.append("#%02x%02x%02x" % (round(rr * 255), round(gg * 255), round(bb * 255)))
                 links.append(f"/themes/{t['slug']}/")
+        byj = {}
+        for r in L:
+            pp = papers[r["work_id"]]
+            if pp["year"] in YEARS:
+                d = byj.setdefault(pp["journal"], {"tot": [0] * len(YEARS), "s": {k: [0] * len(YEARS) for k in ser}})
+                d["s"][topics_out[r["topic"]]["label"]][YEARS.index(pp["year"])] += 1
         return {"kind": "stack", "x": YEARS, "series": ser, "normalize": True, "colours": cols, "links": links, "tall": True,
-                "areas": [[a["label"], a["colour"]] for a in areas_h]}
+                "areas": [[a["label"], a["colour"]] for a in areas_h], "byJ": byj}
     if name == "diverge":
         t_by_label = {t["label"]: t for t in topics_out}
         srt = sorted(LC["topics"].values(), key=lambda d: d["change"])
@@ -805,22 +910,33 @@ def chart_cfg(name):
         used = sorted({t_by_label[d["label"]]["region"] for d in pick})
         return {"kind": "diverge", "rows": rows, "p0": "1995 to 2004", "p1": "2015 to 2024", "legend": [[REGION_NAME[k], REGION_COL[k]] for k in used]}
     if name == "outside":
-        names = {"SMJ": "SMJ", "JMS": "Journal of Management Studies", "AER": "American Economic Review", "AMJ": "AMJ",
-                 "JM": "Journal of Marketing", "JOM": "Journal of Management"}
-        return {"kind": "lines", "x": OUTW, "series": {k: OUTS[k] for k in names}, "names": names, "fmt": "pct", "window": True}
+        rows = sorted(OUTJ, key=lambda j: -(OUTS[j][-1] or 0))
+        return {"kind": "heat", "rows": [journals[j]["name"] for j in rows], "cols": [f"{w} to {w + 4}" for w in OUTW],
+                "values": [OUTS[j] for j in rows], "counts": [[_ot[j][w] for w in OUTW] for j in rows],
+                "tip": "{v} of its {n} papers in {col} are IB papers"}
     if name == "canon":
         used = sorted({c["area"] for c in CANON})
         return {"kind": "ranked", "rows": [dict(c, colour=REGION_COL[c["area"]]) for c in CANON],
                 "legend": [[REGION_NAME[k], REGION_COL[k]] for k in used]}
-    if name in ("events_early", "events_late"):
-        cats = ["Economic and financial crises", "Trade and economic integration", "Reforms, rules and state policy", "Politics and conflict",
-                "Disasters and pandemics", "Technology"]
-        sel = [e for e in EV if (e["year"] < 2000) == (name == "events_early")]
-        return {"kind": "events", "y0": 1970 if name == "events_early" else 1998, "y1": GR["partial_year"], "cats": cats,
-                "rows": [{"label": e["event"], "year": e["year"], "n": e["n"], "by_year": e["by_year"], "cat": e["category"],
-                          "first": e["first_after"], "peak": e["peak"], "ex": e["examples"][:3]} for e in sel]}
+    if name == "geo":
+        ser = {c: [round(sum(GEOJ[j]["s"][c][k] for j in JLIST), 2) for k in range(len(GEOW))] for c in CONTS}
+        return {"kind": "stack", "x": GEOW, "series": ser, "normalize": True, "window": True,
+                "colours": ["#4E79A7", "#59A14F", "#E15759", "#F28E2B", "#B07AA1", "#EDC948"], "byJ": GEOJ}
+    if name == "countries":
+        late, early = CTRY["2015 to 2024"], CTRY["1995 to 2004"]; tl, te = sum(late.values()), sum(early.values())
+        top = [c for c, _ in late.most_common(16)]
+        rows = [dict(label=cname(c), early=early[c] / te, late=late[c] / tl, kind="rise" if late[c] / tl >= early[c] / te else "fall") for c in top]
+        return {"kind": "dumbbell", "rows": rows, "p0": "1995 to 2004", "p1": "2015 to 2024", "single": True}
+    if name == "insts":
+        per = {}
+        for p in PER:
+            tot = sum(INST[p].values())
+            per[p] = [{"label": i, "v": round(v / tot, 5), "n": round(v, 1)} for i, v in INST[p].most_common(15)]
+        return {"kind": "rankbars", "periods": per, "order": list(PER)}
     if name == "collab":
-        return {"kind": "bars", "x": [str(w) for w in GE["windows"]], "series": {"Cross-country co-authorship": GE["cross_country"]}, "colour": "#00b894"}
+        ser = {c: [sum(COLJ[j]["s"][c][k] for j in JLIST) for k in range(len(YRS))] for c in COLT}
+        return {"kind": "stack", "x": YRS, "series": ser, "normalize": True, "colours": ["#BAB0AC", "#76B7B2", "#4E79A7", "#F28E2B"],
+                "byJ": COLJ, "smooth": 1}
 
 # ---- explore pages
 render("explore_map.html", "explore/map/index.html", page="map")
@@ -952,6 +1068,37 @@ render("method.html", "method/index.html", page="method", theories=TH["patterns"
 (OUT / "static" / "scholars.json").write_text(json.dumps(
     [[s["id"], s["name"], s["inst"] or "", s["n_ib"], s["first_year"], s["last_year"], s["ib_share"]] for s in scholars],
     ensure_ascii=False, separators=(",", ":")))
+# ---- static sections: theory cards (trend, share now, the three papers IB research cites most among those using it)
+def theory_cards():
+    PTn = ld("paper_theories.json"); names = PTn["names"]; pt = PTn["papers"]
+    ind = Counter(map_files["cites"]["e"]); kidx = {r["work_id"]: k for k, r in enumerate(L)}
+    yrs = list(range(1985, GR["partial_year"])); tot = Counter(); byt = defaultdict(Counter); users = defaultdict(list)
+    for w, pp in papers.items():
+        if pp["year"] in yrs: tot[pp["year"]] += 1
+        for t in pt.get(w, []):
+            if pp["year"] in yrs: byt[names[t]][pp["year"]] += 1
+            users[names[t]].append(w)
+    def roll(cnt):
+        return [sum(cnt[z] for z in (y - 1, y, y + 1) if z in yrs) / max(1, sum(tot[z] for z in (y - 1, y, y + 1) if z in yrs)) for y in yrs]
+    mx = max(max(roll(byt[n])) for n in names)
+    out = []
+    for n in sorted(names, key=lambda n: -sum(byt[n][y] for y in range(2015, 2025))):
+        s = roll(byt[n]); now = sum(byt[n][y] for y in range(2020, 2025)) / max(1, sum(tot[y] for y in range(2020, 2025)))
+        pk = yrs[max(range(len(s)), key=lambda i: s[i])]
+        pts = " ".join(f"{i * 300 / (len(yrs) - 1):.1f},{70 - v / mx * 62:.1f}" for i, v in enumerate(s))
+        svgp = (f'<svg class="tspark" viewBox="0 0 300 84" role="img" aria-label="Share of IB papers using {n}, {yrs[0]} to {yrs[-1]}">'
+                f'<polygon points="0,70 {pts} 300,70" fill="#4E79A7" opacity=".15"/><polyline points="{pts}" fill="none" stroke="#4E79A7" stroke-width="2"/>'
+                f'<line x1="0" x2="300" y1="70.5" y2="70.5" stroke="#C9CECB"/><text x="0" y="82" font-size="10" fill="#5B6670">{yrs[0]}</text>'
+                f'<text x="300" y="82" font-size="10" text-anchor="end" fill="#5B6670">{yrs[-1]}</text></svg>')
+        top = sorted(users[n], key=lambda w: -ind[kidx[w]] if w in kidx else 0)[:3]
+        lis = "".join(f'<li><a href="{_esc(papers[w]["doi"] or "#")}">{_esc(papers[w]["title"])}</a><br><span class="meta">{author_links(papers[w])}. '
+                      f'<i>{_esc(journals[papers[w]["journal"]]["name"])}</i>, {papers[w]["year"]}. Cited by {ind[kidx[w]] if w in kidx else 0:,} IB papers.</span></li>'
+                      for w in top)
+        out.append(f'<article class="tcard"><h3>{_esc(n)}</h3><p class="meta">{P(now, 1)} of IB papers in 2020 to 2024; highest in {pk}. '
+                   f'{len(users[n]):,} IB papers use it.</p>{svgp}<p class="meta tl">Most cited by IB research</p><ol>{lis}</ol></article>')
+    return ('<p class="note secnote">Each card shows the share of IB papers each year that use the theory (three-year rolling average, '
+            'same scale on every card) and the three papers using it that other IB papers cite most.</p><div class="tcards">' + "".join(out) + "</div>")
+HTML_SECTIONS = {"theory_cards": theory_cards}
 # chapters are rendered last: some charts use the home page series
 for i, c in enumerate(CHAPTERS):
     cc = {"n": i + 1, "title": c["title"], "lede": fill(c["lede"]), "lede_plain": _re.sub("<[^>]+>", "", fill(c["lede"])),
@@ -959,7 +1106,11 @@ for i, c in enumerate(CHAPTERS):
           "next": NAV["chapters"][i + 1] if i + 1 < len(CHAPTERS) else None, "prev": NAV["chapters"][i - 1] if i > 0 else None, "sections": []}
     chdata = {}
     for k, sec in enumerate(c["sections"]):
+        if sec.get("html"):
+            cc["sections"].append({"q": sec.get("q"), "html": HTML_SECTIONS[sec["html"]]()}); continue
         key = f"s{k}"; chdata[key] = chart_cfg(sec["chart"])
+        if "byJ" in chdata[key]:
+            chdata[key]["jn"] = {j: JNAMES[j] for j in JLIST if j in chdata[key]["byJ"]}; chdata[key]["jg"] = JGROUPS
         cc["sections"].append({"key": key, "q": sec.get("q"), "title": sec["title"], "caption": fill(sec["caption"]),
                                "steps": [{"hl": [fill(h) for h in st["hl"]], "text": fill(st["text"])} for st in sec["steps"]]})
     if c.get("custom") == "events":

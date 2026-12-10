@@ -139,7 +139,7 @@
     });
     function update(hl) {
       current = hl;
-      hl = hl || [];
+      hl = (hl || []).flatMap(k => cfg.hlGroups && cfg.hlGroups[k] ? cfg.hlGroups[k] : [k]);
       const focus = hl.filter(k => keys.includes(k));
       paths.forEach((p, i) => p.transition().duration(350).attr("opacity", !focus.length || focus.includes(keys[i]) ? 1 : 0.18));
       if (legendEl && !cfg.areas) legendEl.querySelectorAll("span").forEach(sp => sp.style.opacity = !focus.length || focus.includes(keys[+sp.dataset.k]) ? 1 : 0.4);
@@ -179,18 +179,19 @@
     const x = d3.scaleLinear().domain([0, d3.max(rows, r => Math.max(r.early, r.late))]).nice().range([0, w]);
     g.append("g").attr("class", "grid").call(d3.axisTop(x).ticks(5).tickSize(-(rows.length * rowH + 14)).tickFormat("")).call(s => s.select(".domain").remove());
     g.append("g").attr("class", "ax").call(d3.axisTop(x).ticks(5).tickFormat(d3.format(".0%")).tickSize(0)).call(s => s.select(".domain").remove());
-    const yy = (i, r) => i * rowH + (r.kind === "rise" ? 14 : 0) + rowH / 2;
+    const yy = (i, r) => i * rowH + (!cfg.single && r.kind === "rise" ? 14 : 0) + rowH / 2;
     const G = g.append("g").selectAll("g").data(rows).join("g").attr("transform", (r, i) => `translate(0,${yy(i, r)})`);
     G.append("text").attr("class", "lab").attr("x", -12).attr("y", 4).attr("text-anchor", "end").text(r => r.label);
     G.append("line").attr("x1", r => x(r.early)).attr("x2", r => x(r.late)).attr("stroke-width", 2.5);
     G.append("circle").attr("cx", r => x(r.early)).attr("r", 5).attr("fill", "#fff").attr("stroke", "#8A938F").attr("stroke-width", 2);
     G.append("circle").attr("class", "late").attr("cx", r => x(r.late)).attr("r", 6);
-    G.on("mousemove", (e, r) => showTip(e, `<b>${r.label}</b><br>1995 to 2004: ${pct(r.early)}<br>2015 to 2024: ${pct(r.late)}`)).on("mouseleave", hideTip);
+    const p0 = cfg.p0 || "1995 to 2004", p1 = cfg.p1 || "2015 to 2024";
+    G.on("mousemove", (e, r) => showTip(e, `<b>${r.label}</b><br>${p0}: ${pct(r.early)}<br>${p1}: ${pct(r.late)}`)).on("mouseleave", hideTip);
     const key = g.append("g").attr("transform", `translate(0,${rows.length * rowH + 34})`).attr("class", "lab");
     key.append("circle").attr("cx", 4).attr("cy", -4).attr("r", 5).attr("fill", "#fff").attr("stroke", "#8A938F").attr("stroke-width", 2);
-    key.append("text").attr("x", 14).text("1995 to 2004");
+    key.append("text").attr("x", 14).text(p0);
     key.append("circle").attr("cx", 120).attr("cy", -4).attr("r", 6).attr("fill", "#17212B");
-    key.append("text").attr("x", 132).text("2015 to 2024");
+    key.append("text").attr("x", 132).text(p1);
     svg.attr("viewBox", `0 0 ${W} ${H + 20}`);
     function update(hl) {
       const which = (hl || ["all"])[0];
@@ -351,13 +352,13 @@
 
   // ---------- heat: rows by columns, sequential blue; hover a cell for its value ----------
   function heat(svgEl, cfg) {
-    const rows = cfg.rows, cols = cfg.cols, cw = 66, ch = 30, m = { t: 170, r: 120, b: 10, l: 290 };
+    const rows = cfg.rows, cols = cfg.cols, cw = 66, ch = 30, m = { t: cfg.counts ? 110 : 170, r: 120, b: 10, l: 290 };
     const W = m.l + m.r + cols.length * cw, H = m.t + m.b + rows.length * ch, svg = d3.select(svgEl), g = frame(svg, W, H, m);
     svgEl.classList.add("tall");
     const mx = d3.max(cfg.values.flat().filter(v => v != null));
     const col = d3.scaleSequential(t => d3.interpolateRgb("#EEF3F8", "#1F4E79")(t)).domain([0, mx]);
     g.selectAll("text.c").data(cols).join("text").attr("class", "lab").attr("transform", (c, j) => `translate(${j * cw + cw / 2},-8) rotate(-40)`)
-      .text(c => c).style("cursor", "pointer").on("click", (e, c) => { location.href = cfg.colLinks[cols.indexOf(c)]; });
+      .text(c => c).style("cursor", cfg.colLinks ? "pointer" : null).on("click", (e, c) => { if (cfg.colLinks) location.href = cfg.colLinks[cols.indexOf(c)]; });
     const R = g.append("g").selectAll("g").data(rows).join("g").attr("transform", (r, i) => `translate(0,${i * ch})`);
     R.append("text").attr("class", "lab").attr("x", -10).attr("y", ch / 2 + 4).attr("text-anchor", "end").text(r => r);
     R.each(function (r, i) {
@@ -365,14 +366,78 @@
       cells.append("rect").attr("width", cw - 2).attr("height", ch - 2).attr("rx", 3).attr("fill", v => v == null ? "#F3F4F2" : col(v));
       cells.append("text").attr("class", "lab num").attr("x", cw / 2 - 1).attr("y", ch / 2 + 4).attr("text-anchor", "middle")
         .style("fill", v => v != null && v > mx * 0.55 ? "#fff" : "#17212B").text(v => v == null ? "" : (v * 100).toFixed(v < 0.1 ? 1 : 0) + "%");
-      cells.on("mousemove", (e, v) => { const j = cfg.values[i].indexOf(v); showTip(e, `<b>${r}</b><br>${cols[j]}: ${v == null ? "no data" : (v * 100).toFixed(1) + "% of its papers, 2005 to 2024"}<br>${cfg.n[j].toLocaleString("en")} papers in the area`); })
+      cells.on("mousemove", function (e, v) { const j = cells.nodes().indexOf(this);
+          if (cfg.counts) showTip(e, `<b>${r}</b><br>${v == null ? `${cols[j]}: fewer than 30 papers` : cfg.tip.replace("{v}", (v * 100).toFixed(1) + "%").replace("{n}", cfg.counts[i][j].toLocaleString("en")).replace("{col}", cols[j])}`);
+          else showTip(e, `<b>${r}</b><br>${cols[j]}: ${v == null ? "no data" : (v * 100).toFixed(1) + "% of its papers, 2005 to 2024"}<br>${cfg.n[j].toLocaleString("en")} papers in the area`); })
         .on("mouseleave", hideTip);
     });
     function update(hl) { hl = hl || []; R.transition().duration(350).attr("opacity", r => !hl.length || hl.includes(r) ? 1 : 0.25); }
     update(cfg.hl);
     return { update };
   }
-  const R = { lines, stack, dumbbell, bars, events, ranked, diverge, chord: chordChart, heat };
+
+  // ---------- rankbars: top items for one period at a time; scroll steps switch the period ----------
+  function rankbars(svgEl, cfg) {
+    const W = 980, rowH = 26, n = d3.max(Object.values(cfg.periods), r => r.length), m = { t: 24, r: 90, b: 10, l: 380 };
+    const H = m.t + m.b + n * rowH, w = W - m.l - m.r, svg = d3.select(svgEl), g = frame(svg, W, H, m);
+    svgEl.classList.add("tall");
+    const mx = d3.max(Object.values(cfg.periods).flat(), d => d.v);
+    const x = d3.scaleLinear().domain([0, mx]).nice().range([0, w]);
+    g.append("g").attr("class", "ax").call(d3.axisTop(x).ticks(5).tickFormat(d3.format(".1%")).tickSize(0)).call(s => s.select(".domain").remove());
+    const title = g.append("text").attr("class", "lab hl").attr("x", w).attr("y", n * rowH).attr("text-anchor", "end");
+    const G = g.append("g");
+    function draw(p) {
+      const rows = cfg.periods[p];
+      title.text(p);
+      G.selectAll("g.r").data(rows, d => d.label).join(
+        en => { const r = en.append("g").attr("class", "r").attr("transform", (d, i) => `translate(0,${i * rowH})`).attr("opacity", 0);
+                r.append("text").attr("class", "lab").attr("x", -10).attr("y", rowH / 2 + 4).attr("text-anchor", "end");
+                r.append("rect").attr("y", 4).attr("height", rowH - 8).attr("rx", 3).attr("fill", HL[0]);
+                r.append("text").attr("class", "lab num v").attr("y", rowH / 2 + 4); return r; },
+        up => up, ex => ex.transition().duration(300).attr("opacity", 0).remove())
+        .on("mousemove", (e, d) => showTip(e, `<b>${d.label}</b><br>${p}: ${(d.v * 100).toFixed(2)}% of IB authorship (${d.n.toLocaleString("en")} author shares)`)).on("mouseleave", hideTip)
+        .transition().duration(450).attr("opacity", 1).attr("transform", (d, i) => `translate(0,${i * rowH})`)
+        .each(function (d, i) { const s = d3.select(this);
+          s.select("text.lab").text(`${i + 1}. ${d.label}`);
+          s.select("rect").transition().duration(450).attr("width", x(d.v));
+          s.select("text.v").transition().duration(450).attr("x", x(d.v) + 6).text((d.v * 100).toFixed(1) + "%"); });
+    }
+    function update(hl) { const p = (hl || []).find(k => cfg.periods[k]) || cfg.order[cfg.order.length - 1]; draw(p); }
+    update(cfg.hl);
+    return { update };
+  }
+
+  // ---------- journal filter: charts that carry per-journal counts can be redrawn for any set of journals ----------
+  function aggregate(cfg, sel) {
+    const first = cfg.byJ[Object.keys(cfg.byJ)[0]], keys = Object.keys(first.s), n = first.tot.length;
+    const sum = k => { const a = new Array(n).fill(0); sel.forEach(j => { const d = cfg.byJ[j]; if (d) (k ? d.s[k] : d.tot).forEach((v, i) => a[i] += v); }); return a; };
+    const roll = (a, r) => a.map((_, i) => { let s = 0; for (let z = i - r; z <= i + r; z++) if (z >= 0 && z < n) s += a[z]; return s; });
+    const tot = sum(null), out = {};
+    keys.forEach(k => {
+      let a = sum(k);
+      if (cfg.share) { const r = cfg.roll || 0, t = roll(tot, r); a = roll(a, r).map((v, i) => t[i] >= 10 ? v / t[i] : null); }
+      else if (cfg.smooth) a = roll(a, cfg.smooth);
+      out[k] = a;
+    });
+    return out;
+  }
+  function journalFilter(head, cfg, onChange) {
+    const js = Object.keys(cfg.jn);
+    const d = document.createElement("details"); d.className = "jfilter";
+    d.innerHTML = `<summary>Journals: <b>all</b></summary><div class="jpanel"><div class="jquick"><button data-q="all">All</button>` +
+      Object.keys(cfg.jg).map(g => `<button data-q="${g}">${g}</button>`).join("") + `<button data-q="JIBS">JIBS only</button></div>` +
+      `<div class="jlist">${js.map(j => `<label title="${cfg.jn[j]}"><input type="checkbox" value="${j}" checked> ${j}</label>`).join("")}</div></div>`;
+    head.append(d);
+    const boxes = [...d.querySelectorAll("input")], sum = d.querySelector("summary b");
+    const fire = () => { const sel = boxes.filter(b => b.checked).map(b => b.value);
+      sum.textContent = sel.length === js.length ? "all" : sel.length === 1 ? sel[0] : `${sel.length} selected`;
+      if (sel.length) onChange(sel); };
+    boxes.forEach(b => b.addEventListener("change", fire));
+    d.querySelectorAll(".jquick button").forEach(bt => bt.addEventListener("click", () => {
+      const q = bt.dataset.q, set = q === "all" ? js : (cfg.jg[q] || [q]);
+      boxes.forEach(b => b.checked = set.includes(b.value)); fire(); }));
+  }
+  const R = { lines, stack, dumbbell, bars, events, ranked, diverge, chord: chordChart, heat, rankbars };
   window.WIBcharts = R;
 
   // ---------- wire up scroll-driven sections ----------
@@ -383,13 +448,19 @@
     const trig = [...sec.querySelectorAll(".trigger")];
     const sub = sec.querySelector(".subtitle"), subP = sub.querySelector("p"), subK = sub.querySelector(".k");
     cfg.hl = JSON.parse(trig[0]?.dataset.hl || "[]");
-    const chart = R[cfg.kind](sec.querySelector("svg"), cfg, sec.querySelector(".legend"));
+    const svgEl = sec.querySelector("svg"), legEl = sec.querySelector(".legend");
+    if (cfg.byJ) cfg.series = aggregate(cfg, Object.keys(cfg.byJ));
+    let chart = R[cfg.kind](svgEl, cfg, legEl), curHl = cfg.hl;
+    if (cfg.byJ) journalFilter(sec.querySelector(".head"), cfg, sel => {
+      svgEl.innerHTML = ""; if (legEl) legEl.innerHTML = "";
+      chart = R[cfg.kind](svgEl, Object.assign({}, cfg, { series: aggregate(cfg, sel), hl: curHl }), legEl);
+    });
     let cur = 0;
     const show = i => {
       if (i === cur) return; cur = i;
       sub.classList.add("swap");
       setTimeout(() => { subP.innerHTML = trig[i].dataset.text; subK.textContent = `${i + 1} / ${trig.length}`; sub.classList.remove("swap"); }, 160);
-      chart.update(JSON.parse(trig[i].dataset.hl || "[]"));
+      curHl = JSON.parse(trig[i].dataset.hl || "[]"); chart.update(curHl);
     };
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) show(trig.indexOf(e.target)); }),
       { rootMargin: "-50% 0px -50% 0px" });

@@ -27,19 +27,19 @@ CHAPTERS = [{'slug': 'what-is-ib',
                {'chart': 'outside',
                 'q': 'Where else is IB research published?',
                 'title': 'Share of each journal\'s papers that are IB papers',
-                'caption': 'Five-year windows; windows with fewer than 30 papers in a journal are left out. IB papers outside the IB '
-                           'journals are papers whose closest neighbours are mostly IB papers and that use IB terms.',
+                'caption': 'Each cell is the share of a journal\'s papers in five years that count as IB papers (closest neighbours '
+                           'mostly IB papers, and IB terms used). Blank cells: fewer than 30 papers. Hover over a cell.',
                 'steps': [{'hl': [],
-                           'text': 'IB research is not confined to the seven IB journals. Each line shows what share of a neighbouring '
-                                   'journal\'s papers count as IB papers.'},
-                          {'hl': ['SMJ'],
+                           'text': 'IB research is not confined to the seven IB journals. Each row shows what share of a neighbouring '
+                                   'journal\'s papers count as IB papers; darker cells mean more IB work.'},
+                          {'hl': ['Strategic Management Journal'],
                            'text': 'In the Strategic Management Journal the share peaked at {smj_ib_peak} in {smj_ib_peak_w} and was '
                                    '{smj_ib_now} in 2020 to 2024.'},
-                          {'hl': ['JMS', 'AMJ'],
+                          {'hl': ['Journal of Management Studies', 'Academy of Management Journal'],
                            'text': 'The Journal of Management Studies published the most IB work among general management journals in '
                                    'recent years: up to {jms_ib_peak} of its papers, {jms_ib_now} in 2020 to 2024. In AMJ the share '
                                    'peaked at {amj_ib_peak} and was {amj_ib_now} in 2020 to 2024.'},
-                          {'hl': ['AER', 'JM'],
+                          {'hl': ['American Economic Review', 'Journal of Marketing'],
                            'text': 'In the American Economic Review IB papers have been a steady small share ({aer_ib_now} in 2020 to '
                                    '2024). In the Journal of Marketing the share fell from a peak of {jm_ib_peak} to {jm_ib_now}.'}]},
                {'chart': 'canon',
@@ -56,58 +56,42 @@ CHAPTERS = [{'slug': 'what-is-ib',
                            'text': 'From the 1980s, {canon_1980} leads with {canon_1980_n} citations; from the 1990s, {canon_1990} '
                                    'with {canon_1990_n}.'},
                           {'hl': ['2000s', '2010s'],
-                           'text': 'Among more recent papers, {canon_2000} ({canon_2000_n}) and {canon_2010} ({canon_2010_n}) are '
-                                   'the most cited. Recent papers have had less time to collect citations.'}]}]},
+                           'text': 'Among more recent papers, {canon_2000} is cited by {canon_2000_n} IB papers and {canon_2010} by '
+                                   '{canon_2010_n}. Recent papers have had less time to collect citations.'}]}]},
  {'slug': 'theories',
   'q': 'Which theories does IB use?',
-  'title': 'Theories named in IB papers',
-  'lede': 'The share of IB papers that name a theory in their title or abstract has risen from almost none before 1990 to about a third. '
-          'Institutional theory is the theory named most often since the mid-2000s; internalization and transaction cost theory has '
-          'remained steady.',
-  'stats': [['{inst_now}', 'of IB papers in 2020 to 2024 name institutional theory'],
-            ['{any_theory_now}', 'name at least one of {n_theories} theories']],
+  'title': 'Theories in IB papers',
+  'lede': 'The share of IB papers whose title or abstract draws on one of {n_theories} established theories has risen from almost none '
+          'before 1990 to about a third. Institutional theory has been the most used since the mid-2000s; internalization and '
+          'transaction cost theory has remained steady.',
+  'stats': [['{inst_now}', 'of IB papers in 2020 to 2024 use institutional theory'],
+            ['{any_theory_now}', 'use at least one of {n_theories} theories']],
   'sections': [{'chart': 'theory_any',
-                'q': 'How often do IB papers name a theory?',
-                'title': 'Share of IB papers that name at least one theory',
-                'caption': 'Three-year rolling average. Title and abstract searched for {n_theories} theories; the dictionary is on the '
-                           'Method page.',
-                'steps': [{'hl': ['Names a theory'],
-                           'text': 'Before 1990, almost no IB abstract named a theory. Part of this is a change in how abstracts are '
-                                   'written: early abstracts are short and descriptive.'},
-                          {'hl': ['Names a theory'],
+                'q': 'How often do IB papers use a theory?',
+                'title': 'Share of IB papers that use at least one theory',
+                'caption': 'A paper counts as using a theory when its title or abstract refers to it ({n_theories} theories; the '
+                           'dictionary is on the Method page). Three-year rolling average. Choose journals above the chart.',
+                'steps': [{'hl': ['Uses a theory'],
+                           'text': 'Before 1990, almost no IB abstract referred to a theory. Part of this is a change in how abstracts '
+                                   'are written: early abstracts are short and descriptive.'},
+                          {'hl': ['Uses a theory'],
                            'text': 'The share rose steadily to {any_theory_now} in 2020 to 2024. Two thirds of IB papers still describe '
-                                   'their contribution without naming any of these theories.'}]},
-               {'chart': 'theories',
-                'q': 'Which theories rose and fell?',
-                'title': 'Share of IB papers that name each theory',
-                'caption': 'Three-year rolling average; each band is the share of all IB papers that year that name the theory. A paper '
-                           'can name several theories, so the bands add up to more than the share naming any. Hover over a band.',
-                'steps': [{'hl': ['Internalization and transaction costs', 'Eclectic paradigm (OLI)', 'Uppsala model and psychic distance'],
-                           'text': 'The theories of the multinational firm came first. Internalization and transaction cost theory is '
-                                   "named in about {intl_now} of papers in 2020 to 2024, a share that has changed little since the "
-                                   "1990s; Dunning's eclectic paradigm and the Uppsala model are each named in a small share."},
-                          {'hl': ['Institutional theory'],
-                           'text': 'Institutional theory went from almost nothing in the 1990s to {inst_now} of papers in 2020 to 2024, '
-                                   'more than any other theory since the mid-2000s.'},
-                          {'hl': ['Stakeholder theory and legitimacy', 'Dynamic capabilities'],
-                           'text': 'Legitimacy and stakeholder arguments ({legit_now}) and dynamic capabilities ({dyncap_now}) are the '
-                                   'other risers, in line with the growth of CSR and nonmarket topics.'},
-                          {'hl': ['Resource-based view', 'Knowledge-based view and learning', 'Network theory and social capital'],
-                           'text': 'The resource-based view, knowledge-based arguments and network theory arrived in the 1990s and have '
-                                   'stayed at a few percent each since.'}]},
+                                   'their contribution without referring to any of these theories.'}]},
+               {'html': 'theory_cards',
+                'q': 'Which theories rose and fell?'},
                {'chart': 'theory_heat',
                 'q': 'Which areas use which theories?',
-                'title': 'Share of each area\'s IB papers that name each theory, 2005 to 2024',
-                'caption': 'Each cell is the share of the area\'s papers from 2005 to 2024 whose title or abstract names the theory. '
-                           'Click an area name to open it.',
+                'title': 'Share of each area\'s IB papers that use each theory, 2005 to 2024',
+                'caption': 'Each cell is the share of the area\'s papers from 2005 to 2024 whose title or abstract refers to the '
+                           'theory. Click an area name to open it.',
                 'steps': [{'hl': [],
-                           'text': 'Different parts of IB lean on different theories. Darker cells show where a theory is named most.'},
+                           'text': 'Different parts of IB lean on different theories. Darker cells show where a theory is used most.'},
                           {'hl': ['Institutional theory'],
-                           'text': 'Institutional theory is named across most areas, most of all in institutions, politics and '
-                                   'governance, and in sustainability and CSR.'},
+                           'text': 'Institutional theory is used across most areas, most of all in sustainability and CSR, and in '
+                                   'institutions, politics and governance.'},
                           {'hl': ['Cultural dimensions (Hofstede, GLOBE)', 'Uppsala model and psychic distance', 'Liability of foreignness'],
                            'text': 'Some theories belong mostly to one area: cultural dimensions to culture and people, the Uppsala '
-                                   'model to internationalization and MNE strategy. Liability of foreignness is named in a few percent '
+                                   'model to internationalization and MNE strategy. Liability of foreignness appears in a few percent '
                                    'of papers across most areas.'},
                           {'hl': ['Knowledge-based view and learning', 'Stakeholder theory and legitimacy'],
                            'text': 'Knowledge-based arguments are concentrated in knowledge and innovation across borders, and '
@@ -166,27 +150,49 @@ CHAPTERS = [{'slug': 'what-is-ib',
   'q': 'Who does IB?',
   'title': 'Where IB authors work',
   'lede': 'In the late 1970s most IB authors worked at North American institutions. In 2020 to 2024 the largest share work in Europe, '
-          'followed by North America and East Asia, and most papers have co-authors in more than one country.',
+          'followed by Asia and North America. Most papers are now written by teams, and a growing share by teams spread across '
+          'countries.',
   'stats': [['{na_1975}', 'of IB authorship in North America, late 1970s'],
             ['{na_2020}', 'in 2020 to 2024'],
-            ['{cross_2020}', 'of recent papers have co-authors in more than one country']],
+            ['{multictry_now}', 'of papers in 2020 to 2024 have co-authors in several countries']],
   'sections': [{'chart': 'geo',
-                'q': 'Where are IB authors based?',
-                'title': 'Where IB authors work',
-                'caption': "Share of authorship by the region of the author's institution, each paper's authors counted fractionally.",
+                'q': 'Which continents do IB authors work in?',
+                'title': 'Share of IB authorship by continent',
+                'caption': 'Each author counts by the institution printed on the paper at the time of publication; authors of one '
+                           'paper share it equally. Five-year windows. Choose journals above the chart.',
                 'steps': [{'hl': ['North America'],
                            'text': 'North American institutions accounted for {na_1975} of IB authorship in the late 1970s and {na_2020} '
                                    'in 2020 to 2024.'},
                           {'hl': ['Europe'], 'text': 'Europe is now the largest home of IB research, with {eu_2020} of authorship.'},
-                          {'hl': ['East Asia', 'Oceania'],
-                           'text': 'East Asia grew from almost nothing to {ea_2020}, and Australia and New Zealand to {oc_2020}.'}]},
+                          {'hl': ['Asia'], 'text': 'Asia grew from {as_1975} to {as_2020}.'},
+                          {'hl': ['Oceania', 'Latin America', 'Africa'],
+                           'text': 'Australia and New Zealand account for {oc_2020}; Latin America for {la_2020} and Africa for {af_2020}.'}]},
+               {'chart': 'countries',
+                'q': 'Which countries and regions?',
+                'title': 'Share of IB authorship, 1995 to 2004 and 2015 to 2024',
+                'caption': 'The 16 countries and regions with the largest share in 2015 to 2024. Hong Kong, Macau and Taiwan are shown '
+                           'separately from mainland China, as regions. Fractional counting by the institution printed on each paper.',
+                'steps': [{'hl': ['all'],
+                           'text': 'The United States had {us_early} of IB authorship in 1995 to 2004 and {us_late} in 2015 to 2024.'},
+                          {'hl': ['rise'],
+                           'text': 'Mainland China grew from {cn_early} to {cn_late}; the United Kingdom accounts for {gb_late}.'}]},
+               {'chart': 'insts',
+                'q': 'Which institutions?',
+                'title': 'Institutions with the largest share of IB authorship',
+                'caption': 'Fractional counting by the institution printed on each paper at the time of publication, so a scholar who '
+                           'moved counts for the institution they were at when each paper appeared.',
+                'steps': [{'hl': ['1995 to 2004'], 'text': 'The three institutions with the largest share of IB authorship in 1995 to 2004: {inst_early_3}.'},
+                          {'hl': ['2005 to 2014'], 'text': 'In 2005 to 2014: {inst_mid_3}.'},
+                          {'hl': ['2015 to 2024'], 'text': 'In 2015 to 2024: {inst_late_3}.'}]},
                {'chart': 'collab',
-                'q': 'How often do authors from different countries write together?',
-                'title': 'Papers with co-authors in more than one country',
-                'caption': 'Among papers with at least one affiliation recorded.',
-                'steps': [{'hl': ['Cross-country co-authorship'],
-                           'text': 'In the late 1970s, {cross_1975} of IB papers had co-authors in different countries. In 2020 to 2024, '
-                                   '{cross_2020} did. The average team grew from {team_1975} to {team_2020} authors.'}]}]},
+                'q': 'How do IB authors work together?',
+                'title': 'IB papers by type of author team',
+                'caption': 'Share of papers each year with at least one affiliation recorded. Choose journals above the chart.',
+                'steps': [{'hl': ['Single author'],
+                           'text': 'In the 1980s, {single_1980} of IB papers had a single author. In 2020 to 2024, {single_now} did.'},
+                          {'hl': ['Several countries'],
+                           'text': 'Teams spread across countries went from {multictry_1980} of papers in the 1980s to {multictry_now} in '
+                                   '2020 to 2024, the most common type of team today.'}]}]},
  {'slug': 'neighbouring-fields',
   'q': 'How close is IB to its neighbouring fields?',
   'title': 'IB and its neighbouring fields',

@@ -8,23 +8,27 @@
   const colOf = i => areaCol[regionOf[T[i]]];
 
   // ---------- canvas helper: fit the map into a box ----------
-  function painter(canvas, pad = 0.06, rot = false) {
-    // fit the map's actual extent into the canvas; rot turns it a quarter so a tall map fills a wide stage
+  function painter(canvas, pad = 0.06, rot = false, XY = null, stretch = 1) {
+    // fit the map's extent into the canvas; rot turns it a quarter so a tall map fills a wide stage;
+    // stretch lets the two axes scale differently (up to that ratio) so the map can fill the stage
     const ctx = canvas.getContext("2d");
-    const U = rot ? Y : X, V = rot ? X.map(v => 65535 - v) : Y;
+    const XX = XY ? XY[0] : X, YY = XY ? XY[1] : Y;
+    const U = rot ? YY : XX, V = rot ? Array.from(XX, v => 65535 - v) : YY;
     const q = (A, p) => { const s = Float64Array.from(A).sort(); return s[Math.floor(p * (s.length - 1))]; };
     const u0 = q(U, 0.004), u1 = q(U, 0.996), v0 = q(V, 0.004), v1 = q(V, 0.996);
-    let W, Hh, s, tx, ty, dpr;
+    let W, Hh, su, sv, tx, ty, dpr;
     function size() {
       dpr = devicePixelRatio || 1; W = canvas.clientWidth; Hh = canvas.clientHeight;
       canvas.width = W * dpr; canvas.height = Hh * dpr;
-      s = Math.min(W * (1 - 2 * pad) / (u1 - u0), Hh * (1 - 2 * pad) / (v1 - v0));
-      tx = (W - (u1 - u0) * s) / 2 - u0 * s; ty = (Hh - (v1 - v0) * s) / 2 - v0 * s;
+      su = W * (1 - 2 * pad) / (u1 - u0); sv = Hh * (1 - 2 * pad) / (v1 - v0);
+      const lo = Math.min(su, sv); su = Math.min(su, lo * stretch); sv = Math.min(sv, lo * stretch);
+      tx = (W - (u1 - u0) * su) / 2 - u0 * su; ty = (Hh - (v1 - v0) * sv) / 2 - v0 * sv;
     }
     size();
     return {
       ctx, size, get W() { return W; }, get H() { return Hh; },
-      px: i => U[i] * s + tx, py: i => V[i] * s + ty,
+      px: i => U[i] * su + tx, py: i => V[i] * sv + ty,
+      ux: (u, v) => (rot ? v : u) * su + tx, uy: (u, v) => (rot ? 65535 - u : v) * sv + ty,
       clear() { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, Hh); },
     };
   }
@@ -60,7 +64,29 @@
     const CT = await (await fetch("/static/map/cites.json")).json();
     const body = document.getElementById("mapbody"), yEl = document.getElementById("myear");
     const web = body.querySelector("canvas.web"), dots = body.querySelector("canvas.dots");
-    const pw = painter(web, 0.03, true), pd = painter(dots, 0.03, true), wc = pw.ctx, dc = pd.ctx;
+    // pull the areas apart: each paper moves away from the map's centre along the line to its area's centre,
+    // so areas separate while papers keep their places within an area; reference nodes sit among their citers
+    const NT0 = N + (P.ne || 0), EX = new Float64Array(NT0), EY = new Float64Array(NT0);
+    const ac = {}, gx = [0, 0];
+    for (let i = 0; i < N; i++) { const r = regionOf[T[i]]; (ac[r] = ac[r] || [0, 0, 0]); ac[r][0] += X[i]; ac[r][1] += Y[i]; ac[r][2]++; gx[0] += X[i]; gx[1] += Y[i]; }
+    gx[0] /= N; gx[1] /= N; const SPREAD = 1.1;
+    for (let i = 0; i < N; i++) { const a = ac[regionOf[T[i]]]; EX[i] = X[i] + SPREAD * (a[0] / a[2] - gx[0]); EY[i] = Y[i] + SPREAD * (a[1] / a[2] - gx[1]); }
+    { const sx = new Float64Array(NT0), sy = new Float64Array(NT0), sn = new Int32Array(NT0);
+      for (let s = 0; s < N; s++) for (let k = CT.o[s]; k < CT.o[s + 1]; k++) { const t = CT.e[k]; if (t >= N) { sx[t] += EX[s]; sy[t] += EY[s]; sn[t]++; } }
+      for (let t = N; t < NT0; t++) { EX[t] = sn[t] ? sx[t] / sn[t] : X[t]; EY[t] = sn[t] ? sy[t] / sn[t] : Y[t]; } }
+    const pw = painter(web, 0.03, true, [EX, EY], 1.5), pd = painter(dots, 0.03, true, [EX, EY], 1.5), wc = pw.ctx, dc = pd.ctx;
+    // area names on the map
+    const pills = H.areas.map(a => { const el = document.createElement("div"); el.className = "pill"; el.textContent = a.label;
+      el.style.background = "rgba(255,255,255,.93)"; el.style.color = "#17212B"; el.style.border = `2px solid ${a.colour}`; body.append(el);
+      return { el, k: a.k }; });
+    const placePills = () => pills.forEach(({ el, k }) => { const c = ac[k]; if (!c) return;
+      const cx = c[0] / c[2] + SPREAD * (c[0] / c[2] - gx[0]), cy = c[1] / c[2] + SPREAD * (c[1] / c[2] - gx[1]);
+      el.style.left = pd.ux(cx, cy) + "px"; el.style.top = pd.uy(cx, cy) + "px"; });
+    const nudge = () => { const bs = pills.map(p => p.el.getBoundingClientRect());
+      for (let a = 0; a < pills.length; a++) for (let c = 0; c < a; c++) { const A = pills[a].el.getBoundingClientRect(), C = pills[c].el.getBoundingClientRect();
+        if (A.left < C.right && C.left < A.right && A.top < C.bottom && C.top < A.bottom) pills[a].el.style.top = (parseFloat(pills[a].el.style.top) + (A.top >= C.top ? 1 : -1) * (A.bottom - A.top + 4)) + "px"; } };
+    requestAnimationFrame(nudge);
+    placePills();
     const tip = Object.assign(document.createElement("div"), { className: "tip" });
     const card = Object.assign(document.createElement("div"), { className: "card" });
     body.append(tip, card);
@@ -111,7 +137,7 @@
         dc.stroke(); }
       flashes = flashes.filter(f => now - f.t < 900);
       if (fx >= 0) links(fx, true);
-      for (let k = 0; k < born; k++) { const i = order[k];
+      for (let k = 0; k < born; k++) { const i = order[k]; if (i >= N && IND[i] < 60 && i !== fx && !near.has(i)) continue;
         dc.globalAlpha = fx >= 0 ? (i === fx || near.has(i) ? 0.95 : 0.15) : (YR[i] > year - 2 && mode === "grow" ? 0.95 : 0.7);
         dc.beginPath(); dc.arc(pd.px(i), pd.py(i), rOf(i, indNow), 0, 7);
         if (i < N) { dc.fillStyle = colOf(i); dc.fill(); } else { dc.fillStyle = "rgba(255,255,255,.85)"; dc.fill(); dc.lineWidth = 1.2; dc.strokeStyle = "#17212B"; dc.stroke(); } }
@@ -120,8 +146,13 @@
       const top = []; for (let k = 0; k < born; k++) top.push(order[k]);
       top.sort((a, b) => indNow[b] - indNow[a]);
       dc.font = `600 ${Math.max(11, Math.min(13, pd.W / 90))}px Sans, sans-serif`; dc.lineJoin = "round";
-      const lab = fx >= 0 ? [fx] : top.slice(0, 7).filter(i => indNow[i] > 20);
-      for (const i of lab) { const x = pd.px(i) + rOf(i, indNow) + 4, yy = pd.py(i) + 4, t = CT.lb[i];
+      // label the most cited papers, skipping any label that would overlap one already placed
+      const lab = fx >= 0 ? [fx] : top.slice(0, 14).filter(i => indNow[i] > 20);
+      const placed = [];
+      for (const i of lab) { const x = pd.px(i) + rOf(i, indNow) + 4, yy = pd.py(i) + 4, t = CT.lb[i], tw = dc.measureText(t).width;
+        const bx = { x0: x - 2, x1: x + tw + 2, y0: yy - 13, y1: yy + 4 };
+        if (placed.some(p => p.x0 < bx.x1 && bx.x0 < p.x1 && p.y0 < bx.y1 && bx.y0 < p.y1) || placed.length >= 8) continue;
+        placed.push(bx);
         dc.lineWidth = 3.5; dc.strokeStyle = "rgba(255,255,255,.92)"; dc.strokeText(t, x, yy); dc.fillStyle = "#17212B"; dc.fillText(t, x, yy); }
       if (fx >= 0) { dc.beginPath(); dc.arc(pd.px(fx), pd.py(fx), rOf(fx, indNow) + 3, 0, 7); dc.lineWidth = 2; dc.strokeStyle = "#17212B"; dc.stroke(); }
       yEl.textContent = Math.floor(year);
@@ -182,7 +213,7 @@
         <p style="margin:.5rem 0 0">${m[2] ? `<a href="${esc(m[2])}" target="_blank" rel="noopener">Read at the publisher</a> \u00a0 ` : ""}<a href="/explore/map/?i=${i}">Open in the full map</a></p>`;
       card.style.display = "block"; card.querySelector("button").onclick = () => { card.style.display = "none"; picked = -1; drawDots(performance.now()); };
     });
-    new ResizeObserver(() => { pw.size(); pd.size(); if (!playing) { drawWeb(born); drawDots(performance.now()); } }).observe(body);
+    new ResizeObserver(() => { pw.size(); pd.size(); placePills(); requestAnimationFrame(nudge); if (!playing) { drawWeb(born); drawDots(performance.now()); } }).observe(body);
     story(ms, t => {
       const m = t.dataset.mode;
       if (m === "grow") { mode = "grow"; focus = -1; picked = -1; card.style.display = "none"; born = N; play(); return; }
