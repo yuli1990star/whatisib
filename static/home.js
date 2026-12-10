@@ -65,14 +65,16 @@
     const card = Object.assign(document.createElement("div"), { className: "card" });
     body.append(tip, card);
     const playBtn = document.getElementById("mplay");
-    const IND = new Int32Array(N); for (const t of CT.e) IND[t]++;
-    const INO = new Int32Array(N + 1); for (let i = 0; i < N; i++) INO[i + 1] = INO[i] + IND[i];
-    const INE = new Int32Array(CT.e.length); { const f = INO.slice(0, N); for (let s = 0; s < N; s++) for (let k = CT.o[s]; k < CT.o[s + 1]; k++) INE[f[CT.e[k]]++] = s; }
-    const refs = i => CT.e.subarray ? CT.e.slice(CT.o[i], CT.o[i + 1]) : CT.e.slice(CT.o[i], CT.o[i + 1]);
+    const NT = N + (P.ne || 0);   // reference nodes (books, other outlets) follow the IB papers
+    const IND = new Int32Array(NT); for (const t of CT.e) IND[t]++;
+    const INO = new Int32Array(NT + 1); for (let i = 0; i < NT; i++) INO[i + 1] = INO[i] + IND[i];
+    const INE = new Int32Array(CT.e.length); { const f = INO.slice(0, NT); for (let s = 0; s < N; s++) for (let k = CT.o[s]; k < CT.o[s + 1]; k++) INE[f[CT.e[k]]++] = s; }
+    const refs = i => i < N ? CT.e.slice(CT.o[i], CT.o[i + 1]) : [];
+    const nRefs = i => i < N ? CT.o[i + 1] - CT.o[i] : 0;
     const citers = i => INE.subarray(INO[i], INO[i + 1]);
-    const order = [...Array(N).keys()].sort((a, b) => YR[a] - YR[b] || a - b);
+    const order = [...Array(NT).keys()].sort((a, b) => YR[a] - YR[b] || a - b);
     const y0 = P.y0, y1 = P.y1;
-    let mode = "all", year = y1, born = N, indNow = IND.slice(), flashes = [], focus = -1, hot = -1, picked = -1, raf = 0, playing = false, t0 = 0;
+    let mode = "all", year = y1, born = NT, indNow = IND.slice(), flashes = [], focus = -1, hot = -1, picked = -1, raf = 0, playing = false, t0 = 0;
     const rOf = (i, ind) => Math.max(1.4, Math.min(16, 1.2 + Math.sqrt(ind[i]) * 0.55)) * Math.max(0.8, pd.W / 1100);
     const rgba = (hex, a) => { const c = d3.rgb(hex); return `rgba(${c.r},${c.g},${c.b},${a})`; };
 
@@ -111,7 +113,8 @@
       if (fx >= 0) links(fx, true);
       for (let k = 0; k < born; k++) { const i = order[k];
         dc.globalAlpha = fx >= 0 ? (i === fx || near.has(i) ? 0.95 : 0.15) : (YR[i] > year - 2 && mode === "grow" ? 0.95 : 0.7);
-        dc.fillStyle = colOf(i); dc.beginPath(); dc.arc(pd.px(i), pd.py(i), rOf(i, indNow), 0, 7); dc.fill(); }
+        dc.beginPath(); dc.arc(pd.px(i), pd.py(i), rOf(i, indNow), 0, 7);
+        if (i < N) { dc.fillStyle = colOf(i); dc.fill(); } else { dc.fillStyle = "rgba(255,255,255,.85)"; dc.fill(); dc.lineWidth = 1.2; dc.strokeStyle = "#17212B"; dc.stroke(); } }
       dc.globalAlpha = 1;
       // labels for the most cited papers so far
       const top = []; for (let k = 0; k < born; k++) top.push(order[k]);
@@ -123,18 +126,18 @@
       if (fx >= 0) { dc.beginPath(); dc.arc(pd.px(fx), pd.py(fx), rOf(fx, indNow) + 3, 0, 7); dc.lineWidth = 2; dc.strokeStyle = "#17212B"; dc.stroke(); }
       yEl.textContent = Math.floor(year);
     }
-    function setAll() { cancelAnimationFrame(raf); playing = false; year = y1; born = N; indNow = IND.slice(); flashes = []; drawWeb(N); drawDots(performance.now()); playBtn.textContent = "Play the history"; }
+    function setAll() { cancelAnimationFrame(raf); playing = false; year = y1; born = NT; indNow = IND.slice(); flashes = []; drawWeb(NT); drawDots(performance.now()); playBtn.textContent = "Play the history"; }
     function play() {
       cancelAnimationFrame(raf); playing = true; playBtn.textContent = "Pause";
-      if (born >= N) { year = y0; born = 0; indNow = new Int32Array(N); pw.clear(); }
+      if (born >= NT) { year = y0; born = 0; indNow = new Int32Array(NT); pw.clear(); }
       t0 = performance.now() - (year - y0) / (y1 - y0 + 1) * 16000;
       const step = now => {
         year = Math.min(y1 + 0.999, y0 + (now - t0) / 16000 * (y1 - y0 + 1));
-        while (born < N && YR[order[born]] <= year) { const s = order[born++];
+        while (born < NT && YR[order[born]] <= year) { const s = order[born++]; if (s >= N) continue;
           for (let k = CT.o[s]; k < CT.o[s + 1]; k++) indNow[CT.e[k]]++;
           addToWeb(s); flashes.push({ s, t: now }); }
         drawDots(now);
-        if (born >= N && !flashes.length) { playing = false; playBtn.textContent = "Play again"; year = y1; drawDots(now); return; }
+        if (born >= NT && !flashes.length) { playing = false; playBtn.textContent = "Play again"; year = y1; drawDots(now); return; }
         raf = requestAnimationFrame(step);
       };
       raf = requestAnimationFrame(step);
@@ -146,11 +149,13 @@
     for (let i = 0; i < N; i++) { const k = (X[i] >> 11) * 32 + (Y[i] >> 11); (grid.get(k) || grid.set(k, []).get(k)).push(i); }
     function nearest(mx, my) {
       let best = -1, bd = 1e9;
-      for (let i = 0; i < N; i++) { if (YR[i] > year) continue; const d = (pd.px(i) - mx) ** 2 + (pd.py(i) - my) ** 2, r = rOf(i, indNow) + 4; if (d < r * r && d < bd) { bd = d; best = i; } }
+      for (let i = 0; i < NT; i++) { if (YR[i] > year) continue; const d = (pd.px(i) - mx) ** 2 + (pd.py(i) - my) ** 2, r = rOf(i, indNow) + 4; if (d < r * r && d < bd) { bd = d; best = i; } }
       return best;
     }
     const meta = new Map(), chunk = s => { if (!meta.has(s)) meta.set(s, fetch(`/static/map/meta/${s}.json`).then(r => r.json())); return meta.get(s); };
-    const info = async i => { const s = Math.floor(i / P.chunk); return (await chunk(s))[i - s * P.chunk]; };
+    const info = async i => { if (i >= N) { const x = CT.xm[i - N]; return [x[0], x[1], x[3], null, false, x[2], x[4]]; }
+      const s = Math.floor(i / P.chunk); return (await chunk(s))[i - s * P.chunk]; };
+    const src = (i, m) => i >= N ? `${esc(m[5] || m[6])}` : P.journals[P.j[i]].abbr;
     const esc = s => (s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     dots.addEventListener("pointermove", async e => {
       if (playing) return;
@@ -159,7 +164,7 @@
       dots.style.cursor = i >= 0 ? "pointer" : "";
       if (i < 0 || i === picked) { tip.style.display = "none"; return; }
       const m = await info(i); if (hot !== i) return;
-      tip.innerHTML = `<b>${esc(m[0])}</b>${esc(CT.lb[i])}, ${P.journals[P.j[i]].abbr}<br>Cited by ${IND[i].toLocaleString("en")} IB paper${IND[i] === 1 ? "" : "s"}; cites ${CT.o[i + 1] - CT.o[i]} of them`;
+      tip.innerHTML = `<b>${esc(m[0])}</b>${esc(CT.lb[i])}, ${src(i, m)}${i >= N ? ` (${esc(m[6])}, not on the map itself)` : ""}<br>Cited by ${IND[i].toLocaleString("en")} IB paper${IND[i] === 1 ? "" : "s"}${i < N ? `; cites ${nRefs(i)} of them` : ""}`;
       tip.style.display = "block";
       tip.style.left = Math.min(mx + 14, pd.W - tip.offsetWidth - 8) + "px"; tip.style.top = Math.min(my + 14, pd.H - tip.offsetHeight - 8) + "px";
     });
@@ -169,11 +174,11 @@
       const bb = dots.getBoundingClientRect(), i = nearest(e.clientX - bb.left, e.clientY - bb.top);
       picked = i; focus = -1; tip.style.display = "none"; drawDots(performance.now());
       if (i < 0) { card.style.display = "none"; return; }
-      const m = await info(i), t = P.topics[T[i]];
+      const m = await info(i), t = i < N ? P.topics[T[i]] : null;
       const au = m[3] ? m[3].map(([n, id]) => id ? `<a href="/scholars/${id}/">${esc(n)}</a>` : esc(n)).join(", ") + (m[4] ? " et al." : "") : esc(m[1]);
       card.innerHTML = `<button aria-label="Close">\u00d7</button><h3>${esc(m[0])}</h3><div>${au}</div>
-        <div class="meta">${P.journals[P.j[i]].name}, ${YR[i]}. Topic: <a href="/themes/${t.slug}/">${esc(t.label)}</a></div>
-        <div class="meta">Cited by ${IND[i].toLocaleString("en")} IB paper${IND[i] === 1 ? "" : "s"} (orange lines); cites ${CT.o[i + 1] - CT.o[i]} of them (blue lines).</div>
+        <div class="meta">${t ? `${P.journals[P.j[i]].name}, ${YR[i]}. Topic: <a href="/themes/${t.slug}/">${esc(t.label)}</a>` : `${esc(m[5] || "")} ${YR[i]}. A ${esc(m[6])} cited by at least 20 IB papers, placed where the papers that cite it sit.`}</div>
+        <div class="meta">Cited by ${IND[i].toLocaleString("en")} IB paper${IND[i] === 1 ? "" : "s"} (orange lines)${i < N ? `; cites ${nRefs(i)} of them (blue lines)` : ""}.</div>
         <p style="margin:.5rem 0 0">${m[2] ? `<a href="${esc(m[2])}" target="_blank" rel="noopener">Read at the publisher</a> \u00a0 ` : ""}<a href="/explore/map/?i=${i}">Open in the full map</a></p>`;
       card.style.display = "block"; card.querySelector("button").onclick = () => { card.style.display = "none"; picked = -1; drawDots(performance.now()); };
     });

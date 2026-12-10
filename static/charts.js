@@ -31,7 +31,11 @@
     const y = d3.scaleLinear().domain([lo, hi]).nice().range([h, 0]);
     g.append("g").attr("class", "grid").call(d3.axisLeft(y).ticks(5).tickSize(-w).tickFormat("")).call(s => s.select(".domain").remove());
     g.append("g").attr("class", "ax").call(d3.axisLeft(y).ticks(5).tickFormat(cfg.fmt === "pct" ? d3.format(".0%") : d3.format(".2f")).tickSize(0)).call(s => s.select(".domain").remove()).selectAll("text").attr("dx", -6);
-    g.append("g").attr("class", "ax").attr("transform", `translate(0,${h})`).call(d3.axisBottom(x).tickFormat((v, i) => cfg.compact && i % 3 ? "" : String(v)).tickSize(4));
+    g.append("g").attr("class", "ax").attr("transform", `translate(0,${h})`).call(d3.axisBottom(x).tickFormat((v, i) => (cfg.compact && i % 3) || (cfg.tickEvery && v % cfg.tickEvery) ? "" : String(v)).tickSize(4));
+    if (cfg.area && keys.length === 1) {
+      const k0 = keys[0], pts0 = xs.map((v, i) => [v, cfg.series[k0][i]]).filter(d => d[1] != null);
+      g.append("path").attr("d", d3.area().x(d => x(d[0])).y0(h).y1(d => y(d[1])).curve(d3.curveMonotoneX)(pts0)).attr("fill", HL[0]).attr("opacity", .15);
+    }
     const line = d3.line().defined(d => d[1] != null).x(d => x(d[0])).y(d => y(d[1])).curve(d3.curveMonotoneX);
     const paths = {}, dots = {}, labs = {};
     keys.forEach(k => {
@@ -39,7 +43,7 @@
       paths[k] = g.append("path").attr("fill", "none").attr("stroke-linejoin", "round").attr("d", line(pts));
       g.append("path").attr("d", line(pts)).attr("fill", "none").attr("stroke", "transparent").attr("stroke-width", 14).style("cursor", "pointer")
         .on("mousemove", e => { const xv = d3.pointer(e, g.node())[0]; const i = d3.minIndex(xs, v => Math.abs(x(v) - xv)); const v = cfg.series[k][i];
-          showTip(e, `<b>${cfg.names[k] || k}</b><br>${cfg.window ? winLabel(xs[i]) : xs[i]}: ${fmt(v)}`); paths[k].attr("stroke-width", 3.5); })
+          showTip(e, `<b>${cfg.names[k] || k}</b><br>${cfg.window ? winLabel(xs[i]) : xs[i]}: ${fmt(v)}`); hoverLine(k); })
         .on("mouseleave", () => { hideTip(); update(current); });
       dots[k] = g.append("g").selectAll("circle").data(pts.filter(d => d[1] != null)).join("circle")
         .attr("cx", d => x(d[0])).attr("cy", d => y(d[1])).attr("r", 3.5).attr("stroke", "#fff").attr("stroke-width", 1.5)
@@ -59,7 +63,14 @@
         if (!ks.length) return;
         const k = ks.reduce((a, b) => Math.abs(y(cfg.series[b][i]) - yv) < Math.abs(y(cfg.series[a][i]) - yv) ? b : a);
         showTip(e, `<b>${cfg.names[k] || k}</b><br>${cfg.window ? winLabel(xs[i]) : xs[i]}: ${fmt(cfg.series[k][i])}`);
-      }).on("mouseleave", () => { xh.attr("opacity", 0); hideTip(); });
+        hoverLine(k);
+      }).on("mouseleave", () => { xh.attr("opacity", 0); hideTip(); update(current); });
+    // only the line under the pointer is emphasised; every other line fades
+    function hoverLine(k) {
+      keys.forEach(q => { paths[q].interrupt().attr("stroke", q === k ? HL[0] : GREY).attr("stroke-width", q === k ? 3.2 : 1.2).attr("opacity", q === k ? 1 : 0.5);
+        dots[q].interrupt().attr("r", q === k ? 4 : 0).attr("fill", HL[0]); labs[q].el.classed("hl", q === k).attr("display", q === k || (cfg.labelAll !== false) ? null : "none"); });
+      paths[k].raise();
+    }
     // spread the visible end labels so they never overlap
     function spread(vis) {
       const order = vis.slice().sort((a, b) => labs[a].y - labs[b].y);
@@ -75,7 +86,7 @@
       const vis = cfg.labelAll === false ? hl : keys;
       keys.forEach(k => {
         const on = hl.includes(k);
-        paths[k].transition().duration(350).attr("stroke", col(k)).attr("stroke-width", on ? 3 : (few ? 2.2 : 1.4));
+        paths[k].transition().duration(350).attr("stroke", col(k)).attr("stroke-width", on ? 3 : (few ? 2.2 : 1.4)).attr("opacity", 1);
         dots[k].transition().duration(350).attr("fill", col(k)).attr("r", on ? 4 : (few ? 3 : 0));
         labs[k].el.classed("hl", on).attr("display", vis.includes(k) ? null : "none");
         if (on) paths[k].raise();
@@ -99,7 +110,7 @@
     const st = d3.stack().keys(keys).offset(cfg.normalize ? d3.stackOffsetExpand : d3.stackOffsetNone)(rows);
     const x = d3.scaleLinear().domain(d3.extent(xs)).range([0, w]);
     const y = d3.scaleLinear().domain([0, cfg.normalize ? 1 : d3.max(st[st.length - 1], d => d[1])]).nice().range([h, 0]);
-    const yf = cfg.normalize ? d3.format(".0%") : d3.format(",");
+    const yf = cfg.normalize || cfg.pct ? d3.format(".0%") : d3.format(",");
     g.append("g").attr("class", "ax").call(d3.axisLeft(y).ticks(5).tickFormat(yf).tickSize(0)).call(s => s.select(".domain").remove()).selectAll("text").attr("dx", -6);
     g.append("g").attr("class", "ax").attr("transform", `translate(0,${h})`).call(d3.axisBottom(x).tickFormat(d3.format("d")).ticks(8).tickSize(4));
     const area = d3.area().x(d => x(d.data.x)).y0(d => y(d[0])).y1(d => y(d[1])).curve(d3.curveMonotoneX);
@@ -109,10 +120,11 @@
     paths.forEach((p, i) => p.on("mousemove", e => {
         const xv = x.invert(d3.pointer(e, g.node())[0]); const r = rows.reduce((a, b) => Math.abs(b.x - xv) < Math.abs(a.x - xv) ? b : a);
         const tot = keys.reduce((s, k) => s + r[k], 0), v = r[keys[i]];
-        showTip(e, `<b>${keys[i]}</b><br>${cfg.window ? winLabel(r.x) : r.x}: ${cfg.normalize ? ((v / (tot || 1)) * 100).toFixed(1) + "% of IB papers" : v.toLocaleString("en") + " papers"}` +
+        showTip(e, `<b>${keys[i]}</b><br>${cfg.window ? winLabel(r.x) : r.x}: ${cfg.normalize ? ((v / (tot || 1)) * 100).toFixed(1) + "% of IB papers" : cfg.pct ? (v * 100).toFixed(1) + "% of IB papers" : v.toLocaleString("en") + " papers"}` +
           (cfg.links && cfg.links[i] ? "<br><span style=\"opacity:.75\">Click to open</span>" : ""));
         xh.attr("x1", x(r.x)).attr("x2", x(r.x)).attr("opacity", 0.6);
-        paths.forEach((q, j) => q.attr("opacity", j === i ? 1 : 0.35));
+        paths.forEach((q, j) => q.interrupt().attr("opacity", j === i ? 1 : 0.15));
+        if (legendEl && !cfg.areas) legendEl.querySelectorAll("span").forEach(sp => sp.style.opacity = +sp.dataset.k === i ? 1 : 0.35);
       }).on("mouseleave", () => { hideTip(); xh.attr("opacity", 0); update(current); })
         .on("click", () => { if (cfg.links && cfg.links[i]) location.href = cfg.links[i]; }));
     const xh = g.append("line").attr("y1", 0).attr("y2", h).attr("stroke", "#17212B").attr("stroke-dasharray", "2,3").attr("opacity", 0).style("pointer-events", "none");
@@ -278,7 +290,89 @@
     update(cfg.hl);
     return { update };
   }
-  const R = { lines, stack, dumbbell, bars, events, ranked, diverge };
+
+  // ---------- chord: citations between areas; hover an area to see only its flows ----------
+  function chordChart(svgEl, cfg, legendEl) {
+    const W = 1000, H = 600, R = 225, svg = d3.select(svgEl);
+    svg.attr("viewBox", `0 0 ${W} ${H}`).attr("class", "chart"); svgEl.classList.add("tall");
+    const g = svg.append("g").attr("transform", `translate(${W / 2},${H / 2})`);
+    const ch = d3.chord().padAngle(0.03).sortSubgroups(d3.descending)(cfg.matrix);
+    const arc = d3.arc().innerRadius(R).outerRadius(R + 18), rib = d3.ribbon().radius(R - 2);
+    const n = cfg.names.length, out = cfg.matrix.map(r => d3.sum(r)), inn = cfg.names.map((_, j) => d3.sum(cfg.matrix, r => r[j]));
+    const ribbons = g.append("g").selectAll("path").data(ch).join("path").attr("d", rib)
+      .attr("fill", d => cfg.colours[d.source.index]).attr("fill-opacity", .55).attr("stroke", "#fff").attr("stroke-width", .3);
+    const grp = g.append("g").selectAll("g").data(ch.groups).join("g").style("cursor", "pointer");
+    grp.append("path").attr("d", arc).attr("fill", d => cfg.colours[d.index]);
+    // horizontal labels outside the ring, nudged apart on each side so small neighbouring areas stay readable
+    const labs = ch.groups.map(d => { const a = (d.startAngle + d.endAngle) / 2; return { d, a, x: Math.sin(a) * (R + 30), y: -Math.cos(a) * (R + 30), right: a < Math.PI }; });
+    [true, false].forEach(side => {
+      const s = labs.filter(l => l.right === side).sort((p, q) => p.y - q.y);
+      for (let i = 1; i < s.length; i++) if (s[i].y - s[i - 1].y < 16) s[i].y = s[i - 1].y + 16;
+    });
+    grp.each(function (d) {
+      const l = labs.find(x => x.d === d), sel = d3.select(this);
+      const ax = Math.sin(l.a) * (R + 20), ay = -Math.cos(l.a) * (R + 20);
+      sel.append("path").attr("d", `M${ax},${ay}L${l.x},${l.y}`).attr("stroke", "#9AA3A0").attr("fill", "none");
+      sel.append("text").attr("class", "lab").attr("x", l.x + (l.right ? 4 : -4)).attr("y", l.y).attr("dy", ".35em")
+        .attr("text-anchor", l.right ? "start" : "end").text(cfg.names[d.index]);
+    });
+    const centre = g.append("text").attr("text-anchor", "middle").attr("class", "lab").style("paint-order", "stroke").attr("stroke", "#fff").attr("stroke-width", 5);
+    const fmt = v => (v * 100).toFixed(0) + "%";
+    function focus(k) {
+      ribbons.interrupt().attr("fill-opacity", d => k == null ? .55 : (d.source.index === k || d.target.index === k ? .85 : .04));
+      grp.interrupt().attr("opacity", d => k == null || d.index === k || cfg.matrix[k][d.index] || cfg.matrix[d.index][k] ? 1 : .3);
+      centre.selectAll("*").remove();
+      if (k == null) {
+        const tot = d3.sum(out), self = d3.sum(cfg.names, (_, i) => cfg.matrix[i][i]);
+        centre.append("tspan").attr("x", 0).attr("dy", "-.4em").text(`${fmt(1 - self / tot)} of citations cross areas`);
+        centre.append("tspan").attr("x", 0).attr("dy", "1.4em").text(`${fmt(self / tot)} stay within one`);
+      } else {
+        centre.append("tspan").attr("x", 0).attr("dy", "-1.6em").attr("font-weight", 600).text(cfg.names[k]);
+        centre.append("tspan").attr("x", 0).attr("dy", "1.5em").text(`${fmt(cfg.matrix[k][k] / out[k])} of its citations stay in the area`);
+        centre.append("tspan").attr("x", 0).attr("dy", "1.4em").text(`cites other areas ${(out[k] - cfg.matrix[k][k]).toLocaleString("en")} times`);
+        centre.append("tspan").attr("x", 0).attr("dy", "1.4em").text(`cited by other areas ${(inn[k] - cfg.matrix[k][k]).toLocaleString("en")} times`);
+      }
+    }
+    let current = cfg.hl;
+    grp.on("mouseenter", (e, d) => focus(d.index)).on("mouseleave", () => update(current));
+    ribbons.on("mousemove", (e, d) => {
+      const a = d.source.index, b = d.target.index;
+      showTip(e, a === b ? `<b>${cfg.names[a]}</b><br>cites itself ${cfg.matrix[a][a].toLocaleString("en")} times` :
+        `<b>${cfg.names[a]} \u2192 ${cfg.names[b]}</b>: ${cfg.matrix[a][b].toLocaleString("en")}<br><b>${cfg.names[b]} \u2192 ${cfg.names[a]}</b>: ${cfg.matrix[b][a].toLocaleString("en")}`);
+      ribbons.interrupt().attr("fill-opacity", r => r === d ? .9 : .05);
+    }).on("mouseleave", () => { hideTip(); update(current); });
+    function update(hl) {
+      current = hl; const k = (hl || []).length ? cfg.names.indexOf(hl[0]) : -1;
+      focus(k >= 0 ? k : null);
+    }
+    update(cfg.hl);
+    return { update };
+  }
+
+  // ---------- heat: rows by columns, sequential blue; hover a cell for its value ----------
+  function heat(svgEl, cfg) {
+    const rows = cfg.rows, cols = cfg.cols, cw = 66, ch = 30, m = { t: 170, r: 120, b: 10, l: 290 };
+    const W = m.l + m.r + cols.length * cw, H = m.t + m.b + rows.length * ch, svg = d3.select(svgEl), g = frame(svg, W, H, m);
+    svgEl.classList.add("tall");
+    const mx = d3.max(cfg.values.flat().filter(v => v != null));
+    const col = d3.scaleSequential(t => d3.interpolateRgb("#EEF3F8", "#1F4E79")(t)).domain([0, mx]);
+    g.selectAll("text.c").data(cols).join("text").attr("class", "lab").attr("transform", (c, j) => `translate(${j * cw + cw / 2},-8) rotate(-40)`)
+      .text(c => c).style("cursor", "pointer").on("click", (e, c) => { location.href = cfg.colLinks[cols.indexOf(c)]; });
+    const R = g.append("g").selectAll("g").data(rows).join("g").attr("transform", (r, i) => `translate(0,${i * ch})`);
+    R.append("text").attr("class", "lab").attr("x", -10).attr("y", ch / 2 + 4).attr("text-anchor", "end").text(r => r);
+    R.each(function (r, i) {
+      const cells = d3.select(this).selectAll("g").data(cfg.values[i]).join("g").attr("transform", (v, j) => `translate(${j * cw},0)`);
+      cells.append("rect").attr("width", cw - 2).attr("height", ch - 2).attr("rx", 3).attr("fill", v => v == null ? "#F3F4F2" : col(v));
+      cells.append("text").attr("class", "lab num").attr("x", cw / 2 - 1).attr("y", ch / 2 + 4).attr("text-anchor", "middle")
+        .style("fill", v => v != null && v > mx * 0.55 ? "#fff" : "#17212B").text(v => v == null ? "" : (v * 100).toFixed(v < 0.1 ? 1 : 0) + "%");
+      cells.on("mousemove", (e, v) => { const j = cfg.values[i].indexOf(v); showTip(e, `<b>${r}</b><br>${cols[j]}: ${v == null ? "no data" : (v * 100).toFixed(1) + "% of its papers, 2005 to 2024"}<br>${cfg.n[j].toLocaleString("en")} papers in the area`); })
+        .on("mouseleave", hideTip);
+    });
+    function update(hl) { hl = hl || []; R.transition().duration(350).attr("opacity", r => !hl.length || hl.includes(r) ? 1 : 0.25); }
+    update(cfg.hl);
+    return { update };
+  }
+  const R = { lines, stack, dumbbell, bars, events, ranked, diverge, chord: chordChart, heat };
   window.WIBcharts = R;
 
   // ---------- wire up scroll-driven sections ----------

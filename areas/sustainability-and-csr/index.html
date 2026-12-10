@@ -71,5 +71,6 @@
 <script src="/static/vendor/d3.min.js"></script><script src="/static/charts.js"></script>
 <script>(() => { const d = JSON.parse(document.getElementById("adata").textContent);
   WIBcharts.lines(document.getElementById("atrend"), { x: d.years, series: { [d.label]: d.share }, names: { [d.label]: "" }, fmt: "pct", hl: [d.label], compact: false }); })();</script>
+<script src="/static/nav.js" defer></script>
 </body>
 </html>

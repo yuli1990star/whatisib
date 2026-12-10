@@ -59,7 +59,7 @@
 
 <section class="band band-wide">
   <h2>How has the field grown, and what does it build on?</h2>
-  <p class="sub">Every dot is an IB paper, placed by what it is about; its size shows how often other IB papers cite it. Lines are citations between them.</p>
+  <p class="sub">Every coloured dot is an IB paper, placed by what it is about; its size shows how often IB papers cite it. Hollow circles are books and papers elsewhere that IB papers cite often. Lines are citations.</p>
   <div class="story" id="mapstory">
     <div class="stage">
       <div class="top"><b>IB papers and the citations between them</b><span class="mctl"><button class="btn small" id="mplay" type="button">Play the history</button><span class="year" id="myear">2026</span></span></div>
@@ -67,7 +67,7 @@
       <div class="subtitle" aria-live="polite"><span class="k"></span><p></p></div>
     </div>
     <div class="triggers">
-      <div class="trigger" data-mode="all" data-i="-1" data-text="Each dot is one of 9,627 IB papers, placed by the text of its title and abstract; papers close together study similar things. Colours mark the ten broad areas, size shows how often other IB papers cite it, and the faint lines are the 174,591 citations between them."></div><div class="trigger" data-mode="grow" data-i="-1" data-text="Now the history plays from 1970. Each new paper lights up its citations to earlier IB work; dots grow as they are cited. Use the button above to pause or replay."></div><div class="trigger" data-mode="focus" data-i="3242" data-text="The most cited paper is Johanson and Vahlne (1977), “The Internationalization Process of the Firm—A Model of Knowledge Development and Increasing Foreign Market Commitments”: 1,408 IB papers cite it (orange lines), from every part of the map."></div><div class="trigger" data-mode="focus" data-i="3243" data-text="The second most cited is Kogut and Singh (1988), “The Effect of National Culture on the Choice of Entry Mode”, cited by 1,156 IB papers."></div><div class="trigger" data-mode="all" data-i="-1" data-text="Hover over any dot to see its citations; click it to see the paper and open it in the &lt;a href=&#34;/explore/map/&#34;&gt;full map&lt;/a&gt;, where you can zoom and search."></div>
+      <div class="trigger" data-mode="all" data-i="-1" data-text="Each coloured dot is one of 9,627 IB papers, placed by the text of its title and abstract; papers close together study similar things. Colours mark the ten broad areas and size shows how often IB papers cite it. Hollow circles are 2,739 books and papers elsewhere that at least 20 IB papers cite, placed among the papers that cite them. The faint lines are the 302,948 citations."></div><div class="trigger" data-mode="grow" data-i="-1" data-text="Now the history plays from 1970. Each new paper lights up its citations to earlier IB work; dots grow as they are cited. Use the button above to pause or replay."></div><div class="trigger" data-mode="focus" data-i="3242" data-text="The most cited paper is Johanson and Vahlne (1977), “The Internationalization Process of the Firm—A Model of Knowledge Development and Increasing Foreign Market Commitments”: 1,408 IB papers cite it (orange lines), from every part of the map."></div><div class="trigger" data-mode="focus" data-i="3243" data-text="The second most cited is Kogut and Singh (1988), “The Effect of National Culture on the Choice of Entry Mode”, cited by 1,156 IB papers."></div><div class="trigger" data-mode="all" data-i="-1" data-text="Hover over any dot to see its citations; click it to see the paper and open it in the &lt;a href=&#34;/explore/map/&#34;&gt;full map&lt;/a&gt;, where you can zoom and search."></div>
     </div>
   </div>
 </section>
@@ -110,5 +110,6 @@
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
 <script src="/static/vendor/d3.min.js"></script><script src="/static/charts.js"></script><script src="/static/home.js"></script>
+<script src="/static/nav.js" defer></script>
 </body>
 </html>

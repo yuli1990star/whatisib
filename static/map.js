@@ -11,17 +11,19 @@
   // citations among mapped papers: CSR offsets (o) and targets (e); in-degree and citing lists derived here
   let CT = null, IND = null, INO = null, INE = null, citeOn = true;
   fetch("/static/map/cites.json").then(r => r.json()).then(c => {
-    const n = c.o.length - 1; IND = new Int32Array(n);
+    const n = D.n + (D.ne || 0); IND = new Int32Array(n);
     for (const t of c.e) IND[t]++;
     INO = new Int32Array(n + 1); for (let i = 0; i < n; i++) INO[i + 1] = INO[i] + IND[i];
     INE = new Int32Array(c.e.length); const fill = INO.slice(0, n);
-    for (let s = 0; s < n; s++) for (let k = c.o[s]; k < c.o[s + 1]; k++) INE[fill[c.e[k]]++] = s;
+    for (let s = 0; s < D.n; s++) for (let k = c.o[s]; k < c.o[s + 1]; k++) INE[fill[c.e[k]]++] = s;
     CT = c; draw();
   }).catch(() => {});
-  const refsOf = i => CT ? CT.e.slice(CT.o[i], CT.o[i + 1]) : [];
+  const refsOf = i => CT && i < D.n ? CT.e.slice(CT.o[i], CT.o[i + 1]) : [];
+  const nRefs = i => CT && i < D.n ? CT.o[i + 1] - CT.o[i] : 0;
   const citersOf = i => INE ? INE.slice(INO[i], INO[i + 1]) : [];
   const regionOf = D.topics.map(t => t.region);
   const N = D.n, X = D.x, Y = D.y, YR = D.yr, J = D.j, T = D.t, P = D.p, F = D.f || [];
+  const NE = D.ne || 0, NT = N + NE;   // reference nodes (books, other outlets) follow the IB papers
   const G = D.journals.map(j => j.group);
   const ctx = canvas.getContext("2d");
   const bar = document.getElementById("mapbar");
@@ -36,7 +38,7 @@
   let colourBy = "topic", maxYear = D.y1, minYear = D.y0, flagMask = 0, query = null, matches = null;
   let groups = new Set(["ib", "other"]);
   const grp = i => (G[J[i]] === "ib_anchor" || G[J[i]] === "ib_corpus") ? "ib" : "other";
-  const visible = i => YR[i] <= maxYear && YR[i] >= minYear && groups.has(grp(i)) && (!flagMask || (F[i] & flagMask)) && (!matches || matches.has(i));
+  const visible = i => i >= N ? (citeOn && !flagMask && !matches && YR[i] <= maxYear) : YR[i] <= maxYear && YR[i] >= minYear && groups.has(grp(i)) && (!flagMask || (F[i] & flagMask)) && (!matches || matches.has(i));
 
   // ---- controls
   if (bar) {
@@ -114,10 +116,16 @@
           else ctx.fillRect(sx(i) - rr / 2, sy(i) - rr / 2, rr, rr);
         } }
       ctx.globalAlpha = 1;
+      // reference nodes: hollow circles
+      ctx.lineWidth = 1.2; ctx.strokeStyle = "#17212B"; ctx.fillStyle = "rgba(255,255,255,.85)";
+      if (pm) for (let i = N; i < NT; i++) { if (!visible(i)) continue;
+        ctx.globalAlpha = fg ? 0.15 : focus >= 0 && CT ? (i === focus || linked.has(i) ? 0.95 : 0.15) : 0.75;
+        ctx.beginPath(); ctx.arc(sx(i), sy(i), rad(i) / 2, 0, 7); ctx.fill(); ctx.stroke(); }
+      ctx.globalAlpha = 1;
       // most cited papers in the current view: list in the corner, labels on the map when zoomed in to papers
       if (mlist && sized) {
         const inView = [];
-        for (let i = 0; i < N; i++) { if (!visible(i)) continue; const x = sx(i), y = sy(i); if (x >= 0 && y >= 0 && x <= W && y <= H) inView.push(i); }
+        for (let i = 0; i < NT; i++) { if (!visible(i)) continue; const x = sx(i), y = sy(i); if (x >= 0 && y >= 0 && x <= W && y <= H) inView.push(i); }
         inView.sort((a, b) => IND[b] - IND[a]);
         const top = inView.slice(0, 8);
         mlist.innerHTML = `<h4>Most cited in this view</h4><p class="meta">Citations from other papers on the map</p><ol>${top.map(i => `<li><button data-i="${i}">${esc(CT.lb[i])}</button> <span class="meta">${IND[i].toLocaleString("en")}</span></li>`).join("")}</ol>`;
@@ -152,18 +160,21 @@
 
   // ---- hit testing grid
   const grid = new Map();
-  for (let i = 0; i < N; i++) { const k = (X[i] >> 10) * 64 + (Y[i] >> 10); (grid.get(k) || grid.set(k, []).get(k)).push(i); }
-  function nearest(mx, my, px = 9) {
+  for (let i = 0; i < NT; i++) { const k = (X[i] >> 10) * 64 + (Y[i] >> 10); (grid.get(k) || grid.set(k, []).get(k)).push(i); }
+  function nearest(mx, my, px = 9, ibOnly = !paperMode()) {   // reference nodes are drawn and picked only when zoomed in
     const dx = (mx - tx) / scale, dy = (my - ty) / scale, rad = px / scale; let best = -1, bd = rad * rad;
     for (let gx = (dx - rad) >> 10; gx <= (dx + rad) >> 10; gx++) for (let gy = (dy - rad) >> 10; gy <= (dy + rad) >> 10; gy++)
-      for (const i of grid.get(gx * 64 + gy) || []) { if (!visible(i)) continue; const d = (X[i] - dx) ** 2 + (Y[i] - dy) ** 2; if (d < bd) { bd = d; best = i; } }
+      for (const i of grid.get(gx * 64 + gy) || []) { if (!visible(i) || (ibOnly && i >= N)) continue; const d = (X[i] - dx) ** 2 + (Y[i] - dy) ** 2; if (d < bd) { bd = d; best = i; } }
     return best;
   }
 
   // ---- metadata chunks
   const meta = new Map();
   const chunk = s => { if (!meta.has(s)) meta.set(s, fetch(`/static/map/meta/${s}.json`).then(r => r.json())); return meta.get(s); };
-  async function info(i) { const s = Math.floor(i / D.chunk); return (await chunk(s))[i - s * D.chunk]; }
+  async function info(i) {
+    if (i >= N) { const x = CT.xm[i - N]; return [x[0], x[1], x[3], null, false, x[2], x[4]]; }
+    const s = Math.floor(i / D.chunk); return (await chunk(s))[i - s * D.chunk]; }
+  const srcOf = (i, m) => i >= N ? `${esc(m[5] || m[6])}, ${YR[i]}` : `${D.journals[J[i]].abbr}, ${YR[i]}`;
   const esc = s => (s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   // ---- pointer
@@ -194,7 +205,7 @@
     if (i !== hot) { hot = i; draw(); }
     if (i < 0 || i === picked) { tip.style.display = "none"; return; }
     const m = await info(i); if (hot !== i) return;
-    tip.innerHTML = `<b>${esc(m[0])}</b>${D.journals[J[i]].abbr}, ${YR[i]}` + (IND ? `<br>Cited by ${IND[i].toLocaleString("en")} papers on the map; cites ${CT.o[i + 1] - CT.o[i]}. <span style="color:#F9B26B">Orange</span> lines lead to citing papers, <span style="color:#9BB8D8">blue</span> to cited ones.` : ""); tip.style.display = "block";
+    tip.innerHTML = `<b>${esc(m[0])}</b>${srcOf(i, m)}` + (i >= N ? `<br>${esc(m[6])}, not on the map itself` : "") + (IND ? `<br>Cited by ${IND[i].toLocaleString("en")} papers on the map; cites ${nRefs(i)}. <span style="color:#F9B26B">Orange</span> lines lead to citing papers, <span style="color:#9BB8D8">blue</span> to cited ones.` : ""); tip.style.display = "block";
     tip.style.left = Math.min(mx + 14, W - tip.offsetWidth - 8) + "px"; tip.style.top = Math.min(my + 14, H - tip.offsetHeight - 8) + "px";
   });
   canvas.addEventListener("pointerup", async e => {
@@ -208,11 +219,11 @@
     }
     hot = nearest(e.clientX - bb.left, e.clientY - bb.top, 9);
     picked = hot; draw(); if (picked < 0) { card.style.display = "none"; return; }
-    const m = await info(picked), t = D.topics[T[picked]];
+    const m = await info(picked), t = picked < N ? D.topics[T[picked]] : null;
     const authors = m[3] ? m[3].map(([n, id]) => id ? `<a href="/scholars/${id}/">${esc(n)}</a>` : esc(n)).join(", ") + (m[4] ? " et al." : "") : esc(m[1]);
     card.innerHTML = `<button aria-label="Close">\u00d7</button><h3>${esc(m[0])}</h3><div>${authors}</div>
-      <div class="meta">${D.journals[J[picked]].name}, ${YR[picked]}. Topic: <a href="/themes/${t.slug}/">${esc(t.label)}</a></div>
-      ${IND ? `<div class="meta">Cited by ${IND[picked].toLocaleString("en")} papers on the map; cites ${CT.o[picked + 1] - CT.o[picked]} of them.</div>` : ""}
+      <div class="meta">${t ? `${D.journals[J[picked]].name}, ${YR[picked]}. Topic: <a href="/themes/${t.slug}/">${esc(t.label)}</a>` : `${esc(m[5] || "")} ${YR[picked]}. A ${esc(m[6])} cited by at least 20 IB papers, placed where the papers that cite it sit.`}</div>
+      ${IND ? `<div class="meta">Cited by ${IND[picked].toLocaleString("en")} papers on the map${picked < N ? `; cites ${nRefs(picked)} of them` : ""}.</div>` : ""}
       ${m[2] ? `<p style="margin:.5rem 0 0"><a href="${esc(m[2])}" target="_blank" rel="noopener">Read at the publisher</a></p>` : ""}`;
     card.style.display = "block"; card.querySelector("button").onclick = () => { card.style.display = "none"; picked = -1; draw(); };
   });
