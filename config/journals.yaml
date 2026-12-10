@@ -1,0 +1,101 @@
+# =============================================================================
+# Journal configuration for "What is International Business?"
+#
+# Design note: this project uses a TWO-ANCHOR design, which is the main
+# departure from whatisstrategy.org.
+#
+#   - JIBS is the IB anchor  (IB-only journal -> everything in it is IB)
+#   - SMJ  is the strategy anchor (strategy-only journal)
+#
+# Every paper therefore gets TWO coordinates: an IB score and a strategy
+# score. The central empirical question -- is IB being absorbed into
+# strategy? -- is answered by tracking the joint distribution of those two
+# scores over time.
+#
+# ISSNs are left blank on purpose. Run 00_resolve_sources.py; it queries
+# OpenAlex by name, prints the candidates with their ISSNs and work counts,
+# and writes config/sources_resolved.json. VERIFY that file by eye before
+# moving on -- journal name collisions are real (there is a predatory
+# journal also calling itself "JIBS").
+# =============================================================================
+
+ib_anchor:
+  - abbrev: JIBS
+    name: Journal of International Business Studies
+    publisher: Springer
+    role: anchor
+
+ib_corpus:
+  - abbrev: JWB
+    name: Journal of World Business
+    publisher: Elsevier          # abstract coverage risk
+  - abbrev: IBR
+    name: International Business Review
+    publisher: Elsevier          # abstract coverage risk
+  - abbrev: MIR
+    name: Management International Review
+    publisher: Springer
+  - abbrev: JIM
+    name: Journal of International Management
+    publisher: Elsevier          # abstract coverage risk
+  - abbrev: GSJ
+    name: Global Strategy Journal
+    publisher: Wiley
+  - abbrev: JIBP
+    name: Journal of International Business Policy
+    publisher: Springer
+
+strategy_anchor:
+  - abbrev: SMJ
+    name: Strategic Management Journal
+    publisher: Wiley
+    role: anchor
+
+reference_anchors:
+  # Added 2026-12-10 at Yu's decision (option C). Parent disciplines of IB.
+  # Rule: each discipline's GENERAL flagship, never its "international"
+  # subfield journal, so similarity is not driven by shared vocabulary.
+  # Used as reference poles only; not drawn on the map.
+  - abbrev: AER
+    name: American Economic Review
+    discipline: economics
+  - abbrev: JM
+    name: Journal of Marketing
+    discipline: marketing
+  - abbrev: JF
+    name: Journal of Finance
+    discipline: finance
+  - abbrev: JAP
+    name: Journal of Applied Psychology
+    discipline: organizational behavior / HR
+
+comparison:
+  # The mainstream management journals. IB and strategy work both appear
+  # here, which is exactly why they matter: this is where absorption would
+  # show up if it is happening.
+  - abbrev: AMJ
+    name: Academy of Management Journal
+  - abbrev: ASQ
+    name: Administrative Science Quarterly
+  - abbrev: OrgSci
+    name: Organization Science
+  - abbrev: MS
+    name: Management Science
+  - abbrev: JOM
+    name: Journal of Management
+  - abbrev: SEJ
+    name: Strategic Entrepreneurship Journal
+  # Added 2026-12-10 at Yu's decision
+  - abbrev: AMR
+    name: Academy of Management Review       # theory flagship
+  - abbrev: JMS
+    name: Journal of Management Studies      # European general management
+  - abbrev: StratSci
+    name: Strategy Science                   # strategy-only, kept as comparison
+                                             # so SMJ stays the sole strategy anchor
+
+settings:
+  start_year: 1970        # JIBS launched in 1970; earlier years are empty anyway
+  end_year: 2026        # 2026 is a partial year (data pulled 2026-12-10)
+  work_types: [article]   # excludes editorials, errata, book reviews, letters
+  min_abstract_words: 40  # below this, treat the abstract as unusable

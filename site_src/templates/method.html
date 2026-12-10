@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Method and coverage{% endblock %}
+{% block main %}
+<div class="prose">
+<h1>Method</h1>
+<p>{{ method_intro }}</p>
+<h2>Journals</h2>
+</div>
+<table class="ui">
+<thead><tr><th>Journal</th><th>Role</th><th class="r">Papers</th><th class="r">With abstract</th></tr></thead>
+<tbody>
+{% for j in journals %}<tr><td>{{ j.name }}</td><td>{{ j.role }}</td><td class="r num">{{ j.n }}</td><td class="r num">{{ j.pct }}%</td></tr>
+{% endfor %}
+</tbody></table>
+<div class="prose">
+<h2>Coverage by decade</h2>
+<p>Share of papers with an abstract we could use. Only papers with an abstract are placed on the map; all papers count in the scholar directory. Cells below 70% are marked.</p>
+</div>
+<table class="ui coverage">
+<thead><tr><th>Journal</th>{% for d in decades %}<th class="r">{{ d }}s</th>{% endfor %}</tr></thead>
+<tbody>
+{% for row in coverage %}<tr><td>{{ row.j }}</td>{% for c in row.cells %}<td class="r num {% if c is not none and c < 70 %}lo{% endif %}">{% if c is none %}{% else %}{{ c }}%{% endif %}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody></table>
+{% endblock %}

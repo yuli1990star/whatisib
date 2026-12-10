@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="hero">
+  <div class="hero-text">
+    <h1>What is international business?</h1>
+    <p class="lede">{{ s.n_mapped_fmt }} papers from {{ s.n_map_journals }} journals, {{ s.start_year }} to {{ s.end_year }}, placed by what they are about. Papers close together study similar things.</p>
+    <div class="poles"><span class="ib"><i></i>Close to JIBS</span><span class="st"><i></i>Close to SMJ</span></div>
+  </div>
+  <div class="mapbox" id="map">
+    <canvas aria-label="Map of {{ s.n_mapped_fmt }} papers"></canvas>
+    {% if not s.map_ready %}<div class="pending">The map appears here once the embeddings are done.</div>{% endif %}
+  </div>
+</section>
+<div class="entries">
+  <div><a href="/themes/">Themes</a><p>The topics IB research clusters into, and how each has grown or faded since {{ s.start_year }}.</p></div>
+  <div><a href="/scholars/">Scholars</a><p>{{ s.n_scholars_fmt }} researchers with two or more IB papers, wherever they published them.</p></div>
+  <div><a href="/method/">Method</a><p>Which journals, how papers are placed, and where the data are thin.</p></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/map.js" defer></script>{% endblock %}

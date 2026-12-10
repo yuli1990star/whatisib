@@ -1,0 +1,1002 @@
+{
+  "JIBS": {
+    "abbrev": "JIBS",
+    "config_name": "Journal of International Business Studies",
+    "group": "ib_anchor",
+    "publisher_hint": "Springer",
+    "openalex_id": "S38024979",
+    "display_name": "Journal of International Business Studies",
+    "issn_l": "0047-2506",
+    "issn": [
+      "0047-2506",
+      "1478-6990"
+    ],
+    "publisher": "Palgrave Macmillan",
+    "works_count": 3344,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S2764990657",
+        "display_name": "International Research Journal of Business Studies",
+        "issn_l": "2089-6271",
+        "issn": [
+          "2089-6271",
+          "2338-4565"
+        ],
+        "publisher": "Prasetiya Mulya Publishing",
+        "works_count": 373,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S4210203427",
+        "display_name": "International Journal of Case Studies in Business IT and Education",
+        "issn_l": "2581-6942",
+        "issn": [
+          "2581-6942"
+        ],
+        "publisher": "Srinivas University",
+        "works_count": 374,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S4210231796",
+        "display_name": "Petra International Journal of Business Studies",
+        "issn_l": "2621-6426",
+        "issn": [
+          "2621-6426"
+        ],
+        "publisher": "Petra Christian University",
+        "works_count": 159,
+        "type": "journal"
+      }
+    ]
+  },
+  "JWB": {
+    "abbrev": "JWB",
+    "config_name": "Journal of World Business",
+    "group": "ib_corpus",
+    "publisher_hint": "Elsevier",
+    "openalex_id": "S143995394",
+    "display_name": "Journal of World Business",
+    "issn_l": "1090-9516",
+    "issn": [
+      "1090-9516",
+      "1878-5573"
+    ],
+    "publisher": "Elsevier BV",
+    "works_count": 1595,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S93879372",
+        "display_name": "The Columbia Journal of World Business",
+        "issn_l": "0022-5428",
+        "issn": [
+          "0022-5428",
+          "1873-7536"
+        ],
+        "publisher": "Elsevier BV",
+        "works_count": 221,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S164333781",
+        "display_name": "The Journal of World Energy Law & Business",
+        "issn_l": "1754-9957",
+        "issn": [
+          "1754-9957",
+          "1754-9965"
+        ],
+        "publisher": "Oxford University Press",
+        "works_count": 643,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S4210234960",
+        "display_name": "World Journal of Business and Management",
+        "issn_l": "2377-4622",
+        "issn": [
+          "2377-4622"
+        ],
+        "publisher": "Macrothink Institute",
+        "works_count": 59,
+        "type": "journal"
+      }
+    ]
+  },
+  "IBR": {
+    "abbrev": "IBR",
+    "config_name": "International Business Review",
+    "group": "ib_corpus",
+    "publisher_hint": "Elsevier",
+    "openalex_id": "S23343376",
+    "display_name": "International Business Review",
+    "issn_l": "0969-5931",
+    "issn": [
+      "0969-5931",
+      "1873-6149"
+    ],
+    "publisher": "Elsevier BV",
+    "works_count": 2408,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S49396926",
+        "display_name": "Thunderbird International Business Review",
+        "issn_l": "1096-4762",
+        "issn": [
+          "1096-4762",
+          "1520-6874"
+        ],
+        "publisher": "Wiley",
+        "works_count": 1998,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S2736802132",
+        "display_name": "International Journal of Professional Business Review",
+        "issn_l": "2525-3654",
+        "issn": [
+          "2525-3654"
+        ],
+        "publisher": "Tutor Treinamento e Desenvolvimento",
+        "works_count": 2078,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S106294431",
+        "display_name": "Scandinavian International Business Review",
+        "issn_l": "0962-9262",
+        "issn": [
+          "0962-9262",
+          "1878-352X"
+        ],
+        "publisher": "Elsevier BV",
+        "works_count": 39,
+        "type": "journal"
+      }
+    ]
+  },
+  "MIR": {
+    "abbrev": "MIR",
+    "config_name": "Management International Review",
+    "group": "ib_corpus",
+    "publisher_hint": "Springer",
+    "openalex_id": "S128478731",
+    "display_name": "Management International Review",
+    "issn_l": "0938-8249",
+    "issn": [
+      "0938-8249",
+      "1861-8901"
+    ],
+    "publisher": "Springer Science+Business Media",
+    "works_count": 1041,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S2764968517",
+        "display_name": "International Review of Management and Marketing",
+        "issn_l": "2146-4405",
+        "issn": [
+          "2146-4405"
+        ],
+        "publisher": "EconJournals",
+        "works_count": 2198,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S12132826",
+        "display_name": "The International Food and Agribusiness Management Review",
+        "issn_l": "1096-7508",
+        "issn": [
+          "1096-7508",
+          "1559-2448"
+        ],
+        "publisher": "International Food and Agribusiness Management Association",
+        "works_count": 1250,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S2764999644",
+        "display_name": "International management review",
+        "issn_l": "1551-6849",
+        "issn": [
+          "1551-6849"
+        ],
+        "publisher": null,
+        "works_count": 260,
+        "type": "journal"
+      }
+    ]
+  },
+  "JIM": {
+    "abbrev": "JIM",
+    "config_name": "Journal of International Management",
+    "group": "ib_corpus",
+    "publisher_hint": "Elsevier",
+    "openalex_id": "S960608072",
+    "display_name": "Journal of International Management",
+    "issn_l": "1075-4253",
+    "issn": [
+      "1075-4253",
+      "1873-0620"
+    ],
+    "publisher": "Elsevier BV",
+    "works_count": 1262,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S148599315",
+        "display_name": "International Journal of Hospitality Management",
+        "issn_l": "0278-4319",
+        "issn": [
+          "0278-4319",
+          "1873-4693"
+        ],
+        "publisher": "Elsevier BV",
+        "works_count": 5331,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S164321952",
+        "display_name": "International Journal of Operations & Production Management",
+        "issn_l": "0144-3577",
+        "issn": [
+          "0144-3577",
+          "1758-6593"
+        ],
+        "publisher": "Emerald Publishing Limited",
+        "works_count": 3045,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S189354248",
+        "display_name": "International Journal of Information Management",
+        "issn_l": "0268-4012",
+        "issn": [
+          "0268-4012",
+          "1873-4707"
+        ],
+        "publisher": "Elsevier BV",
+        "works_count": 3575,
+        "type": "journal"
+      }
+    ]
+  },
+  "GSJ": {
+    "abbrev": "GSJ",
+    "config_name": "Global Strategy Journal",
+    "group": "ib_corpus",
+    "publisher_hint": "Wiley",
+    "openalex_id": "S2765008422",
+    "display_name": "Global Strategy Journal",
+    "issn_l": "2042-5791",
+    "issn": [
+      "2042-5791",
+      "2042-5805"
+    ],
+    "publisher": "Wiley",
+    "works_count": 477,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S4210231533",
+        "display_name": "Journal of Global Information and Business Strategy",
+        "issn_l": "0976-4925",
+        "issn": [
+          "0976-4925",
+          "2582-6115"
+        ],
+        "publisher": "Gitarattan International Business School",
+        "works_count": 62,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S7407056936",
+        "display_name": "Journal of Entrepreneurship and Global Business Strategy",
+        "issn_l": "3054-5935",
+        "issn": [
+          "3054-5935"
+        ],
+        "publisher": "GrandEdu Research School",
+        "works_count": 10,
+        "type": "journal"
+      }
+    ]
+  },
+  "JIBP": {
+    "abbrev": "JIBP",
+    "config_name": "Journal of International Business Policy",
+    "group": "ib_corpus",
+    "publisher_hint": "Springer",
+    "openalex_id": "S4210186510",
+    "display_name": "Journal of International Business Policy",
+    "issn_l": "2522-0691",
+    "issn": [
+      "2522-0691",
+      "2522-0705"
+    ],
+    "publisher": "Palgrave Macmillan",
+    "works_count": 267,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S4210212950",
+        "display_name": "Scholedge International Journal of Business Policy & Governance",
+        "issn_l": "2394-3351",
+        "issn": [
+          "2394-3351"
+        ],
+        "publisher": null,
+        "works_count": 79,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S4210170660",
+        "display_name": "International journal of business policy and strategy management",
+        "issn_l": "2206-3021",
+        "issn": [
+          "2206-3021",
+          "2207-0559"
+        ],
+        "publisher": "Global Vision Press",
+        "works_count": 57,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S7407055890",
+        "display_name": "International Journal of Accounting Business and Economic Policy",
+        "issn_l": "3109-4961",
+        "issn": [
+          "3109-4961"
+        ],
+        "publisher": "CV. Projurnal Mitra Publikasi",
+        "works_count": 25,
+        "type": "journal"
+      }
+    ]
+  },
+  "SMJ": {
+    "abbrev": "SMJ",
+    "config_name": "Strategic Management Journal",
+    "group": "strategy_anchor",
+    "publisher_hint": "Wiley",
+    "openalex_id": "S102949365",
+    "display_name": "Strategic Management Journal",
+    "issn_l": "0143-2095",
+    "issn": [
+      "0143-2095",
+      "1097-0266"
+    ],
+    "publisher": "Wiley",
+    "works_count": 3924,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S2764575530",
+        "display_name": "Academy of strategic management journal/Academy of Strategic Management journal",
+        "issn_l": "1544-1458",
+        "issn": [
+          "1544-1458",
+          "1939-6104"
+        ],
+        "publisher": "Allied Academies",
+        "works_count": 1258,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S101163346",
+        "display_name": "International Journal of Strategic Property Management",
+        "issn_l": "1648-715X",
+        "issn": [
+          "1648-715X",
+          "1648-9179"
+        ],
+        "publisher": "Vilnius Gediminas Technical University",
+        "works_count": 641,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S2765070305",
+        "display_name": "Strategic Journal of Business & Change Management",
+        "issn_l": "2312-9492",
+        "issn": [
+          "2312-9492",
+          "2414-8970"
+        ],
+        "publisher": "Strategic Journals of Business & Change Management",
+        "works_count": 2643,
+        "type": "journal"
+      }
+    ]
+  },
+  "AER": {
+    "abbrev": "AER",
+    "config_name": "American Economic Review",
+    "group": "reference_anchors",
+    "publisher_hint": null,
+    "openalex_id": "S23254222",
+    "display_name": "American Economic Review",
+    "issn_l": "0002-8282",
+    "issn": [
+      "0002-8282",
+      "1944-7981"
+    ],
+    "publisher": "American Economic Association",
+    "works_count": 10386,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S4210174288",
+        "display_name": "American Economic Review Insights",
+        "issn_l": "2640-205X",
+        "issn": [
+          "2640-205X",
+          "2640-2068"
+        ],
+        "publisher": "American Economic Association",
+        "works_count": 283,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S2737251658",
+        "display_name": "Latin American Economic Review",
+        "issn_l": "2196-436X",
+        "issn": [
+          "2196-436X",
+          "2198-3526"
+        ],
+        "publisher": "Springer Science+Business Media",
+        "works_count": 162,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S4210207209",
+        "display_name": "American Economic & Social Review",
+        "issn_l": "2576-1269",
+        "issn": [
+          "2576-1269",
+          "2576-1277"
+        ],
+        "publisher": null,
+        "works_count": 59,
+        "type": "journal"
+      }
+    ]
+  },
+  "JM": {
+    "abbrev": "JM",
+    "config_name": "Journal of Marketing",
+    "group": "reference_anchors",
+    "publisher_hint": null,
+    "openalex_id": "S142990027",
+    "display_name": "Journal of Marketing",
+    "issn_l": "0022-2429",
+    "issn": [
+      "0022-2429",
+      "1547-7185"
+    ],
+    "publisher": "SAGE Publishing",
+    "works_count": 10116,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S119950638",
+        "display_name": "Journal of Marketing Research",
+        "issn_l": "0022-2437",
+        "issn": [
+          "0022-2437",
+          "1547-7193"
+        ],
+        "publisher": "SAGE Publishing",
+        "works_count": 5095,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S89389284",
+        "display_name": "European Journal of Marketing",
+        "issn_l": "0309-0566",
+        "issn": [
+          "0309-0566",
+          "1758-7123"
+        ],
+        "publisher": "Emerald Publishing Limited",
+        "works_count": 3991,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S14291815",
+        "display_name": "Journal of Marketing Management",
+        "issn_l": "0267-257X",
+        "issn": [
+          "0267-257X",
+          "1472-1376"
+        ],
+        "publisher": "Taylor & Francis",
+        "works_count": 2765,
+        "type": "journal"
+      }
+    ]
+  },
+  "JF": {
+    "abbrev": "JF",
+    "config_name": "Journal of Finance",
+    "group": "reference_anchors",
+    "publisher_hint": null,
+    "openalex_id": "S5353659",
+    "display_name": "The Journal of Finance",
+    "issn_l": "0022-1082",
+    "issn": [
+      "0022-1082",
+      "1540-6261"
+    ],
+    "publisher": "Wiley",
+    "works_count": 11400,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S2876017",
+        "display_name": "Journal of Banking & Finance",
+        "issn_l": "0378-4266",
+        "issn": [
+          "0378-4266",
+          "1872-6372"
+        ],
+        "publisher": "Elsevier BV",
+        "works_count": 7562,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S146099957",
+        "display_name": "International Journal of Finance & Economics",
+        "issn_l": "1076-9307",
+        "issn": [
+          "1076-9307",
+          "1099-1158"
+        ],
+        "publisher": "Wiley",
+        "works_count": 2538,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S82316188",
+        "display_name": "European Journal of Finance",
+        "issn_l": "1351-847X",
+        "issn": [
+          "1351-847X",
+          "1466-4364"
+        ],
+        "publisher": "Taylor & Francis",
+        "works_count": 1728,
+        "type": "journal"
+      }
+    ]
+  },
+  "JAP": {
+    "abbrev": "JAP",
+    "config_name": "Journal of Applied Psychology",
+    "group": "reference_anchors",
+    "publisher_hint": null,
+    "openalex_id": "S166002381",
+    "display_name": "Journal of Applied Psychology",
+    "issn_l": "0021-9010",
+    "issn": [
+      "0021-9010",
+      "1939-1854"
+    ],
+    "publisher": "American Psychological Association",
+    "works_count": 11079,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S161350934",
+        "display_name": "Journal of Applied Social Psychology",
+        "issn_l": "0021-9029",
+        "issn": [
+          "0021-9029",
+          "1559-1816"
+        ],
+        "publisher": "Wiley",
+        "works_count": 5100,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S57892594",
+        "display_name": "Journal of Applied Developmental Psychology",
+        "issn_l": "0193-3973",
+        "issn": [
+          "0193-3973",
+          "1873-7900"
+        ],
+        "publisher": "Elsevier BV",
+        "works_count": 2477,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S68503284",
+        "display_name": "Journal of Community & Applied Social Psychology",
+        "issn_l": "1052-9284",
+        "issn": [
+          "1052-9284",
+          "1099-1298"
+        ],
+        "publisher": "Wiley",
+        "works_count": 2150,
+        "type": "journal"
+      }
+    ]
+  },
+  "AMJ": {
+    "abbrev": "AMJ",
+    "config_name": "Academy of Management Journal",
+    "group": "comparison",
+    "publisher_hint": null,
+    "openalex_id": "S117778295",
+    "display_name": "Academy of Management Journal",
+    "issn_l": "0001-4273",
+    "issn": [
+      "0001-4273",
+      "1948-0989"
+    ],
+    "publisher": "Academy of Management",
+    "works_count": 4565,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S2736787908",
+        "display_name": "Asian Academy of Management Journal",
+        "issn_l": "1394-2603",
+        "issn": [
+          "1394-2603",
+          "2180-4184"
+        ],
+        "publisher": "University of Science Malaysia",
+        "works_count": 269,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S2764704972",
+        "display_name": "Asian Academy of Management Journal of Accounting and Finance",
+        "issn_l": "1823-4992",
+        "issn": [
+          "1823-4992",
+          "2180-4192"
+        ],
+        "publisher": "University of Science Malaysia",
+        "works_count": 314,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S2764575530",
+        "display_name": "Academy of strategic management journal/Academy of Strategic Management journal",
+        "issn_l": "1544-1458",
+        "issn": [
+          "1544-1458",
+          "1939-6104"
+        ],
+        "publisher": "Allied Academies",
+        "works_count": 1258,
+        "type": "journal"
+      }
+    ]
+  },
+  "ASQ": {
+    "abbrev": "ASQ",
+    "config_name": "Administrative Science Quarterly",
+    "group": "comparison",
+    "publisher_hint": null,
+    "openalex_id": "S143668711",
+    "display_name": "Administrative Science Quarterly",
+    "issn_l": "0001-8392",
+    "issn": [
+      "0001-8392",
+      "1930-3815"
+    ],
+    "publisher": "SAGE Publishing",
+    "works_count": 4355,
+    "type": "journal",
+    "alternatives": []
+  },
+  "OrgSci": {
+    "abbrev": "OrgSci",
+    "config_name": "Organization Science",
+    "group": "comparison",
+    "publisher_hint": null,
+    "openalex_id": "S206124708",
+    "display_name": "Organization Science",
+    "issn_l": "1047-7039",
+    "issn": [
+      "1047-7039",
+      "1526-5455"
+    ],
+    "publisher": "Institute for Operations Research and the Management Sciences",
+    "works_count": 2648,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S4210221068",
+        "display_name": "NATO science series. Series II, Mathematics, physics and chemistry",
+        "issn_l": "1568-2609",
+        "issn": [
+          "1568-2609"
+        ],
+        "publisher": "Springer Nature (Netherlands)",
+        "works_count": 908,
+        "type": "book series"
+      },
+      {
+        "openalex_id": "S4210169715",
+        "display_name": "NATO science series. Series IV, Earth and environmental sciences",
+        "issn_l": "1568-1238",
+        "issn": [
+          "1568-1238"
+        ],
+        "publisher": "Springer Nature (Netherlands)",
+        "works_count": 262,
+        "type": "book series"
+      },
+      {
+        "openalex_id": "S5407004300",
+        "display_name": "Minhaj International Journal of Economics and Organization Science",
+        "issn_l": "2521-0572",
+        "issn": [
+          "2521-0572",
+          "2521-0580"
+        ],
+        "publisher": "Minhaj University Lahore",
+        "works_count": 36,
+        "type": "journal"
+      }
+    ]
+  },
+  "MS": {
+    "abbrev": "MS",
+    "config_name": "Management Science",
+    "group": "comparison",
+    "publisher_hint": null,
+    "openalex_id": "S33323087",
+    "display_name": "Management Science",
+    "issn_l": "0025-1909",
+    "issn": [
+      "0025-1909",
+      "1526-5501"
+    ],
+    "publisher": "Institute for Operations Research and the Management Sciences",
+    "works_count": 13497,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S31777576",
+        "display_name": "Pest Management Science",
+        "issn_l": "1526-498X",
+        "issn": [
+          "1526-498X",
+          "1526-4998"
+        ],
+        "publisher": "Wiley",
+        "works_count": 9398,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S4210219319",
+        "display_name": "International series in management science/operations research/International series in operations research & management science",
+        "issn_l": "0884-8289",
+        "issn": [
+          "0884-8289",
+          "2214-7934"
+        ],
+        "publisher": "Springer Science+Business Media",
+        "works_count": 4973,
+        "type": "book series"
+      },
+      {
+        "openalex_id": "S2737251451",
+        "display_name": "Management Science Letters",
+        "issn_l": "1923-9335",
+        "issn": [
+          "1923-9335",
+          "1923-9343"
+        ],
+        "publisher": "Growing Science",
+        "works_count": 2676,
+        "type": "journal"
+      }
+    ]
+  },
+  "JOM": {
+    "abbrev": "JOM",
+    "config_name": "Journal of Management",
+    "group": "comparison",
+    "publisher_hint": null,
+    "openalex_id": "S122767448",
+    "display_name": "Journal of Management",
+    "issn_l": "0149-2063",
+    "issn": [
+      "0149-2063",
+      "1557-1211"
+    ],
+    "publisher": "SAGE Publishing",
+    "works_count": 3017,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S151705444",
+        "display_name": "Journal of Management Studies",
+        "issn_l": "0022-2380",
+        "issn": [
+          "0022-2380",
+          "1467-6486"
+        ],
+        "publisher": "Wiley",
+        "works_count": 3428,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S9954729",
+        "display_name": "Journal of Management Information Systems",
+        "issn_l": "0742-1222",
+        "issn": [
+          "0742-1222",
+          "1557-928X"
+        ],
+        "publisher": "Taylor & Francis",
+        "works_count": 1821,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S184126201",
+        "display_name": "British Journal of Management",
+        "issn_l": "1045-3172",
+        "issn": [
+          "1045-3172",
+          "1467-8551"
+        ],
+        "publisher": "Wiley",
+        "works_count": 1966,
+        "type": "journal"
+      }
+    ]
+  },
+  "SEJ": {
+    "abbrev": "SEJ",
+    "config_name": "Strategic Entrepreneurship Journal",
+    "group": "comparison",
+    "publisher_hint": null,
+    "openalex_id": "S31690342",
+    "display_name": "Strategic Entrepreneurship Journal",
+    "issn_l": "1932-4391",
+    "issn": [
+      "1932-4391",
+      "1932-443X"
+    ],
+    "publisher": "Wiley",
+    "works_count": 623,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S4387280359",
+        "display_name": "Journal Of Entrepreneurship and Strategic Management",
+        "issn_l": "2829-4335",
+        "issn": [
+          "2829-4335",
+          "2829-6400"
+        ],
+        "publisher": "Universitas Garut",
+        "works_count": 43,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S7407062353",
+        "display_name": "International Journal of Strategic Research in Entrepreneurship Engineering and Biomedical Research",
+        "issn_l": "2636-6924",
+        "issn": [
+          "2636-6924",
+          "2636-6932"
+        ],
+        "publisher": "First Assured Brilliant International Ltd",
+        "works_count": 9,
+        "type": "journal"
+      }
+    ]
+  },
+  "AMR": {
+    "abbrev": "AMR",
+    "config_name": "Academy of Management Review",
+    "group": "comparison",
+    "publisher_hint": null,
+    "openalex_id": "S46763546",
+    "display_name": "Academy of Management Review",
+    "issn_l": "0363-7425",
+    "issn": [
+      "0363-7425",
+      "1930-3807"
+    ],
+    "publisher": "Academy of Management",
+    "works_count": 3665,
+    "type": "journal",
+    "alternatives": []
+  },
+  "JMS": {
+    "abbrev": "JMS",
+    "config_name": "Journal of Management Studies",
+    "group": "comparison",
+    "publisher_hint": null,
+    "openalex_id": "S151705444",
+    "display_name": "Journal of Management Studies",
+    "issn_l": "0022-2380",
+    "issn": [
+      "0022-2380",
+      "1467-6486"
+    ],
+    "publisher": "Wiley",
+    "works_count": 3428,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S2764538546",
+        "display_name": "Polish Journal of Management Studies",
+        "issn_l": "2081-7452",
+        "issn": [
+          "2081-7452"
+        ],
+        "publisher": "Częstochowa University of Technology",
+        "works_count": 1214,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S2764958490",
+        "display_name": "Iranian journal of management studies",
+        "issn_l": "2008-7055",
+        "issn": [
+          "2008-7055",
+          "2981-0795"
+        ],
+        "publisher": "University of Tehran",
+        "works_count": 301,
+        "type": "journal"
+      },
+      {
+        "openalex_id": "S4393918960",
+        "display_name": "European Journal of Management Studies",
+        "issn_l": "2635-2648",
+        "issn": [
+          "2635-2648",
+          "2183-4172"
+        ],
+        "publisher": null,
+        "works_count": 347,
+        "type": "journal"
+      }
+    ]
+  },
+  "StratSci": {
+    "abbrev": "StratSci",
+    "config_name": "Strategy Science",
+    "group": "comparison",
+    "publisher_hint": null,
+    "openalex_id": "S4210183760",
+    "display_name": "Strategy Science",
+    "issn_l": "2333-2050",
+    "issn": [
+      "2333-2050",
+      "2333-2077"
+    ],
+    "publisher": "Institute for Operations Research and the Management Sciences",
+    "works_count": 312,
+    "type": "journal",
+    "alternatives": [
+      {
+        "openalex_id": "S167979021",
+        "display_name": "Biosecurity and Bioterrorism Biodefense Strategy Practice and Science",
+        "issn_l": "1538-7135",
+        "issn": [
+          "1538-7135",
+          "1557-850X"
+        ],
+        "publisher": "Mary Ann Liebert, Inc.",
+        "works_count": 633,
+        "type": "journal"
+      }
+    ]
+  }
+}
