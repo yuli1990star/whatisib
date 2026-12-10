@@ -69,7 +69,8 @@ CHAPTERS = [{'slug': 'what-is-ib',
   'sections': [{'chart': 'theory_any',
                 'q': 'How often do IB papers name a theory?',
                 'title': 'Share of IB papers that name at least one theory',
-                'caption': 'Title and abstract searched for {n_theories} theories; the dictionary is on the Method page.',
+                'caption': 'Three-year rolling average. Title and abstract searched for {n_theories} theories; the dictionary is on the '
+                           'Method page.',
                 'steps': [{'hl': ['Names a theory'],
                            'text': 'Before 1990, almost no IB abstract named a theory. Part of this is a change in how abstracts are '
                                    'written: early abstracts are short and descriptive.'},
@@ -79,20 +80,38 @@ CHAPTERS = [{'slug': 'what-is-ib',
                {'chart': 'theories',
                 'q': 'Which theories rose and fell?',
                 'title': 'Share of IB papers that name each theory',
-                'caption': 'Five-year windows. A paper can name several theories.',
-                'steps': [{'hl': ['Internalization and transaction costs', 'Eclectic paradigm (OLI)'],
-                           'text': 'Internalization and transaction cost theory, central to the theory of the multinational, is named in '
-                                   "about {intl_now} of papers in 2020 to 2024, a share that has changed little since the 1990s. Dunning's "
-                                   'eclectic paradigm is named in under one percent.'},
+                'caption': 'Three-year rolling average; each band is the share of all IB papers that year that name the theory. A paper '
+                           'can name several theories, so the bands add up to more than the share naming any. Hover over a band.',
+                'steps': [{'hl': ['Internalization and transaction costs', 'Eclectic paradigm (OLI)', 'Uppsala model and psychic distance'],
+                           'text': 'The theories of the multinational firm came first. Internalization and transaction cost theory is '
+                                   "named in about {intl_now} of papers in 2020 to 2024, a share that has changed little since the "
+                                   "1990s; Dunning's eclectic paradigm and the Uppsala model are each named in a small share."},
                           {'hl': ['Institutional theory'],
                            'text': 'Institutional theory went from almost nothing in the 1990s to {inst_now} of papers in 2020 to 2024, '
                                    'more than any other theory since the mid-2000s.'},
                           {'hl': ['Stakeholder theory and legitimacy', 'Dynamic capabilities'],
                            'text': 'Legitimacy and stakeholder arguments ({legit_now}) and dynamic capabilities ({dyncap_now}) are the '
                                    'other risers, in line with the growth of CSR and nonmarket topics.'},
-                          {'hl': ['Resource-based view', 'Knowledge-based view and learning'],
-                           'text': 'The resource-based view and knowledge-based arguments arrived in the 1990s and have stayed at a few '
-                                   'percent each since.'}]}]},
+                          {'hl': ['Resource-based view', 'Knowledge-based view and learning', 'Network theory and social capital'],
+                           'text': 'The resource-based view, knowledge-based arguments and network theory arrived in the 1990s and have '
+                                   'stayed at a few percent each since.'}]},
+               {'chart': 'theory_heat',
+                'q': 'Which areas use which theories?',
+                'title': 'Share of each area\'s IB papers that name each theory, 2005 to 2024',
+                'caption': 'Each cell is the share of the area\'s papers from 2005 to 2024 whose title or abstract names the theory. '
+                           'Click an area name to open it.',
+                'steps': [{'hl': [],
+                           'text': 'Different parts of IB lean on different theories. Darker cells show where a theory is named most.'},
+                          {'hl': ['Institutional theory'],
+                           'text': 'Institutional theory is named across most areas, most of all in institutions, politics and '
+                                   'governance, and in sustainability and CSR.'},
+                          {'hl': ['Cultural dimensions (Hofstede, GLOBE)', 'Uppsala model and psychic distance', 'Liability of foreignness'],
+                           'text': 'Some theories belong mostly to one area: cultural dimensions to culture and people, the Uppsala '
+                                   'model to internationalization and MNE strategy. Liability of foreignness is named in a few percent '
+                                   'of papers across most areas.'},
+                          {'hl': ['Knowledge-based view and learning', 'Stakeholder theory and legitimacy'],
+                           'text': 'Knowledge-based arguments are concentrated in knowledge and innovation across borders, and '
+                                   'stakeholder and legitimacy arguments in sustainability and CSR.'}]}]},
  {'slug': 'rising-and-fading',
   'q': 'Which topics are rising, and which are fading?',
   'title': 'How topics have changed',
@@ -114,6 +133,23 @@ CHAPTERS = [{'slug': 'what-is-ib',
                           {'hl': ['Nonmarket and political strategy', 'Born globals and early internationalization', 'CSR and legitimacy in host countries'],
                            'text': 'Others have grown, such as nonmarket and political strategy, born globals, and CSR in host '
                                    'countries.'}]},
+               {'chart': 'chord',
+                'q': 'How do the areas of IB cite each other?',
+                'title': 'Citations between the ten areas of IB research',
+                'caption': 'Each ribbon is the number of times papers in one area cite papers in another; a ribbon that returns to '
+                           'its own arc is citation within the area. Only citations between IB papers on the map are counted. '
+                           'Hover over an area or a ribbon.',
+                'steps': [{'hl': [],
+                           'text': 'IB research is not a set of separate islands: {ch_cross} of all citations between IB papers go '
+                                   'from one area to another.'},
+                          {'hl': ['{ch_top}'],
+                           'text': '{ch_top} is the area the field draws on most: it receives {ch_top_share} of all citations, from '
+                                   'every other area.'},
+                          {'hl': ['{ch_self_hi}'],
+                           'text': '{ch_self_hi} is the most self-contained area: {ch_self_hi_v} of its citations stay within it.'},
+                          {'hl': ['{ch_self_lo}'],
+                           'text': '{ch_self_lo} looks outward most: only {ch_self_lo_v} of its citations stay within the area. '
+                                   'Across the ten areas, the share that stays inside ranges from {ch_self_min} to {ch_self_max}.'}]},
                {'chart': 'diverge',
                 'q': 'Which topics grew, and which shrank?',
                 'title': 'Change in share of IB papers, 1995 to 2004 compared with 2015 to 2024',
