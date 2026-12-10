@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Method and coverage</title>
-<meta name="description" content="An empirical map of international business research: 10,236 IB papers from 21 journals, 1970 to 2026.">
+<meta name="description" content="An empirical map of international business research: 9,802 IB papers from 21 journals, 1970 to 2026.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/style.css">
 </head>
@@ -46,16 +46,14 @@
 
 <h2>What counts as an IB paper</h2>
 <p>Every research article in seven IB journals counts: JIBS, Journal of World Business, International Business Review, Management International Review, Journal of International Management, Global Strategy Journal and Journal of International Business Policy.</p>
-<p>IB research also appears elsewhere, so we checked 14 other journals as well: SMJ, the general flagships of IB's parent disciplines (American Economic Review, Journal of Marketing, Journal of Finance, Journal of Applied Psychology) and nine management journals. A paper from these journals counts as IB when most of the papers closest to it in content are IB-journal papers. Concretely, we take its 20 most similar papers from other journals (a journal never votes for its own papers, so house style cannot decide) and require at least half of them to come from the IB journals. 2,300 papers qualify this way.</p>
+<p>IB research also appears elsewhere, so we checked 14 other journals as well: SMJ, the general flagships of IB's parent disciplines (American Economic Review, Journal of Marketing, Journal of Finance, Journal of Applied Psychology) and nine management journals. A paper from these journals counts as IB when most of the papers closest to it in content are IB-journal papers. Concretely, we take its 20 most similar papers from other journals (a journal never votes for its own papers, so house style cannot decide) and require at least half of them to come from the IB journals. 1,866 papers qualify this way.</p>
 <p>Book reviews, editorials, comments, replies, errata, indexes and similar items are removed first.</p>
 
-<h3>Robustness: a keyword definition</h3>
-<p>A simpler rule would call a paper IB when its title and abstract use IB vocabulary. Using 15 terms (international, multinational, foreign, FDI, cross-border, global, country, subsidiary, expatriate, export, emerging market, offshoring, host or home country, institutional or cultural distance, internationalization) and requiring at least two of them:</p>
-<ul>
-<li>81% of the papers admitted by the neighbour vote use at least one of these terms, and 53% use two or more.</li>
-<li>61% of the papers admitted by the keyword rule are also admitted by the vote.</li>
-</ul>
-<p>The papers the keyword rule adds are mostly economics and finance studies that use cross-country data without engaging IB questions; the papers only the vote admits are mostly IB studies that name a country instead of using the word "international". We therefore use the vote.</p>
+<p>A second condition guards against papers whose neighbours are IB papers only because they share a general subject, such as buyer and seller trust in marketing: the title or abstract must also use at least one of 15 IB terms (international, multinational, foreign, FDI, cross-border, global, country, subsidiary, expatriate, export, emerging market, offshoring, host or home country, institutional or cultural distance, internationalization). 81% of the papers admitted by the vote meet it.</p>
+
+<h3>Why not keywords alone?</h3>
+<p>Using the terms alone, with at least two of them, would admit many papers the vote does not: only 61% of keyword-only papers are also admitted by the vote. These are mostly economics and finance studies that use cross-country data without engaging IB questions. The vote decides what a paper is about; the terms confirm that it has international content.</p>
+<p>The map layout and the 50 topics were computed on the papers admitted by the vote; papers that fail the IB-term condition were then removed from the map and from all counts.</p>
 
 <h2>How the map is drawn</h2>
 <p>The title and abstract of each paper are turned into a vector of 768 numbers by an open text-embedding model, <a href="https://huggingface.co/BAAI/bge-base-en-v1.5">BAAI/bge-base-en-v1.5</a>, run locally. Papers about similar things get similar vectors. UMAP projects the vectors onto two dimensions for the map. K-means groups the IB papers into 50 topics, and Ward clustering groups the topics into 10 broad areas. Topic names were drafted from each topic's most central papers with the help of an AI assistant and reviewed by hand; the topics and areas themselves come from the data and were not adjusted.</p>
@@ -94,20 +92,20 @@
 <tr><td>Journal of International Management</td><td>All papers</td><td class="r num">942</td><td class="r num">99%</td></tr>
 <tr><td>Global Strategy Journal</td><td>All papers</td><td class="r num">390</td><td class="r num">97%</td></tr>
 <tr><td>Journal of International Business Policy</td><td>All papers</td><td class="r num">197</td><td class="r num">90%</td></tr>
-<tr><td>Strategic Management Journal</td><td>Neighbour vote</td><td class="r num">437</td><td class="r num"></td></tr>
-<tr><td>American Economic Review</td><td>Neighbour vote</td><td class="r num">442</td><td class="r num"></td></tr>
-<tr><td>Journal of Marketing</td><td>Neighbour vote</td><td class="r num">189</td><td class="r num"></td></tr>
-<tr><td>Journal of Finance</td><td>Neighbour vote</td><td class="r num">108</td><td class="r num"></td></tr>
-<tr><td>Journal of Applied Psychology</td><td>Neighbour vote</td><td class="r num">63</td><td class="r num"></td></tr>
-<tr><td>Academy of Management Journal</td><td>Neighbour vote</td><td class="r num">110</td><td class="r num"></td></tr>
-<tr><td>Administrative Science Quarterly</td><td>Neighbour vote</td><td class="r num">37</td><td class="r num"></td></tr>
-<tr><td>Organization Science</td><td>Neighbour vote</td><td class="r num">107</td><td class="r num"></td></tr>
-<tr><td>Management Science</td><td>Neighbour vote</td><td class="r num">192</td><td class="r num"></td></tr>
-<tr><td>Journal of Management</td><td>Neighbour vote</td><td class="r num">139</td><td class="r num"></td></tr>
-<tr><td>Strategic Entrepreneurship Journal</td><td>Neighbour vote</td><td class="r num">46</td><td class="r num"></td></tr>
-<tr><td>Academy of Management Review</td><td>Neighbour vote</td><td class="r num">72</td><td class="r num"></td></tr>
-<tr><td>Journal of Management Studies</td><td>Neighbour vote</td><td class="r num">347</td><td class="r num"></td></tr>
-<tr><td>Strategy Science</td><td>Neighbour vote</td><td class="r num">11</td><td class="r num"></td></tr>
+<tr><td>Strategic Management Journal</td><td>Neighbour vote</td><td class="r num">376</td><td class="r num"></td></tr>
+<tr><td>American Economic Review</td><td>Neighbour vote</td><td class="r num">370</td><td class="r num"></td></tr>
+<tr><td>Journal of Marketing</td><td>Neighbour vote</td><td class="r num">102</td><td class="r num"></td></tr>
+<tr><td>Journal of Finance</td><td>Neighbour vote</td><td class="r num">97</td><td class="r num"></td></tr>
+<tr><td>Journal of Applied Psychology</td><td>Neighbour vote</td><td class="r num">43</td><td class="r num"></td></tr>
+<tr><td>Academy of Management Journal</td><td>Neighbour vote</td><td class="r num">97</td><td class="r num"></td></tr>
+<tr><td>Administrative Science Quarterly</td><td>Neighbour vote</td><td class="r num">33</td><td class="r num"></td></tr>
+<tr><td>Organization Science</td><td>Neighbour vote</td><td class="r num">90</td><td class="r num"></td></tr>
+<tr><td>Management Science</td><td>Neighbour vote</td><td class="r num">149</td><td class="r num"></td></tr>
+<tr><td>Journal of Management</td><td>Neighbour vote</td><td class="r num">116</td><td class="r num"></td></tr>
+<tr><td>Strategic Entrepreneurship Journal</td><td>Neighbour vote</td><td class="r num">39</td><td class="r num"></td></tr>
+<tr><td>Academy of Management Review</td><td>Neighbour vote</td><td class="r num">64</td><td class="r num"></td></tr>
+<tr><td>Journal of Management Studies</td><td>Neighbour vote</td><td class="r num">283</td><td class="r num"></td></tr>
+<tr><td>Strategy Science</td><td>Neighbour vote</td><td class="r num">7</td><td class="r num"></td></tr>
 
 </tbody></table>
 <div class="prose">
