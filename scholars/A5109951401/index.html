@@ -9,17 +9,36 @@
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header class="top">
-  <a class="mark" href="/">What is <span>IB</span>?</a><span class="beta ui">Beta</span>
-  <nav aria-label="Main">
-    <a href="/" >Map</a>
-    <a href="/themes/" >Themes</a>
-    <a href="/scholars/" aria-current="page">Scholars</a>
-    <a href="/method/" >Method</a>
+<div class="shell">
+<aside class="side" id="side">
+  <a class="mark" href="/"><small>What is</small><b>International <span>Business</span>?</b></a>
+  <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="side-nav">Menu</button>
+  <nav id="side-nav" aria-label="Site">
+    <h2>Chapters</h2>
+    <ol>
+    <li><a href="/chapters/what-is-ib/" ><span class="n">1</span><span>What is IB, and how has the field evolved?</span></a></li>
+    <li><a href="/chapters/theories/" ><span class="n">2</span><span>Which theories does IB use?</span></a></li>
+    <li><a href="/chapters/rising-and-fading/" ><span class="n">3</span><span>Which topics are rising, and which are fading?</span></a></li>
+    <li><a href="/chapters/who-does-ib/" ><span class="n">4</span><span>Who does IB?</span></a></li>
+    <li><a href="/chapters/absorbed-into-strategy/" ><span class="n">5</span><span>Is IB being absorbed into strategy?</span></a></li>
+    <li><a href="/chapters/parent-disciplines/" ><span class="n">6</span><span>Does IB still borrow from its parent disciplines?</span></a></li>
+    </ol>
+    <h2>Explore</h2>
+    <ul>
+    <li><a href="/explore/map/" >Semantic map</a></li>
+    <li><a href="/themes/" >Theme browser</a></li>
+    <li><a href="/explore/topics/" >Topic lifecycles</a></li>
+    <li><a href="/explore/journals/" >Journal comparison</a></li>
+    <li><a href="/explore/citations/" >Citation flows</a></li>
+    <li><a href="/scholars/" aria-current="page">Scholars</a></li>
+    <li><a href="/method/" >Method and data</a></li>
+    </ul>
   </nav>
-</header>
-<main>
+  <div class="foot">Built by Yu Li. Data: <a href="https://openalex.org">OpenAlex</a>, as of 10 December 2026. Titles and links only; no abstracts or full text. <a href="https://github.com/yuli1990star/whatisib">Code</a>. Corrections: <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>. Beta.</div>
+</aside>
+<main class="main" id="main">
 
+<div class="wrap">
 <h1>C. J. Maule</h1>
 <dl class="facts">
   <dt>Latest affiliation</dt><dd>Carleton University, Canada <span class="meta">(on 1984 paper)</span></dd>
@@ -39,12 +58,15 @@
 </ul>
 <p class="note">Only IB papers are listed: papers in IB journals, and papers elsewhere whose closest neighbours are mostly IB papers. Missing or merged papers usually mean OpenAlex has split or merged author profiles; fixing the OpenAlex profile fixes this page at the next update.</p>
 <p class="note"><a href="mailto:corrections@whatisib.org?subject=Correction%3A%20C.%20J.%20Maule&amp;body=Page%3A%20https%3A//whatisib.org/scholars/A5109951401/%0A%0AWhat%20should%20change%3A%0A">Report an error on this page</a></p>
+</div>
 
 </main>
-<footer>
-  <p>Built by Yu Li. Bibliographic data from <a href="https://openalex.org">OpenAlex</a> (CC0). The site shows titles, authors and links to the publisher; it does not show abstracts or full text.</p>
-  <p>Data as of 10 December 2026.  Code on <a href="https://github.com/yuli1990star/whatisib">GitHub</a>. Corrections to <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>.</p>
-</footer>
+</div>
+<div class="tipbox" id="tipbox" role="tooltip"></div>
+<script>
+(() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
+  b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
+</script>
 
 </body>
 </html>

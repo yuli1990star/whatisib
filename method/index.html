@@ -4,23 +4,43 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Method and coverage</title>
-<meta name="description" content="An empirical map of international business research: 10,236 papers from 21 journals, 1970 to 2026.">
+<meta name="description" content="An empirical map of international business research: 10,236 IB papers from 21 journals, 1970 to 2026.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header class="top">
-  <a class="mark" href="/">What is <span>IB</span>?</a><span class="beta ui">Beta</span>
-  <nav aria-label="Main">
-    <a href="/" >Map</a>
-    <a href="/themes/" >Themes</a>
-    <a href="/scholars/" >Scholars</a>
-    <a href="/method/" aria-current="page">Method</a>
+<div class="shell">
+<aside class="side" id="side">
+  <a class="mark" href="/"><small>What is</small><b>International <span>Business</span>?</b></a>
+  <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="side-nav">Menu</button>
+  <nav id="side-nav" aria-label="Site">
+    <h2>Chapters</h2>
+    <ol>
+    <li><a href="/chapters/what-is-ib/" ><span class="n">1</span><span>What is IB, and how has the field evolved?</span></a></li>
+    <li><a href="/chapters/theories/" ><span class="n">2</span><span>Which theories does IB use?</span></a></li>
+    <li><a href="/chapters/rising-and-fading/" ><span class="n">3</span><span>Which topics are rising, and which are fading?</span></a></li>
+    <li><a href="/chapters/who-does-ib/" ><span class="n">4</span><span>Who does IB?</span></a></li>
+    <li><a href="/chapters/absorbed-into-strategy/" ><span class="n">5</span><span>Is IB being absorbed into strategy?</span></a></li>
+    <li><a href="/chapters/parent-disciplines/" ><span class="n">6</span><span>Does IB still borrow from its parent disciplines?</span></a></li>
+    </ol>
+    <h2>Explore</h2>
+    <ul>
+    <li><a href="/explore/map/" >Semantic map</a></li>
+    <li><a href="/themes/" >Theme browser</a></li>
+    <li><a href="/explore/topics/" >Topic lifecycles</a></li>
+    <li><a href="/explore/journals/" >Journal comparison</a></li>
+    <li><a href="/explore/citations/" >Citation flows</a></li>
+    <li><a href="/scholars/" >Scholars</a></li>
+    <li><a href="/method/" aria-current="page">Method and data</a></li>
+    </ul>
   </nav>
-</header>
-<main>
+  <div class="foot">Built by Yu Li. Data: <a href="https://openalex.org">OpenAlex</a>, as of 10 December 2026. Titles and links only; no abstracts or full text. <a href="https://github.com/yuli1990star/whatisib">Code</a>. Corrections: <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>. Beta.</div>
+</aside>
+<main class="main" id="main">
 
+<div class="wrap">
 <div class="prose">
+<p class="kicker">Explore</p>
 <h1>Method</h1>
 <p class="lede">How papers were collected, what counts as international business, how the map is drawn, and where the data are thin.</p>
 
@@ -46,6 +66,14 @@
 <p>The same comparison with JIBS alone standing in for the IB journals:</p>
 </div>
 <table class="ui small"><thead><tr><th>Field</th><th class="r">1980-1984</th><th class="r">1985-1989</th><th class="r">1990-1994</th><th class="r">1995-1999</th><th class="r">2000-2004</th><th class="r">2005-2009</th><th class="r">2010-2014</th><th class="r">2015-2019</th><th class="r">2020-2024</th></tr></thead><tbody><tr><td>Strategy (SMJ)</td><td class="r num">0.945</td><td class="r num">0.944</td><td class="r num">0.962</td><td class="r num">0.968</td><td class="r num">0.971</td><td class="r num">0.972</td><td class="r num">0.969</td><td class="r num">0.969</td><td class="r num">0.963</td></tr><tr><td>Economics (AER)</td><td class="r num">0.923</td><td class="r num">0.918</td><td class="r num">0.911</td><td class="r num">0.914</td><td class="r num">0.911</td><td class="r num">0.919</td><td class="r num">0.917</td><td class="r num">0.921</td><td class="r num">0.915</td></tr><tr><td>Marketing (JM)</td><td class="r num">0.931</td><td class="r num">0.930</td><td class="r num">0.937</td><td class="r num">0.939</td><td class="r num">0.943</td><td class="r num">0.919</td><td class="r num">0.925</td><td class="r num">0.930</td><td class="r num">0.921</td></tr><tr><td>Finance (JF)</td><td class="r num">0.907</td><td class="r num">0.902</td><td class="r num">0.888</td><td class="r num">0.902</td><td class="r num">0.892</td><td class="r num">0.911</td><td class="r num">0.903</td><td class="r num">0.906</td><td class="r num">0.900</td></tr><tr><td>Org. behaviour (JAP)</td><td class="r num">0.870</td><td class="r num">0.866</td><td class="r num">0.895</td><td class="r num">0.889</td><td class="r num">0.888</td><td class="r num">0.898</td><td class="r num">0.905</td><td class="r num">0.893</td><td class="r num">0.894</td></tr></tbody></table>
+<div class="prose">
+
+<h2>Theories</h2>
+<p>The theory chapter counts papers whose title or abstract names a theory, using the dictionary below (case-insensitive regular expressions). It finds explicit mentions only: a paper that uses institutional arguments without naming them is not counted, and abstracts have become longer and more explicit over time.</p>
+</div>
+<table class="ui small"><thead><tr><th>Theory</th><th>Pattern</th></tr></thead><tbody>
+<tr><td>Institutional theory</td><td><code>institutional theory|neo-?institutional|institution[- ]based view|institutional (perspective|logic|void|distance|framework)</code></td></tr><tr><td>Internalization and transaction costs</td><td><code>internali[sz]ation theory|transaction[- ]cost|internali[sz]ation advantage</code></td></tr><tr><td>Knowledge-based view and learning</td><td><code>knowledge[- ]based view|organi[sz]ational learning|absorptive capacity</code></td></tr><tr><td>Network theory and social capital</td><td><code>network (theory|perspective|approach)|social network|social capital</code></td></tr><tr><td>Stakeholder theory and legitimacy</td><td><code>stakeholder theory|legitimacy theory|legitimacy</code></td></tr><tr><td>Resource-based view</td><td><code>resource[- ]based (view|theory|perspective)|\bRBV\b</code></td></tr><tr><td>Cultural dimensions (Hofstede, GLOBE)</td><td><code>hofstede|\bGLOBE\b|cultural dimension</code></td></tr><tr><td>Agency theory</td><td><code>agency theory|principal[- ]agent|agency (cost|problem|perspective)</code></td></tr><tr><td>Liability of foreignness</td><td><code>liabilit(y|ies) of foreignness</code></td></tr><tr><td>Uppsala model and psychic distance</td><td><code>uppsala|internationali[sz]ation process model|psychic distance</code></td></tr><tr><td>Dynamic capabilities</td><td><code>dynamic capabilit</code></td></tr><tr><td>Resource dependence</td><td><code>resource dependence</code></td></tr><tr><td>Real options</td><td><code>real options?</code></td></tr><tr><td>Eclectic paradigm (OLI)</td><td><code>eclectic (paradigm|theory)|\bOLI\b|ownership[- ,]+location[- ,]+(and )?internali</code></td></tr><tr><td>Upper echelons</td><td><code>upper echelons?</code></td></tr><tr><td>Signalling theory</td><td><code>signal(l)?ing theory</code></td></tr>
+</tbody></table>
 <div class="prose">
 
 <h2>Scholar directory</h2>
@@ -108,12 +136,15 @@
 </ul>
 <p>Code: <a href="https://github.com/yuli1990star/whatisib">https://github.com/yuli1990star/whatisib</a>.</p>
 </div>
+</div>
 
 </main>
-<footer>
-  <p>Built by Yu Li. Bibliographic data from <a href="https://openalex.org">OpenAlex</a> (CC0). The site shows titles, authors and links to the publisher; it does not show abstracts or full text.</p>
-  <p>Data as of 10 December 2026.  Code on <a href="https://github.com/yuli1990star/whatisib">GitHub</a>. Corrections to <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>.</p>
-</footer>
+</div>
+<div class="tipbox" id="tipbox" role="tooltip"></div>
+<script>
+(() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
+  b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
+</script>
 
 </body>
 </html>
