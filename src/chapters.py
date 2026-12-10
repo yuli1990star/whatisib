@@ -112,14 +112,16 @@ CHAPTERS = [{'slug': 'what-is-ib',
                 'steps': [{'hl': ['Cross-country co-authorship'],
                            'text': 'In the late 1970s, {cross_1975} of IB papers had co-authors in different countries. In 2020 to 2024, '
                                    '{cross_2020} did. The average team grew from {team_1975} to {team_2020} authors.'}]}]},
- {'slug': 'absorbed-into-strategy',
-  'q': 'Is IB being absorbed into strategy?',
-  'title': 'IB and strategy over time',
-  'lede': 'IB papers became more similar to SMJ papers through the 1990s, in their text and in their references. Since the mid-2000s the '
-          'similarity has eased slightly, the share of references to strategy journals has fallen, and the share to IB journals has risen.',
-  'stats': [['{smj_cite_peak}', 'of IB references went to strategy journals at the peak, 2000 to 2004'],
+ {'slug': 'neighbouring-fields',
+  'q': 'How close is IB to its neighbouring fields?',
+  'title': 'IB and its neighbouring fields',
+  'lede': 'IB papers became more similar to SMJ papers through the 1990s, in their text and in their references, and have eased slightly '
+          'away since the mid-2000s. Similarity to economics and finance has declined since the early 1980s, similarity to organizational '
+          'behaviour has increased, and the share of references to IB journals themselves has risen.',
+  'stats': [['{smj_cite_peak}', 'of IB references went to strategy journals in 2000 to 2004'],
             ['{smj_cite_now}', 'in 2020 to 2024'],
-            ['{self_cite_now}', 'of IB references now go to IB journals']],
+            ['{self_cite_now}', 'of IB references now go to IB journals'],
+            ['{fin_cite_1980}', 'of IB references went to the Journal of Finance in the early 1980s']],
   'sections': [{'chart': 'drift',
                 'title': "How alike IB papers and each field's flagship journal read",
                 'caption': 'Cosine similarity between the average IB-journal paper and the average paper of each journal in the same five '
@@ -130,34 +132,8 @@ CHAPTERS = [{'slug': 'what-is-ib',
                           {'hl': ['SMJ'], 'text': 'By the late 1990s they had converged to {smj_sim_1995}.'},
                           {'hl': ['SMJ'],
                            'text': 'Since 2010 the two have drifted slightly apart again, to {smj_sim_2020} in 2020 to 2024. The pattern '
-                                   'is the same with JIBS alone.'}]},
-               {'chart': 'cites',
-                'title': "Where IB-journal papers' references go",
-                'caption': 'Share of references to the 21 journals in our data. About 40% of all references point to these journals.',
-                'steps': [{'hl': ['Strategy (SMJ, Strategy Science)'],
-                           'text': 'In the early 1980s, almost no references in IB-journal papers went to SMJ. By 2000 to 2004, '
-                                   '{smj_cite_peak} did.'},
-                          {'hl': ['Strategy (SMJ, Strategy Science)'], 'text': 'Since then the share has fallen back to {smj_cite_now}.'},
-                          {'hl': ['IB journals'],
-                           'text': 'Over the same period the share of references to IB journals rose from {self_cite_1990} in the early '
-                                   '1990s to {self_cite_now} in 2020 to 2024.'}]},
-               {'chart': 'smjcites',
-                'title': "Share of SMJ papers' references that go to IB journals",
-                'caption': 'References to the 21 journals in our data.',
-                'steps': [{'hl': ['SMJ citing IB journals'],
-                           'text': 'In the other direction, the share of SMJ references going to IB journals peaked at {smj_to_ib_peak} in '
-                                   '2000 to 2004 and was {smj_to_ib_now} in 2020 to 2024.'}]}]},
- {'slug': 'parent-disciplines',
-  'q': 'Does IB still borrow from its parent disciplines?',
-  'title': 'IB and its parent disciplines',
-  'lede': 'Similarity to economics and finance has declined since the early 1980s, and so has the share of IB references to economics, '
-          'finance and marketing journals. Similarity to organizational behaviour has increased.',
-  'stats': [['{fin_cite_1980}', 'of IB references went to the Journal of Finance in the early 1980s'],
-            ['{fin_cite_now}', 'in 2020 to 2024']],
-  'sections': [{'chart': 'drift',
-                'title': "How alike IB papers and each field's flagship journal read",
-                'caption': 'Same measure as in the previous chapter.',
-                'steps': [{'hl': ['AER', 'JF'],
+                                   'is the same with JIBS alone.'},
+                          {'hl': ['AER', 'JF'],
                            'text': 'Similarity to the American Economic Review fell from {aer_sim_1980} in the early 1980s to '
                                    '{aer_sim_2020} in 2020 to 2024; similarity to the Journal of Finance followed a similar path.'},
                           {'hl': ['JM'],
@@ -168,8 +144,15 @@ CHAPTERS = [{'slug': 'what-is-ib',
                                    'alongside research on expatriates, teams, culture and leadership.'}]},
                {'chart': 'cites',
                 'title': "Where IB-journal papers' references go",
-                'caption': 'Share of references to the 21 journals in our data.',
-                'steps': [{'hl': ['Finance', 'Economics'],
+                'caption': 'Share of references to the 21 journals in our data. About 40% of all references point to these journals.',
+                'steps': [{'hl': ['Strategy (SMJ, Strategy Science)'],
+                           'text': 'In the early 1980s, almost no references in IB-journal papers went to SMJ. By 2000 to 2004, '
+                                   '{smj_cite_peak} did.'},
+                          {'hl': ['Strategy (SMJ, Strategy Science)'], 'text': 'Since then the share has fallen back to {smj_cite_now}.'},
+                          {'hl': ['IB journals'],
+                           'text': 'Over the same period the share of references to IB journals rose from {self_cite_1990} in the early '
+                                   '1990s to {self_cite_now} in 2020 to 2024.'},
+                          {'hl': ['Finance', 'Economics'],
                            'text': 'In the early 1980s, {fin_cite_1980} of IB references went to the Journal of Finance and '
                                    '{aer_cite_1980} to the AER. In 2020 to 2024 each received about one percent.'},
                           {'hl': ['Marketing'],
@@ -177,4 +160,10 @@ CHAPTERS = [{'slug': 'what-is-ib',
                                    '{jm_cite_now} in 2020 to 2024.'},
                           {'hl': ['Other management'],
                            'text': 'Management journals such as AMJ, AMR, Organization Science and JMS received between a quarter and a '
-                                   'third of IB references throughout.'}]}]}]
+                                   'third of IB references throughout.'}]},
+               {'chart': 'smjcites',
+                'title': "Share of SMJ papers' references that go to IB journals",
+                'caption': 'References to the 21 journals in our data.',
+                'steps': [{'hl': ['SMJ citing IB journals'],
+                           'text': 'In the other direction, the share of SMJ references going to IB journals peaked at {smj_to_ib_peak} in '
+                                   '2000 to 2004 and was {smj_to_ib_now} in 2020 to 2024.'}]}]}]

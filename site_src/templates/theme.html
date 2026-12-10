@@ -3,7 +3,7 @@
 {% block main %}
 <div class="wrap">
 <div class="prose">
-<p class="meta"><a href="/themes/">Themes</a>, {{ t.region }}</p>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/themes/">Themes</a><span aria-hidden="true">›</span><a href="/areas/{{ t.region_slug }}/">{{ t.region }}</a><span aria-hidden="true">›</span>{{ t.label }}</nav>
 <h1>{{ t.label }}</h1>
 {% if t.desc %}<p class="lede">{{ t.desc }}</p>{% endif %}
 <dl class="facts">

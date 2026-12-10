@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ g.label }}: an area of IB research{% endblock %}
+{% block main %}
+<div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/themes/">Themes</a><span aria-hidden="true">›</span>{{ g.label }}</nav>
+<h1>{{ g.label }}</h1>
+<p class="lede">{{ g.n }} IB papers on the map, in {{ g.topics|length }} topics. {{ g.share_now }} of IB papers in 2020 to 2024 belong to this area.</p>
+<div class="panel"><div class="head ui"><b>Share of IB papers each year</b></div><svg id="atrend" role="img" aria-label="Share of IB papers in this area each year"></svg>
+<p class="note">Hover over the line for each year's value. Years with fewer than 30 IB papers are left out.</p></div>
+<div class="cols2">
+<section><h2>Topics</h2>
+<table class="ui themes"><thead><tr><th>Topic</th><th class="r">Papers</th><th class="hide-sm">Share, {{ w0 }} to {{ w1 }}</th></tr></thead>
+<tbody>{% for t in g.topic_rows %}<tr><td><a href="/themes/{{ t.slug }}/">{{ t.label }}</a></td><td class="r num">{{ t.n }}</td><td class="hide-sm">{{ t.spark|safe }}</td></tr>{% endfor %}</tbody></table>
+</section>
+<section><h2>Most active scholars</h2>
+<ul class="people">{% for a in g.authors %}<li>{% if a[1] %}<a href="/scholars/{{ a[1] }}/">{{ a[0] }}</a>{% else %}{{ a[0] }}{% endif %} <span class="meta num">{{ a[2] }} papers</span></li>{% endfor %}</ul>
+<h2>Main journals</h2><p class="ui">{% for j in g.journals %}{{ j[0] }} <span class="meta">({{ j[1] }})</span>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% if g.theories %}<h2>Theories named most</h2><p class="ui">{% for t in g.theories %}{{ t[0] }} <span class="meta">({{ (t[1] * 100)|round|int }}% of papers)</span>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+</section>
+</div>
+<h2>Most cited papers</h2>
+<ul class="papers">{% for p in g.papers %}<li><div class="t">{% if p[4] %}<a href="{{ p[4] }}">{{ p[0] }}</a>{% else %}{{ p[0] }}{% endif %}</div><div class="meta">{{ p[1] }}. <i>{{ p[2] }}</i>, {{ p[3] }}. Cited {{ "{:,}".format(p[5]) }} times.</div></li>{% endfor %}</ul>
+</div>
+<script type="application/json" id="adata">{{ adata|safe }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/d3.min.js"></script><script src="/static/charts.js"></script>
+<script>(() => { const d = JSON.parse(document.getElementById("adata").textContent);
+  WIBcharts.lines(document.getElementById("atrend"), { x: d.years, series: { [d.label]: d.share }, names: { [d.label]: "" }, fmt: "pct", hl: [d.label], compact: false }); })();</script>{% endblock %}

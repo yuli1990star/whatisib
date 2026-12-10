@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 D, SRC, OUT = ROOT / "data", ROOT / "site_src", ROOT / "build" / "site"
 IB_GROUPS = {"ib_anchor", "ib_corpus"}
 IB_VOTE = 0.5
-MIN_IB_PAPERS = 2
+MIN_IB_PAPERS = 1
 ACTIVE_SINCE = 2016
 
 cfg = yaml.safe_load(open(ROOT / "config" / "journals.yaml"))
@@ -46,7 +46,7 @@ if (D / "scores.jsonl").exists():
     for l in open(D / "scores.jsonl"):
         r = json.loads(l); scores[r["work_id"]] = r
 
-papers, allp, by_author = {}, {}, defaultdict(list)
+papers, allp, by_author, authorship = {}, {}, defaultdict(list), {}
 merge = json.load(open(D / "author_merge.json"))
 for l in open(D / "corpus.jsonl"):
     w = json.loads(l)
@@ -62,12 +62,75 @@ for l in open(D / "corpus.jsonl"):
     if is_ib:
         papers[w["work_id"]] = rec          # charts, map and themes use IB papers only
     seen = set()
+    ids_here = [merge.get(a.get("author_id"), a.get("author_id")) for a in w["authors"]]
     for a in w["authors"]:
         aid = merge.get(a.get("author_id"), a.get("author_id"))
         if aid and aid not in seen:
             seen.add(aid); by_author[aid].append(w["work_id"])
+            insts = a.get("institutions") or []
+            authorship[(w["work_id"], aid)] = ({i["name"] for i in insts if i.get("name")},
+                                              {i["country"] for i in insts if i.get("country")},
+                                              {x for x in ids_here if x and x != aid},
+                                              (insts[0]["name"] if insts else None))
 
-# ---- scholars: listed with >= 2 IB papers; their other papers in the 21 journals are shown too
+authors_name = {json.loads(l)["author_id"]: json.loads(l)["name"] for l in open(D / "authors.jsonl")}
+# ---- split OpenAlex profiles that hold several people
+# Papers of one profile are linked when they share an institution or a co-author; linked groups that share a
+# country are joined (people move within a country). Groups left with no country in common are different people.
+def split_profile(aid, wids):
+    info = {w: authorship.get((w, aid), (set(), set(), set(), None)) for w in wids}
+    parent = {w: w for w in wids}
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]; x = parent[x]
+        return x
+    def union(a, b): parent[find(a)] = find(b)
+    for i, a in enumerate(wids):
+        for b in wids[i + 1:]:
+            if info[a][0] & info[b][0] or info[a][2] & info[b][2]:
+                union(a, b)
+    comps = defaultdict(list)
+    for w in wids: comps[find(w)].append(w)
+    groups = [c for c in comps.values() if any(info[w][1] for w in c)]
+    bare = [w for c in comps.values() if not any(info[x][1] for x in c) for w in c]
+    joined = True
+    while joined:                                   # join groups that share a country
+        joined = False
+        for i in range(len(groups)):
+            for j in range(i + 1, len(groups)):
+                ci = set().union(*(info[w][1] for w in groups[i])); cj = set().union(*(info[w][1] for w in groups[j]))
+                if ci & cj:
+                    groups[i] += groups.pop(j); joined = True; break
+            if joined: break
+    if not groups:
+        return [wids]
+    groups.sort(key=lambda g: -len(g))
+    groups[0] += bare                               # papers with no affiliation stay with the largest group
+    return groups
+import unicodedata as _ud
+_nn = lambda n: " ".join(_ud.normalize("NFKD", n or "").encode("ascii", "ignore").decode().lower().replace("-", " ").split())
+ids_by_name = defaultdict(set)
+for l in open(D / "corpus.jsonl"):
+    for a in json.loads(l)["authors"]:
+        if a.get("author_id"): ids_by_name[_nn(a["name"])].add(a["author_id"])
+conflated = {json.loads(l)["author_id"] for l in open(D / "author_checks.jsonl") if json.loads(l).get("oa_conflated")}
+split_ids, split_inst = {}, {}
+for aid in list(by_author):
+    wids = by_author[aid]
+    if len(wids) < 2: continue
+    # only profiles at risk of holding several people: a name shared by 3+ OpenAlex ids, or a conflated profile
+    if aid not in conflated and len(ids_by_name[_nn(authors_name.get(aid, ""))]) < 3: continue
+    gs = split_profile(aid, wids)
+    if len(gs) > 1:
+        for k, g in enumerate(gs):
+            nid = aid if k == 0 else f"{aid}-{k + 1}"
+            by_author[nid] = g
+            latest = max(g, key=lambda w: allp[w]["year"])
+            split_inst[nid] = (authorship.get((latest, aid), (None, None, None, None))[3], allp[latest]["year"])
+            split_ids[nid] = aid
+print("profiles split into several people:", sum(1 for k in split_ids if "-" not in k))
+
+# ---- scholars: listed with >= 1 IB paper; their other papers in the 21 journals are shown too
 checks = {json.loads(l)["author_id"]: json.loads(l) for l in open(D / "author_checks.jsonl")}
 authors = {json.loads(l)["author_id"]: json.loads(l) for l in open(D / "authors.jsonl")}
 topic_of = {}
@@ -82,11 +145,13 @@ for aid, wids in by_author.items():
     n_ib = len(ib_ps)
     if n_ib < MIN_IB_PAPERS:
         continue
-    a, c = authors[aid], checks.get(aid, {})
+    base = split_ids.get(aid, aid)
+    a = authors[base]
+    c = checks.get(aid, {}) if aid not in split_ids else {"display_inst": split_inst[aid][0], "display_year": split_inst[aid][1], "display_source": "paper"}
     tcount = Counter(topic_of[p["id"]] for p in ib_ps if p["id"] in topic_of)
     other_j = Counter(p["journal"] for p in ps if not p["ib"])
     scholars.append({
-        "id": aid, "name": a["name"], "orcid": a["orcid"],
+        "id": aid, "name": a["name"], "orcid": a["orcid"] if aid not in split_ids else None, "split": aid in split_ids,
         "inst": c.get("display_inst"), "country": None,
         "inst_year": c.get("display_year"), "inst_src": c.get("display_source"),
         "n_ib": n_ib, "n_papers": len(ps), "ib_share": round(n_ib / len(ps), 2),
@@ -249,13 +314,13 @@ if map_files and td_f.exists():
         for t in sorted((int(t) for t, d in TD["topics"].items() if d["region"] == k), key=lambda t: -TD["topics"][str(t)]["n"]):
             d = TD["topics"][str(t)]; lab = topics_out[t]["label"]
             tl.append({"label": lab, "slug": slug(lab), "n": d["n"], "spark": svg(series(d), 132, 30), "t": t})
-        regions_pg.append({"label": reg["label"], "topics": tl})
+        regions_pg.append({"label": reg["label"], "slug": slug(reg["label"]), "k": k, "topics": tl})
     regions_pg.sort(key=lambda r: -sum(t["n"] for t in r["topics"]))
     authors_all = authors
     for r in regions_pg:
         for t in r["topics"]:
             d = TD["topics"][str(t["t"])]
-            page = {"label": t["label"], "region": r["label"], "n": d["n"], "desc": None,
+            page = {"label": t["label"], "region": r["label"], "region_slug": slug(r["label"]), "n": d["n"], "desc": None,
                     "journals": ", ".join(f"{j} ({c})" for j, c in jcount[t["t"]].most_common(4)),
                     "chart": svg(series(d), 560, 150, axis=True),
                     "central": [dict(papers[w], journal=journals[papers[w]["journal"]]["name"]) for w in d["central"] if w in papers][:8],
@@ -422,7 +487,56 @@ groups = {"windows": wins5,
                                 {"topics": sorted([[topics_out[t]["label"], topics_out[t]["slug"], len(by_t[t])] for t in range(len(topics_out)) if topics_out[t]["region"] == k], key=lambda x: -x[2])})
                       for k in range(len(by_r))]}
 (OUT / "static" / "map" / "groups.json").write_text(json.dumps(groups, ensure_ascii=False, separators=(",", ":")))
-render("home.html", "index.html", page="home")
+
+# ---- yearly series by area and topic (home page and area pages)
+YEARS = list(range(1980, 2026))
+yr_tot = Counter(); yr_area = defaultdict(Counter); yr_top = defaultdict(Counter)
+for r in L:
+    y = papers[r["work_id"]]["year"]
+    if 1980 <= y <= 2025:
+        yr_tot[y] += 1; yr_area[r["region"]][y] += 1; yr_top[r["topic"]][y] += 1
+area_names = [(labels.get("regions") or {}).get(str(k)) for k in range(len(by_r))]
+w_last = [k for k, w in enumerate(wins5) if w == 2020][0]
+for rp in regions_pg:
+    k = rp["k"]; gd = groups["regions"][k]
+    gd = dict(gd, topic_rows=rp["topics"], share_now=P(gd["trend"][w_last]) if gd["trend"][w_last] is not None else "")
+    share = [round(yr_area[k][y] / yr_tot[y], 4) if yr_tot[y] >= 30 else None for y in YEARS]
+    render("area.html", f"areas/{rp['slug']}/index.html", page="themes", g=gd, w0=wins[first], w1=wins[last] + 4,
+           adata=json.dumps({"label": gd["label"], "years": YEARS, "share": share}))
+# ---- home page story data
+order_k = sorted(range(len(by_r)), key=lambda k: -len(by_r[k]))
+reg_col = labels.get("region_colours")
+def ycounts(cnt): return [cnt[y] for y in YEARS]
+def trend_of(k):
+    e = sum(yr_area[k][y] for y in range(1995, 2005)) / max(1, sum(yr_tot[y] for y in range(1995, 2005)))
+    l_ = sum(yr_area[k][y] for y in range(2015, 2025)) / max(1, sum(yr_tot[y] for y in range(2015, 2025)))
+    return (l_ - e) / e if e else 1.0
+areas_h = [{"k": k, "label": area_names[k], "slug": slug(area_names[k]), "colour": reg_col[k], "n": len(by_r[k]),
+            "counts": ycounts(yr_area[k]), "trend": round(trend_of(k), 3)} for k in order_k]
+topics_h = [{"k": topics_out[t]["region"], "label": topics_out[t]["label"], "slug": topics_out[t]["slug"], "counts": ycounts(yr_top[t])}
+            for k in order_k for t in sorted((t for t in range(len(topics_out)) if topics_out[t]["region"] == k), key=lambda t: -len(by_t[t]))]
+max_share = max(yr_area[k][y] / yr_tot[y] for k in range(len(by_r)) for y in YEARS if yr_tot[y] >= 30)
+homedata = {"years": YEARS, "total": [yr_tot[y] for y in YEARS], "areas": areas_h, "topics": topics_h,
+            "max_share": round(max_share * 1.05, 4), "max_count": max(max(a["counts"]) for a in areas_h)}
+cum = lambda y: sum(1 for r in L if papers[r["work_id"]]["year"] <= y)
+A = {a["label"]: a for a in areas_h}
+def sh(lbl, y0, y1):
+    k = A[lbl]["k"]; return P(sum(yr_area[k][y] for y in range(y0, y1 + 1)) / max(1, sum(yr_tot[y] for y in range(y0, y1 + 1))))
+map_steps = [
+ {"year": S["end_year"], "text": f"Each dot is one of {n_map:,} IB papers, placed by the text of its title and abstract. Papers close together study similar things; colours mark the ten broad areas."},
+ {"year": 1985, "text": f"By 1985 the map holds {cum(1985):,} papers. Early IB research clusters around trade, finance and investment, and the multinational firm."},
+ {"year": 1995, "text": f"By 1995: {cum(1995):,} papers. Culture and people, and knowledge and innovation, fill in."},
+ {"year": 2005, "text": f"By 2005: {cum(2005):,} papers. Institutions, politics and governance become a large region of their own."},
+ {"year": S["end_year"], "text": f"Today: {n_map:,} papers. Hover and click on the <a href=\"/explore/map/\">full map</a> to explore any area, topic or paper."},
+]
+card_steps = [
+ {"hl": [], "text": "Each card shows one area's share of all IB papers each year; the dot marks its peak. Arrows compare 1995 to 2004 with 2015 to 2024. Click a card to open the area."},
+ {"hl": ["Institutions, politics and governance", "Sustainability and CSR"], "text": f"Institutions, politics and governance grew from {sh('Institutions, politics and governance', 1995, 2004)} of IB papers in 1995 to 2004 to {sh('Institutions, politics and governance', 2015, 2024)} in 2015 to 2024. Sustainability and CSR grew from {sh('Sustainability and CSR', 1995, 2004)} to {sh('Sustainability and CSR', 2015, 2024)}."},
+ {"hl": ["International finance and investment", "Trade and development"], "text": f"International finance and investment, and trade and development, had larger shares in the early years: together {P((sum(yr_area[A['International finance and investment']['k']][y] + yr_area[A['Trade and development']['k']][y] for y in range(1980, 1990))) / max(1, sum(yr_tot[y] for y in range(1980, 1990))))} of IB papers in the 1980s."},
+ {"hl": ["Culture and people"], "text": f"Culture and people peaked in the 1990s and accounts for {sh('Culture and people', 2015, 2024)} of IB papers in 2015 to 2024."},
+ {"hl": ["Internationalization and MNE strategy"], "text": f"Internationalization and the multinational firm is the largest area throughout: {sh('Internationalization and MNE strategy', 2015, 2024)} of IB papers in 2015 to 2024."},
+]
+render("home.html", "index.html", page="home", homedata=json.dumps(homedata, separators=(",", ":")), map_steps=map_steps, card_steps=card_steps)
 render("scholars.html", "scholars/index.html", page="scholars")
 for sc in scholars:
     render("scholar.html", f"scholars/{sc['id']}/index.html", page="scholars", a=sc)

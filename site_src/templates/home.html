@@ -1,19 +1,69 @@
 {% extends "base.html" %}
 {% block main %}
-<div class="wrap">
-<p class="kicker">An empirical map of the field, {{ s.start_year }} to {{ s.end_year }}</p>
-<h1>What is international business?</h1>
-<p class="byline">By Yu Li</p>
-<p class="lede">Is IB being absorbed into strategy? Has it left its roots in economics behind? Which topics are rising and which are fading, and who is doing the research? To find out, every research paper in the seven IB journals since 1970, and every IB paper in fourteen neighbouring journals, was placed on a map by what it is about.</p>
-<div class="stats">
-  <div><b>{{ s.n_papers_fmt }}</b><span>IB papers</span></div>
-  <div><b>{{ s.n_journals }}</b><span>journals</span></div>
-  <div><b>{{ s.n_years }}</b><span>years</span></div>
-  <div><b>50</b><span>topics</span></div>
+<section class="hero">
+  <canvas id="herodots" aria-hidden="true"></canvas>
+  <div class="inner">
+    <p class="kicker">An empirical field map</p>
+    <h1>&ldquo;What is International Business?&rdquo;</h1>
+    <p class="byline">By Yu Li</p>
+    <p class="lede">What does IB study, and how has that changed? Which theories does it use? Is it being absorbed into strategy, and has it left economics behind? Every research paper in the seven IB journals since 1970, and every IB paper in fourteen neighbouring journals, was placed on a map by what it is about.</p>
+    <div class="stats">
+      <div><b>{{ s.n_papers_fmt }}</b><span>IB papers</span></div>
+      <div><b>{{ s.n_journals }}</b><span>journals</span></div>
+      <div><b>{{ s.n_years }}</b><span>years</span></div>
+      <div><b>10</b><span>areas</span></div>
+      <div><b>50</b><span>topics</span></div>
+    </div>
+  </div>
+  <span class="cue" aria-hidden="true">Scroll</span>
+</section>
+
+<section class="band">
+  <div class="story" id="mapstory">
+    <div class="stage">
+      <div class="top"><b>Semantic map of IB research</b><span class="year" id="myear">{{ s.end_year }}</span></div>
+      <div class="body" id="mapbody"><canvas aria-label="Map of {{ s.n_mapped_fmt }} IB papers"></canvas></div>
+      <div class="subtitle" aria-live="polite"><span class="k"></span><p></p></div>
+    </div>
+    <div class="triggers">
+      {% for st in map_steps %}<div class="trigger" data-year="{{ st.year }}" data-text="{{ st.text }}"></div>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>How has each area grown and changed?</h2>
+  <div class="story cardstory" id="cardstory">
+    <div class="stage">
+      <div class="top"><b>Share of IB papers in each area, 1980 to 2025</b><span class="toggle" role="group" aria-label="Units"><button class="on" data-u="share">%</button><button data-u="count">#</button></span></div>
+      <div class="cards" id="cards"></div>
+      <div class="subtitle" aria-live="polite"><span class="k"></span><p></p></div>
+    </div>
+    <div class="triggers">
+      {% for st in card_steps %}<div class="trigger" data-hl='{{ st.hl|tojson }}' data-text="{{ st.text }}"></div>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>What does the full picture look like?</h2>
+  <p class="sub">Each band is one area, as a share of all IB papers that year. Hover over a band to see which area it is; click it to open the area.</p>
+  <div class="wide-chart"><svg id="fullpic" role="img" aria-label="Share of IB papers by area and year"></svg><div class="legend" id="fullleg"></div></div>
+</section>
+
+<section class="band">
+  <h2>What happens when we zoom in?</h2>
+  <p class="sub">The same picture with all 50 topics. Shades of one colour belong to the same area. Hover to see a topic; click to open it.</p>
+  <div class="wide-chart"><svg id="zoompic" role="img" aria-label="Share of IB papers by topic and year"></svg></div>
+</section>
+
+<div class="upnext">
+  <small>Up next</small>
+  <h2>Chapter 1: {{ nav.chapters[0].q }}</h2>
+  <a class="btn" href="/chapters/{{ nav.chapters[0].slug }}/">Continue reading</a>
+  <div class="links"><a href="/explore/map/">Explore the data</a><a href="/method/">About this project</a></div>
 </div>
-<div class="hero-map"><div class="mapbox" id="map"><canvas aria-label="Map of {{ s.n_mapped_fmt }} IB papers"></canvas><div class="pending">Loading the map</div></div></div>
-<p class="note">Each dot is a paper; papers close together are about similar things. Hover for titles, click for details, scroll to zoom. The <a href="/explore/map/">full map</a> has search and filters.</p>
-<a class="next" href="/chapters/{{ nav.chapters[0].slug }}/"><small>Start reading: chapter 1</small><b>{{ nav.chapters[0].q }}</b><span>Continue reading</span></a>
-</div>
+<p class="credit">Created by Yu Li. Data from OpenAlex, as of {{ s.data_date }}. <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a></p>
+<script type="application/json" id="homedata">{{ homedata|safe }}</script>
 {% endblock %}
-{% block scripts %}<script src="/static/map.js" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/vendor/d3.min.js"></script><script src="/static/charts.js"></script><script src="/static/home.js"></script>{% endblock %}

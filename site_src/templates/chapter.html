@@ -3,7 +3,7 @@
 {% block desc %}{{ c.lede_plain }}{% endblock %}
 {% block main %}
 <div class="wrap">
-<p class="kicker">Chapter {{ c.n }}</p>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">›</span>Chapter {{ c.n }}</nav>
 <h1>{{ c.title }}</h1>
 <p class="lede">{{ c.lede|safe }}</p>
 {% if c.stats %}<div class="stats">{% for v, l in c.stats %}<div><b>{{ v }}</b><span>{{ l }}</span></div>{% endfor %}</div>{% endif %}

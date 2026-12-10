@@ -3,7 +3,9 @@
 {% block desc %}{{ a.name }}: {{ a.n_ib }} international business papers, {{ a.first_year }} to {{ a.last_year }}.{% endblock %}
 {% block main %}
 <div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/scholars/">Scholars</a><span aria-hidden="true">›</span>{{ a.name }}</nav>
 <h1>{{ a.name }}</h1>
+{% if a.split %}<p class="note">OpenAlex holds several researchers called {{ a.name }} under one profile. We separated them by affiliation and co-authors; this page shows one of them.</p>{% endif %}
 <dl class="facts">
   {% if a.inst %}<dt>Current affiliation</dt><dd>{{ a.inst }}{% if a.country %}, {{ a.country }}{% endif %} <span class="meta">({% if a.inst_src == 'openalex' %}most recent in OpenAlex, {{ a.inst_year }}{% elif a.inst_src == 'orcid' %}from ORCID{% else %}on {{ a.inst_year }} paper{% endif %})</span></dd>{% endif %}
   <dt>IB papers</dt><dd class="num">{{ a.n_ib }} of {{ a.n_papers }} papers in the 21 journals we cover</dd>
