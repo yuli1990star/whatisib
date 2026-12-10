@@ -18,15 +18,17 @@
   <span class="cue" aria-hidden="true">Scroll</span>
 </section>
 
-<section class="band">
+<section class="band band-wide">
+  <h2>How has the field grown, and what does it build on?</h2>
+  <p class="sub">Every dot is an IB paper, placed by what it is about; its size shows how often other IB papers cite it. Lines are citations between them.</p>
   <div class="story" id="mapstory">
     <div class="stage">
-      <div class="top"><b>Semantic map of IB research</b><span class="year" id="myear">{{ s.end_year }}</span></div>
-      <div class="body" id="mapbody"><canvas aria-label="Map of {{ s.n_mapped_fmt }} IB papers"></canvas></div>
+      <div class="top"><b>IB papers and the citations between them</b><span class="mctl"><button class="btn small" id="mplay" type="button">Play the history</button><span class="year" id="myear">{{ s.end_year }}</span></span></div>
+      <div class="body" id="mapbody"><canvas class="web" aria-hidden="true"></canvas><canvas class="dots" aria-label="Map of {{ s.n_mapped_fmt }} IB papers and their citations"></canvas></div>
       <div class="subtitle" aria-live="polite"><span class="k"></span><p></p></div>
     </div>
     <div class="triggers">
-      {% for st in map_steps %}<div class="trigger" data-year="{{ st.year }}" data-text="{{ st.text }}"></div>{% endfor %}
+      {% for st in map_steps %}<div class="trigger" data-mode="{{ st.mode }}" data-i="{{ st.i }}" data-text="{{ st.text }}"></div>{% endfor %}
     </div>
   </div>
 </section>
@@ -47,15 +49,10 @@
 
 <section class="band">
   <h2>What does the full picture look like?</h2>
-  <p class="sub">Each band is one area, as a share of all IB papers that year. Hover over a band to see which area it is; click it to open the area.</p>
+  <p class="sub">Each band is one area, as a share of all IB papers that year. Hover over a band to see which area it is; click it to open the area. <a href="/chapters/rising-and-fading/">Chapter 3</a> breaks the areas into all 50 topics.</p>
   <div class="wide-chart"><svg id="fullpic" role="img" aria-label="Share of IB papers by area and year"></svg><div class="legend" id="fullleg"></div></div>
 </section>
 
-<section class="band">
-  <h2>What happens when we zoom in?</h2>
-  <p class="sub">The same picture with all 50 topics. Shades of one colour belong to the same area. Hover to see a topic; click to open it.</p>
-  <div class="wide-chart"><svg id="zoompic" role="img" aria-label="Share of IB papers by topic and year"></svg></div>
-</section>
 
 <div class="upnext">
   <small>Up next</small>

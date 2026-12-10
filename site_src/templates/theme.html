@@ -16,14 +16,14 @@
 <h2>Most central papers</h2>
 <ul class="papers">
 {% for p in t.central %}<li><div class="t">{% if p.doi %}<a href="{{ p.doi }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</div>
-<div class="meta">{{ p.authors }}. <i>{{ p.journal }}</i>, {{ p.year }}.</div></li>
+<div class="meta">{{ p|authlinks }}. <i>{{ p.journal }}</i>, {{ p.year }}.</div></li>
 {% endfor %}</ul>
 {% if t.also %}
 <h2>Also close to this topic</h2>
 <p class="note">{{ t.also_n }} papers have their main topic elsewhere but sit almost as close to this one. The closest of them:</p>
 <ul class="papers">
 {% for p in t.also %}<li><div class="t">{% if p.doi %}<a href="{{ p.doi }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</div>
-<div class="meta">{{ p.authors }}. <i>{{ p.journal }}</i>, {{ p.year }}. Main topic: <a href="/themes/{{ p.main_slug }}/">{{ p.main }}</a>.</div></li>
+<div class="meta">{{ p|authlinks }}. <i>{{ p.journal }}</i>, {{ p.year }}. Main topic: <a href="/themes/{{ p.main_slug }}/">{{ p.main }}</a>.</div></li>
 {% endfor %}</ul>
 {% endif %}
 <h2>Most active scholars in this topic</h2>

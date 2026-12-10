@@ -63,7 +63,7 @@ a:hover { text-decoration-thickness: 2px; }
 .prose { max-width: none; }
 .prose p, .prose li { margin: 0 0 1rem; }
 h1, h2, h3 { font-weight: 600; letter-spacing: -.014em; line-height: 1.12; }
-h1 { font-size: clamp(2.3rem, 5vw, 3.9rem); margin: .3rem 0 1.2rem; font-variation-settings: "opsz" 60; max-width: 18ch; }
+h1 { font-size: clamp(2.3rem, 5vw, 3.9rem); margin: .3rem 0 1.2rem; font-variation-settings: "opsz" 60; max-width: none; }
 h2 { font-size: 1.6rem; margin: 3rem 0 .7rem; }
 h3 { font-size: 1.15rem; margin: 2rem 0 .4rem; }
 .kicker { font: 500 .9rem var(--sans); color: var(--graphite); margin: 0; }
@@ -271,3 +271,35 @@ details summary { cursor: pointer; color: var(--ib); font: 400 .9rem var(--sans)
 .graphic svg.tall { max-height: 74vh; }
 .secq { font-size: clamp(1.8rem, 3.4vw, 2.7rem); text-align: center; margin: 5rem auto 2rem; max-width: 24ch; line-height: 1.15; }
 .wrap > .secq:first-of-type { margin-top: 3rem; }
+/* chapter 6: vertical timeline of events and a filterable table */
+.evnote { max-width: 60rem; margin: 0 auto 1rem; text-align: center; }
+.evkey { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1.2rem; font: 400 .85rem var(--sans); color: var(--graphite); margin-bottom: 2rem; }
+.evkey i, .evtable .sw { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .35rem; vertical-align: -.05rem; }
+.timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+.timeline::before { content: ""; position: absolute; left: 6.6rem; top: .6rem; bottom: .6rem; width: 2px; background: var(--rule); }
+.ev { display: grid; grid-template-columns: 5.6rem 2rem minmax(0, 1fr); align-items: start; padding: 1.1rem 0; border-bottom: 1px solid var(--wash); }
+.ev-year { font: 600 1.5rem var(--sans); font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); padding-top: .1rem; }
+.ev-dot { width: .95rem; height: .95rem; border-radius: 50%; background: var(--c); border: 3px solid var(--paper); box-shadow: 0 0 0 1px var(--c); margin: .55rem 0 0 .52rem; position: relative; z-index: 1; }
+.ev-body h3 { margin: 0; font-size: 1.3rem; }
+.ev-body > .meta { margin: .1rem 0 .6rem; }
+.ev-grid { display: grid; grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); gap: 1.5rem; }
+.ev-count b { font: 600 2rem var(--sans); color: var(--c); margin-right: .4rem; vertical-align: -.2rem; }
+.ev-count span { font: 400 .9rem/1.45 var(--sans); color: var(--graphite); }
+.evspark { display: block; width: 100%; max-width: 22rem; height: auto; margin-top: .5rem; }
+.ev-papers .papers li { padding: .35rem 0; }
+.ev-papers .papers .t { font-size: .95rem; }
+.ev-papers > .meta { margin: 0; }
+.evfilter { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin-bottom: .8rem; font-family: var(--sans); }
+.evfilter input[type=search], .evfilter select { font: inherit; padding: .45rem .6rem; border: 1px solid var(--rule); border-radius: 4px; background: #fff; }
+.evtable { width: 100%; border-collapse: collapse; font: 400 .92rem var(--sans); }
+.evtable th { text-align: left; font-weight: 600; padding: .5rem .6rem; border-bottom: 2px solid var(--ink); cursor: pointer; white-space: nowrap; }
+.evtable th[aria-sort=ascending]::after { content: " \2191"; } .evtable th[aria-sort=descending]::after { content: " \2193"; }
+.evtable td { padding: .45rem .6rem; border-bottom: 1px solid var(--wash); }
+.evtable .num { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .ev-grid { grid-template-columns: 1fr; } .ev { grid-template-columns: 3.6rem 1.6rem minmax(0, 1fr); } .timeline::before { left: 4.35rem; } .ev-year { font-size: 1.1rem; } }
+.band-wide { max-width: none; padding-left: clamp(.5rem, 2vw, 2rem); padding-right: clamp(.5rem, 2vw, 2rem); }
+#mapbody canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#mapbody .tip { position: absolute; }
+#mapbody .card { position: absolute; right: 1rem; top: 1rem; bottom: auto; max-width: 26rem; z-index: 5; }
+.mctl { display: flex; align-items: center; gap: 1rem; }
+.btn.small { padding: .35rem .9rem; font-size: .85rem; }

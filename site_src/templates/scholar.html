@@ -18,7 +18,7 @@
 <ul class="papers">
 {% for p in a.papers %}
   <li><div class="t">{% if p.doi %}<a href="{{ p.doi }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</div>
-  <div class="meta">{{ p.authors }}. <i>{{ p.journal }}</i>, {{ p.year }}.</div></li>
+  <div class="meta">{{ p|authlinks }}. <i>{{ p.journal }}</i>, {{ p.year }}.</div></li>
 {% endfor %}
 </ul>
 {% if a.other_papers %}
@@ -26,7 +26,7 @@
 <p class="note">Papers in the 21 journals that do not count as IB papers: {{ a.other_journals }}.</p>
 <ul class="papers">
 {% for p in a.other_papers %}<li><div class="t">{% if p.doi %}<a href="{{ p.doi }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</div>
-<div class="meta">{{ p.authors }}. <i>{{ p.journal }}</i>, {{ p.year }}.</div></li>
+<div class="meta">{{ p|authlinks }}. <i>{{ p.journal }}</i>, {{ p.year }}.</div></li>
 {% endfor %}</ul>
 {% endif %}
 <p class="note">IB papers are papers in IB journals, and papers elsewhere whose closest neighbours are mostly IB papers and that use IB terms. Only the 21 journals on the <a href="/method/">Method</a> page are covered, so the IB share describes these journals, not a full publication record.</p>

@@ -42,14 +42,8 @@
   if (bar) {
     bar.innerHTML = `
       <input type="search" id="mq" placeholder="Search titles and authors" aria-label="Search titles and authors">
-      <fieldset><legend>Colour</legend>
-        <label class="chip"><input type="radio" name="col" value="topic" checked> Area</label>
-        <label class="chip"><input type="radio" name="col" value="pull"> JIBS or SMJ</label>
-        <label class="chip"><input type="radio" name="col" value="year"> Year</label></fieldset>
       <fieldset><legend>Show</legend>
         <label class="chip"><input type="checkbox" data-flag="1"> High impact</label>
-        <label class="chip"><input type="checkbox" data-flag="2"> Foundational</label>
-        <label class="chip"><input type="checkbox" data-flag="16"> Bridge to strategy</label>
         <label class="chip"><input type="checkbox" data-flag="8"> Rising topics</label>
         <label class="chip"><input type="checkbox" data-flag="4"> Recent (2020+)</label>
         <label class="chip"><input type="checkbox" data-grp="other"> Only outside IB journals</label></fieldset>
@@ -59,10 +53,7 @@
   } else {
     const ctl = document.createElement("div");
     ctl.className = "mapctl";
-    ctl.innerHTML = `<fieldset><legend>Colour by</legend>
-      <label><input type="radio" name="col" value="topic" checked> Area</label>
-      <label><input type="radio" name="col" value="pull"> JIBS or SMJ</label></fieldset>
-      <div><div class="yr"><span>Up to</span><span id="yrv">${D.y1}</span></div>
+    ctl.innerHTML = `<div><div class="yr"><span>Up to</span><span id="yrv">${D.y1}</span></div>
       <input type="range" id="yr" min="${D.y0}" max="${D.y1}" value="${D.y1}" aria-label="Show papers published up to this year"></div>`;
     box.append(ctl);
   }
@@ -218,7 +209,8 @@
     hot = nearest(e.clientX - bb.left, e.clientY - bb.top, 9);
     picked = hot; draw(); if (picked < 0) { card.style.display = "none"; return; }
     const m = await info(picked), t = D.topics[T[picked]];
-    card.innerHTML = `<button aria-label="Close">\u00d7</button><h3>${esc(m[0])}</h3><div>${esc(m[1])}</div>
+    const authors = m[3] ? m[3].map(([n, id]) => id ? `<a href="/scholars/${id}/">${esc(n)}</a>` : esc(n)).join(", ") + (m[4] ? " et al." : "") : esc(m[1]);
+    card.innerHTML = `<button aria-label="Close">\u00d7</button><h3>${esc(m[0])}</h3><div>${authors}</div>
       <div class="meta">${D.journals[J[picked]].name}, ${YR[picked]}. Topic: <a href="/themes/${t.slug}/">${esc(t.label)}</a></div>
       ${IND ? `<div class="meta">Cited by ${IND[picked].toLocaleString("en")} papers on the map; cites ${CT.o[picked + 1] - CT.o[picked]} of them.</div>` : ""}
       ${m[2] ? `<p style="margin:.5rem 0 0"><a href="${esc(m[2])}" target="_blank" rel="noopener">Read at the publisher</a></p>` : ""}`;
@@ -281,11 +273,12 @@
     }, 200); });
   }
   // click a paper in the "most cited" list: zoom to it and open its card
-  if (mlist) mlist.addEventListener("click", e => {
-    const b = e.target.closest("button[data-i]"); if (!b) return;
-    const i = +b.dataset.i, target = Math.max(scale, base() * 6);
-    scale = target; tx = W / 2 - X[i] * scale; ty = H / 2 - Y[i] * scale; hot = i;
+  function focusPaper(i) {
+    scale = Math.max(scale, base() * 6); tx = W / 2 - X[i] * scale; ty = H / 2 - Y[i] * scale; hot = i;
     canvas.dispatchEvent(new PointerEvent("pointerup", { clientX: canvas.getBoundingClientRect().left + W / 2, clientY: canvas.getBoundingClientRect().top + H / 2, pointerId: 99 }));
-  });
+  }
+  if (mlist) mlist.addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (b) focusPaper(+b.dataset.i); });
   new ResizeObserver(resize).observe(box);
+  const qi = new URLSearchParams(location.search).get("i");
+  if (qi !== null && +qi >= 0 && +qi < N) setTimeout(() => focusPaper(+qi), 300);
 })();

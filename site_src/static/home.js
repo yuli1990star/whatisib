@@ -8,18 +8,23 @@
   const colOf = i => areaCol[regionOf[T[i]]];
 
   // ---------- canvas helper: fit the map into a box ----------
-  function painter(canvas, pad = 0.06) {
+  function painter(canvas, pad = 0.06, rot = false) {
+    // fit the map's actual extent into the canvas; rot turns it a quarter so a tall map fills a wide stage
     const ctx = canvas.getContext("2d");
+    const U = rot ? Y : X, V = rot ? X.map(v => 65535 - v) : Y;
+    const q = (A, p) => { const s = Float64Array.from(A).sort(); return s[Math.floor(p * (s.length - 1))]; };
+    const u0 = q(U, 0.004), u1 = q(U, 0.996), v0 = q(V, 0.004), v1 = q(V, 0.996);
     let W, Hh, s, tx, ty, dpr;
     function size() {
       dpr = devicePixelRatio || 1; W = canvas.clientWidth; Hh = canvas.clientHeight;
       canvas.width = W * dpr; canvas.height = Hh * dpr;
-      s = Math.min(W, Hh) / 65535 * (1 - 2 * pad); tx = (W - 65535 * s) / 2; ty = (Hh - 65535 * s) / 2;
+      s = Math.min(W * (1 - 2 * pad) / (u1 - u0), Hh * (1 - 2 * pad) / (v1 - v0));
+      tx = (W - (u1 - u0) * s) / 2 - u0 * s; ty = (Hh - (v1 - v0) * s) / 2 - v0 * s;
     }
     size();
     return {
       ctx, size, get W() { return W; }, get H() { return Hh; },
-      px: i => X[i] * s + tx, py: i => Y[i] * s + ty, sx: v => v * s + tx, sy: v => v * s + ty,
+      px: i => U[i] * s + tx, py: i => V[i] * s + ty,
       clear() { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, Hh); },
     };
   }
@@ -49,43 +54,136 @@
     show(0);
   }
 
-  // ---------- map that grows year by year ----------
+  // ---------- citation map: the field grows year by year, citation links light up as papers appear ----------
   const ms = document.getElementById("mapstory");
   if (ms) {
-    const body = document.getElementById("mapbody"), canvas = body.querySelector("canvas"), yEl = document.getElementById("myear");
-    const p = painter(canvas, 0.05);
-    const pills = P.regions.map(r => {
-      const el = document.createElement("div"); el.className = "pill"; el.textContent = r.label;
-      body.append(el); return { el, r };
-    });
-    const regionIdx = H.areas.reduce((m, a) => (m[a.label] = a.k, m), {});
-    let year = P.y1, target = P.y1, raf = 0;
-    function draw() {
-      p.clear();
-      const r = Math.max(1.8, Math.min(3.2, p.W / 420));
-      const cnt = {};
-      for (let i = 0; i < N; i++) {
-        if (YR[i] > year) continue;
-        const k = regionOf[T[i]]; cnt[k] = (cnt[k] || 0) + 1;
-        p.ctx.globalAlpha = YR[i] > year - 3 ? 0.95 : 0.55;
-        p.ctx.fillStyle = colOf(i); p.ctx.beginPath(); p.ctx.arc(p.px(i), p.py(i), r, 0, 7); p.ctx.fill();
-      }
-      p.ctx.globalAlpha = 1;
-      pills.forEach(({ el, r: reg }) => {
-        const k = regionIdx[reg.label];
-        el.style.background = areaCol[k]; el.style.left = p.sx(reg.cx) + "px"; el.style.top = p.sy(reg.cy) + "px";
-        el.style.opacity = (cnt[k] || 0) >= 15 ? 1 : 0;
-      });
-      yEl.textContent = Math.round(year);
+    const CT = await (await fetch("/static/map/cites.json")).json();
+    const body = document.getElementById("mapbody"), yEl = document.getElementById("myear");
+    const web = body.querySelector("canvas.web"), dots = body.querySelector("canvas.dots");
+    const pw = painter(web, 0.03, true), pd = painter(dots, 0.03, true), wc = pw.ctx, dc = pd.ctx;
+    const tip = Object.assign(document.createElement("div"), { className: "tip" });
+    const card = Object.assign(document.createElement("div"), { className: "card" });
+    body.append(tip, card);
+    const playBtn = document.getElementById("mplay");
+    const IND = new Int32Array(N); for (const t of CT.e) IND[t]++;
+    const INO = new Int32Array(N + 1); for (let i = 0; i < N; i++) INO[i + 1] = INO[i] + IND[i];
+    const INE = new Int32Array(CT.e.length); { const f = INO.slice(0, N); for (let s = 0; s < N; s++) for (let k = CT.o[s]; k < CT.o[s + 1]; k++) INE[f[CT.e[k]]++] = s; }
+    const refs = i => CT.e.subarray ? CT.e.slice(CT.o[i], CT.o[i + 1]) : CT.e.slice(CT.o[i], CT.o[i + 1]);
+    const citers = i => INE.subarray(INO[i], INO[i + 1]);
+    const order = [...Array(N).keys()].sort((a, b) => YR[a] - YR[b] || a - b);
+    const y0 = P.y0, y1 = P.y1;
+    let mode = "all", year = y1, born = N, indNow = IND.slice(), flashes = [], focus = -1, hot = -1, picked = -1, raf = 0, playing = false, t0 = 0;
+    const rOf = (i, ind) => Math.max(1.4, Math.min(16, 1.2 + Math.sqrt(ind[i]) * 0.55)) * Math.max(0.8, pd.W / 1100);
+    const rgba = (hex, a) => { const c = d3.rgb(hex); return `rgba(${c.r},${c.g},${c.b},${a})`; };
+
+    // the faint web of every citation among the papers born so far
+    function drawWeb(upTo) {
+      pw.clear(); wc.lineWidth = 0.5;
+      const byCol = new Map();
+      for (let k = 0; k < upTo; k++) { const s = order[k], c = colOf(s); let a = byCol.get(c); if (!a) byCol.set(c, a = []); a.push(s); }
+      for (const [c, list] of byCol) { wc.strokeStyle = rgba(c, 0.035); wc.beginPath();
+        for (const s of list) for (let k = CT.o[s]; k < CT.o[s + 1]; k++) { const t = CT.e[k]; wc.moveTo(pw.px(s), pw.py(s)); wc.lineTo(pw.px(t), pw.py(t)); }
+        wc.stroke(); }
     }
-    function animate() {
-      cancelAnimationFrame(raf);
-      const step = () => { const d = target - year; if (Math.abs(d) < 0.3) { year = target; draw(); return; }
-        year += d * 0.12; draw(); raf = requestAnimationFrame(step); };
+    function addToWeb(s) {
+      wc.lineWidth = 0.5; wc.strokeStyle = rgba(colOf(s), 0.035); wc.beginPath();
+      for (let k = CT.o[s]; k < CT.o[s + 1]; k++) { const t = CT.e[k]; wc.moveTo(pw.px(s), pw.py(s)); wc.lineTo(pw.px(t), pw.py(t)); }
+      wc.stroke();
+    }
+    function links(i, strong) {
+      dc.lineWidth = strong ? 1 : 0.8;
+      dc.strokeStyle = "rgba(242,142,43,.55)"; dc.beginPath();
+      for (const s of citers(i)) { if (YR[s] > year) continue; dc.moveTo(pd.px(i), pd.py(i)); dc.lineTo(pd.px(s), pd.py(s)); } dc.stroke();
+      dc.strokeStyle = "rgba(78,121,167,.6)"; dc.beginPath();
+      for (const t of refs(i)) { dc.moveTo(pd.px(i), pd.py(i)); dc.lineTo(pd.px(t), pd.py(t)); } dc.stroke();
+    }
+    function drawDots(now) {
+      pd.clear();
+      const fx = focus >= 0 ? focus : (picked >= 0 ? picked : hot);
+      const near = new Set();
+      if (fx >= 0) { for (const s of citers(fx)) near.add(s); for (const t of refs(fx)) near.add(t); }
+      // flashes: citation links of papers that just appeared
+      for (const f of flashes) { const a = 1 - (now - f.t) / 900; if (a <= 0) continue;
+        dc.lineWidth = 0.9; dc.strokeStyle = rgba(colOf(f.s), 0.5 * a); dc.beginPath();
+        for (let k = CT.o[f.s]; k < CT.o[f.s + 1]; k++) { const t = CT.e[k]; dc.moveTo(pd.px(f.s), pd.py(f.s)); dc.lineTo(pd.px(t), pd.py(t)); }
+        dc.stroke(); }
+      flashes = flashes.filter(f => now - f.t < 900);
+      if (fx >= 0) links(fx, true);
+      for (let k = 0; k < born; k++) { const i = order[k];
+        dc.globalAlpha = fx >= 0 ? (i === fx || near.has(i) ? 0.95 : 0.15) : (YR[i] > year - 2 && mode === "grow" ? 0.95 : 0.7);
+        dc.fillStyle = colOf(i); dc.beginPath(); dc.arc(pd.px(i), pd.py(i), rOf(i, indNow), 0, 7); dc.fill(); }
+      dc.globalAlpha = 1;
+      // labels for the most cited papers so far
+      const top = []; for (let k = 0; k < born; k++) top.push(order[k]);
+      top.sort((a, b) => indNow[b] - indNow[a]);
+      dc.font = `600 ${Math.max(11, Math.min(13, pd.W / 90))}px Sans, sans-serif`; dc.lineJoin = "round";
+      const lab = fx >= 0 ? [fx] : top.slice(0, 7).filter(i => indNow[i] > 20);
+      for (const i of lab) { const x = pd.px(i) + rOf(i, indNow) + 4, yy = pd.py(i) + 4, t = CT.lb[i];
+        dc.lineWidth = 3.5; dc.strokeStyle = "rgba(255,255,255,.92)"; dc.strokeText(t, x, yy); dc.fillStyle = "#17212B"; dc.fillText(t, x, yy); }
+      if (fx >= 0) { dc.beginPath(); dc.arc(pd.px(fx), pd.py(fx), rOf(fx, indNow) + 3, 0, 7); dc.lineWidth = 2; dc.strokeStyle = "#17212B"; dc.stroke(); }
+      yEl.textContent = Math.floor(year);
+    }
+    function setAll() { cancelAnimationFrame(raf); playing = false; year = y1; born = N; indNow = IND.slice(); flashes = []; drawWeb(N); drawDots(performance.now()); playBtn.textContent = "Play the history"; }
+    function play() {
+      cancelAnimationFrame(raf); playing = true; playBtn.textContent = "Pause";
+      if (born >= N) { year = y0; born = 0; indNow = new Int32Array(N); pw.clear(); }
+      t0 = performance.now() - (year - y0) / (y1 - y0 + 1) * 16000;
+      const step = now => {
+        year = Math.min(y1 + 0.999, y0 + (now - t0) / 16000 * (y1 - y0 + 1));
+        while (born < N && YR[order[born]] <= year) { const s = order[born++];
+          for (let k = CT.o[s]; k < CT.o[s + 1]; k++) indNow[CT.e[k]]++;
+          addToWeb(s); flashes.push({ s, t: now }); }
+        drawDots(now);
+        if (born >= N && !flashes.length) { playing = false; playBtn.textContent = "Play again"; year = y1; drawDots(now); return; }
+        raf = requestAnimationFrame(step);
+      };
       raf = requestAnimationFrame(step);
     }
-    new ResizeObserver(() => { p.size(); draw(); }).observe(body);
-    story(ms, t => { target = +t.dataset.year; animate(); });
+    playBtn.onclick = () => { if (playing) { cancelAnimationFrame(raf); playing = false; playBtn.textContent = "Resume"; } else { mode = "grow"; focus = -1; play(); } };
+
+    // hover and click on single papers
+    const grid = new Map();
+    for (let i = 0; i < N; i++) { const k = (X[i] >> 11) * 32 + (Y[i] >> 11); (grid.get(k) || grid.set(k, []).get(k)).push(i); }
+    function nearest(mx, my) {
+      let best = -1, bd = 1e9;
+      for (let i = 0; i < N; i++) { if (YR[i] > year) continue; const d = (pd.px(i) - mx) ** 2 + (pd.py(i) - my) ** 2, r = rOf(i, indNow) + 4; if (d < r * r && d < bd) { bd = d; best = i; } }
+      return best;
+    }
+    const meta = new Map(), chunk = s => { if (!meta.has(s)) meta.set(s, fetch(`/static/map/meta/${s}.json`).then(r => r.json())); return meta.get(s); };
+    const info = async i => { const s = Math.floor(i / P.chunk); return (await chunk(s))[i - s * P.chunk]; };
+    const esc = s => (s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    dots.addEventListener("pointermove", async e => {
+      if (playing) return;
+      const bb = dots.getBoundingClientRect(), mx = e.clientX - bb.left, my = e.clientY - bb.top, i = nearest(mx, my);
+      if (i !== hot) { hot = i; drawDots(performance.now()); }
+      dots.style.cursor = i >= 0 ? "pointer" : "";
+      if (i < 0 || i === picked) { tip.style.display = "none"; return; }
+      const m = await info(i); if (hot !== i) return;
+      tip.innerHTML = `<b>${esc(m[0])}</b>${esc(CT.lb[i])}, ${P.journals[P.j[i]].abbr}<br>Cited by ${IND[i].toLocaleString("en")} IB paper${IND[i] === 1 ? "" : "s"}; cites ${CT.o[i + 1] - CT.o[i]} of them`;
+      tip.style.display = "block";
+      tip.style.left = Math.min(mx + 14, pd.W - tip.offsetWidth - 8) + "px"; tip.style.top = Math.min(my + 14, pd.H - tip.offsetHeight - 8) + "px";
+    });
+    dots.addEventListener("pointerleave", () => { hot = -1; tip.style.display = "none"; if (!playing) drawDots(performance.now()); });
+    dots.addEventListener("click", async e => {
+      if (playing) return;
+      const bb = dots.getBoundingClientRect(), i = nearest(e.clientX - bb.left, e.clientY - bb.top);
+      picked = i; focus = -1; tip.style.display = "none"; drawDots(performance.now());
+      if (i < 0) { card.style.display = "none"; return; }
+      const m = await info(i), t = P.topics[T[i]];
+      const au = m[3] ? m[3].map(([n, id]) => id ? `<a href="/scholars/${id}/">${esc(n)}</a>` : esc(n)).join(", ") + (m[4] ? " et al." : "") : esc(m[1]);
+      card.innerHTML = `<button aria-label="Close">\u00d7</button><h3>${esc(m[0])}</h3><div>${au}</div>
+        <div class="meta">${P.journals[P.j[i]].name}, ${YR[i]}. Topic: <a href="/themes/${t.slug}/">${esc(t.label)}</a></div>
+        <div class="meta">Cited by ${IND[i].toLocaleString("en")} IB paper${IND[i] === 1 ? "" : "s"} (orange lines); cites ${CT.o[i + 1] - CT.o[i]} of them (blue lines).</div>
+        <p style="margin:.5rem 0 0">${m[2] ? `<a href="${esc(m[2])}" target="_blank" rel="noopener">Read at the publisher</a> \u00a0 ` : ""}<a href="/explore/map/?i=${i}">Open in the full map</a></p>`;
+      card.style.display = "block"; card.querySelector("button").onclick = () => { card.style.display = "none"; picked = -1; drawDots(performance.now()); };
+    });
+    new ResizeObserver(() => { pw.size(); pd.size(); if (!playing) { drawWeb(born); drawDots(performance.now()); } }).observe(body);
+    story(ms, t => {
+      const m = t.dataset.mode;
+      if (m === "grow") { mode = "grow"; focus = -1; picked = -1; card.style.display = "none"; born = N; play(); return; }
+      mode = m; if (playing || born < N) setAll();
+      focus = m === "focus" ? +t.dataset.i : -1; drawDots(performance.now());
+    });
   }
 
   // ---------- area cards ----------
@@ -135,14 +233,4 @@
   const full = {}; H.areas.forEach(a => full[a.label] = a.counts);
   C.stack(document.getElementById("fullpic"), { x: years, series: full, normalize: true, colours: H.areas.map(a => a.colour),
     links: H.areas.map(a => `/areas/${a.slug}/`), tall: true }, document.getElementById("fullleg"));
-  const zs = {}, zc = [], zl = [];
-  H.areas.forEach(a => {
-    const tops = H.topics.filter(t => t.k === a.k);
-    tops.forEach((t, j) => {
-      zs[t.label] = t.counts;
-      const c = d3.hsl(a.colour); c.l = Math.min(0.85, Math.max(0.3, c.l + (j - (tops.length - 1) / 2) * (0.38 / Math.max(tops.length, 2))));
-      zc.push(c.formatHex()); zl.push(`/themes/${t.slug}/`);
-    });
-  });
-  C.stack(document.getElementById("zoompic"), { x: years, series: zs, normalize: true, colours: zc, links: zl, tall: true });
 })();

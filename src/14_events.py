@@ -82,7 +82,7 @@ for year, name, pat in EVENTS:
     out.append({"year": year, "event": name, "pattern": pat, "n": len(hits), "n_mentioned_only": len(found) - len([w for w in found if (name, w["work_id"]) in STUDIED]), "n_before": sum(1 for w in hits if w["year"] < year),
                 "first_after": after[0] if after else None, "lag": (after[0] - year) if after else None,
                 "peak": max(by, key=by.get) if by else None, "by_year": dict(sorted(by.items())),
-                "category": CAT_OF.get(name), "examples": [w["title"] for w in sorted(hits, key=lambda w: -w["cited_by_count"])[:3]]})
+                "category": CAT_OF.get(name), "top": [w["work_id"] for w in sorted(hits, key=lambda w: -w["cited_by_count"])[:3]], "examples": [w["title"] for w in sorted(hits, key=lambda w: -w["cited_by_count"])[:3]]})
 json.dump(out, open(D / "events.json", "w"), indent=1, ensure_ascii=False)
 for e in out:
     print(f"{e['year']} {e['event'][:38]:38s} n={e['n']:4d} before={e['n_before']:3d} first={e['first_after']} peak={e['peak']}  | {e['examples'][0][:70] if e['examples'] else ''}")

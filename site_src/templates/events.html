@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ c.title }}: What is international business?{% endblock %}
+{% block desc %}{{ c.lede_plain }}{% endblock %}
+{% block main %}
+<div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">›</span>Chapter {{ c.n }}</nav>
+<h1>{{ c.title }}</h1>
+<p class="lede">{{ c.lede|safe }}</p>
+<div class="stats">{% for v, l in c.stats %}<div><b>{{ v }}</b><span>{{ l }}</span></div>{% endfor %}</div>
+
+<h2 class="secq">When did each event happen, and what did IB research make of it?</h2>
+<p class="note evnote">A paper counts when its title or abstract names the event and a reading of the abstract shows the event, or the change it brought, is the paper's subject or research setting; papers that only mention it are left out. The small bars show those papers by year of publication, from the event to {{ y1 }}. Papers take two to three years to be published, so the latest years are incomplete.</p>
+<div class="evkey">{% for cat, col in cats %}<span><i style="background:{{ col }}"></i>{{ cat }}</span>{% endfor %}</div>
+<ol class="timeline">
+{% for e in events %}
+  <li class="ev" style="--c: {{ e.colour }}">
+    <div class="ev-year">{{ e.year }}</div>
+    <div class="ev-dot" aria-hidden="true"></div>
+    <div class="ev-body">
+      <h3>{{ e.event }}</h3>
+      <p class="meta">{{ e.category }}</p>
+      <div class="ev-grid">
+        <div class="ev-count">
+          {% if e.n %}<b class="num">{{ e.n }}</b><span>IB paper{% if e.n != 1 %}s{% endif %} study it. First in {{ e.first }}{% if e.lag is not none %} ({% if e.lag == 0 %}the same year{% elif e.lag == 1 %}one year later{% else %}{{ e.lag }} years later{% endif %}){% endif %}; most in {{ e.peak }}.</span>
+          {{ e.spark|safe }}
+          {% else %}<b class="num">0</b><span>No IB paper in our data studies it.</span>{% endif %}
+        </div>
+        <div class="ev-papers">
+          {% if e.top %}<p class="meta">Most cited</p>
+          <ul class="papers">{% for p in e.top %}<li><div class="t">{% if p.doi %}<a href="{{ p.doi }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</div>
+            <div class="meta">{{ p|authlinks }}. <i>{{ p.journal }}</i>, {{ p.year }}.</div></li>{% endfor %}</ul>{% endif %}
+        </div>
+      </div>
+    </div>
+  </li>
+{% endfor %}
+</ol>
+
+<h2 class="secq">All events in one table</h2>
+<div class="evfilter">
+  <input type="search" id="evq" placeholder="Search events" aria-label="Search events">
+  <select id="evcat" aria-label="Category"><option value="">All categories</option>{% for cat, col in cats %}<option>{{ cat }}</option>{% endfor %}</select>
+  <label class="chip"><input type="checkbox" id="evstudied"> Only events studied by at least one paper</label>
+  <span class="meta" id="evcount"></span>
+</div>
+<table class="evtable" id="evtable">
+  <thead><tr><th data-k="year" class="num">Year</th><th data-k="event">Event</th><th data-k="category">Category</th><th data-k="n" class="num">Papers</th><th data-k="first" class="num">First paper</th><th data-k="lag" class="num">Years to first paper</th><th data-k="peak" class="num">Most papers in</th></tr></thead>
+  <tbody>{% for e in events %}<tr data-year="{{ e.year }}" data-event="{{ e.event }}" data-category="{{ e.category }}" data-n="{{ e.n }}" data-first="{{ e.first or '' }}" data-lag="{{ '' if e.lag is none else e.lag }}" data-peak="{{ e.peak or '' }}">
+    <td class="num">{{ e.year }}</td><td><span class="sw" style="background:{{ e.colour }}"></span>{{ e.event }}</td><td>{{ e.category }}</td><td class="num">{{ e.n }}</td><td class="num">{{ e.first or '' }}</td><td class="num">{{ '' if e.lag is none else e.lag }}</td><td class="num">{{ e.peak or '' }}</td></tr>{% endfor %}</tbody>
+</table>
+<p class="note">Click a column heading to sort. The list of events and the keywords used to find papers are on the <a href="/method/">Method</a> page.</p>
+
+{% if c.next %}<div class="upnext"><small>Up next</small><h2>Chapter {{ c.next.n }}: {{ c.next.q }}</h2><a class="btn" href="/chapters/{{ c.next.slug }}/">Continue reading</a></div>
+{% else %}<div class="upnext"><small>That is the last chapter</small><h2>Explore the data yourself</h2><a class="btn" href="/explore/map/">Open the map</a>
+<div class="links">{% if c.prev %}<a href="/chapters/{{ c.prev.slug }}/">Chapter {{ c.prev.n }}: {{ c.prev.q }}</a>{% endif %}<a href="/scholars/">Scholars</a><a href="/method/">About this project</a></div></div>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script>
+(() => {
+  const tb = document.querySelector("#evtable tbody"), rows = [...tb.rows];
+  const q = document.getElementById("evq"), cat = document.getElementById("evcat"), st = document.getElementById("evstudied"), cnt = document.getElementById("evcount");
+  function filter() {
+    const s = q.value.trim().toLowerCase(); let n = 0;
+    rows.forEach(r => { const ok = (!s || r.dataset.event.toLowerCase().includes(s)) && (!cat.value || r.dataset.category === cat.value) && (!st.checked || +r.dataset.n > 0);
+      r.hidden = !ok; n += ok; });
+    cnt.textContent = `${n} of ${rows.length} events`;
+  }
+  [q, cat, st].forEach(el => el.addEventListener("input", filter)); filter();
+  let key = "year", dir = 1;
+  document.querySelectorAll("#evtable th").forEach(th => th.addEventListener("click", () => {
+    const k = th.dataset.k; dir = k === key ? -dir : (["n", "first", "lag", "peak", "year"].includes(k) && k !== "year" ? -1 : 1); key = k;
+    const num = ["year", "n", "first", "lag", "peak"].includes(k);
+    rows.sort((a, b) => { const x = a.dataset[k], y = b.dataset[k];
+      if (num) { const xa = x === "" ? Infinity * dir : +x, ya = y === "" ? Infinity * dir : +y; return (xa - ya) * dir; }
+      return x.localeCompare(y) * dir; }).forEach(r => tb.append(r));
+    document.querySelectorAll("#evtable th").forEach(h => h.removeAttribute("aria-sort"));
+    th.setAttribute("aria-sort", dir > 0 ? "ascending" : "descending");
+  }));
+})();
+</script>{% endblock %}
