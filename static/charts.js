@@ -1,7 +1,7 @@
 // Chapter charts: line charts with highlighting, a stacked area for growth, a dumbbell for topic change.
 // Each chart exposes update(hl) so scroll steps can change what is emphasised.
 (() => {
-  const HL = ["#2F6DB5", "#B7701B", "#169C83"], GREY = "#BFC5C1";
+  const HL = ["#4E79A7", "#F28E2B", "#59A14F"], GREY = "#C9CECB";
   const tip = document.getElementById("tipbox");
   const showTip = (e, html) => { tip.innerHTML = html; tip.style.display = "block";
     const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8);
@@ -37,6 +37,10 @@
     keys.forEach(k => {
       const pts = xs.map((v, i) => [v, cfg.series[k][i]]);
       paths[k] = g.append("path").attr("fill", "none").attr("stroke-linejoin", "round").attr("d", line(pts));
+      g.append("path").attr("d", line(pts)).attr("fill", "none").attr("stroke", "transparent").attr("stroke-width", 14).style("cursor", "pointer")
+        .on("mousemove", e => { const xv = d3.pointer(e, g.node())[0]; const i = d3.minIndex(xs, v => Math.abs(x(v) - xv)); const v = cfg.series[k][i];
+          showTip(e, `<b>${cfg.names[k] || k}</b><br>${cfg.window ? winLabel(xs[i]) : xs[i]}: ${fmt(v)}`); paths[k].attr("stroke-width", 3.5); })
+        .on("mouseleave", () => { hideTip(); update(current); });
       dots[k] = g.append("g").selectAll("circle").data(pts.filter(d => d[1] != null)).join("circle")
         .attr("cx", d => x(d[0])).attr("cy", d => y(d[1])).attr("r", 3.5).attr("stroke", "#fff").attr("stroke-width", 1.5)
         .on("mousemove", (e, d) => showTip(e, `<b>${cfg.names[k] || k}</b><br>${cfg.window ? winLabel(d[0]) : d[0]}: ${fmt(d[1])}`))
@@ -50,7 +54,9 @@
       let prev = -Infinity;
       order.forEach(k => { const yy = Math.max(labs[k].y, prev + 15); prev = yy; labs[k].el.attr("y", yy + 4); });
     }
+    let current = cfg.hl;
     function update(hl) {
+      current = hl;
       hl = (hl || []).filter(k => keys.includes(k));
       const few = keys.length <= 3;
       const col = k => hl.includes(k) ? HL[hl.indexOf(k) % HL.length] : (!hl.length && few ? HL[keys.indexOf(k)] : GREY);
@@ -70,9 +76,10 @@
   }
 
   // ---------- stacked area (counts or shares), categorical colours, legend, highlight dims the rest ----------
-  const CAT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+  const CAT = ["#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F", "#EDC948", "#B07AA1", "#FF9DA7", "#9C755F", "#BAB0AC"];
+  window.WIB_CAT = CAT;
   function stack(svgEl, cfg, legendEl) {
-    const W = 760, H = 360, m = { t: 14, r: 16, b: 30, l: 44 };
+    const W = cfg.tall ? 1100 : 760, H = cfg.tall ? 460 : 360, m = { t: 14, r: 16, b: 30, l: 44 };
     const w = W - m.l - m.r, h = H - m.t - m.b;
     const svg = d3.select(svgEl), g = frame(svg, W, H, m);
     const keys = Object.keys(cfg.series), xs = cfg.x;
@@ -85,15 +92,17 @@
     g.append("g").attr("class", "ax").attr("transform", `translate(0,${h})`).call(d3.axisBottom(x).tickFormat(d3.format("d")).ticks(8).tickSize(4));
     const area = d3.area().x(d => x(d.data.x)).y0(d => y(d[0])).y1(d => y(d[1])).curve(d3.curveMonotoneX);
     const col = i => (cfg.colours && cfg.colours[i]) || CAT[i % CAT.length];
-    const paths = st.map((s, i) => g.append("path").attr("d", area(s)).attr("fill", col(i)).attr("stroke", "#fff").attr("stroke-width", 1.5));
+    const paths = st.map((s, i) => g.append("path").attr("d", area(s)).attr("fill", col(i)).attr("stroke", "#fff").attr("stroke-width", 1).style("cursor", "pointer"));
+    let current = cfg.hl;
+    paths.forEach((p, i) => p.on("mousemove", e => {
+        const xv = x.invert(d3.pointer(e, g.node())[0]); const r = rows.reduce((a, b) => Math.abs(b.x - xv) < Math.abs(a.x - xv) ? b : a);
+        const tot = keys.reduce((s, k) => s + r[k], 0), v = r[keys[i]];
+        showTip(e, `<b>${keys[i]}</b><br>${cfg.window ? winLabel(r.x) : r.x}: ${cfg.normalize ? ((v / (tot || 1)) * 100).toFixed(1) + "% of IB papers" : v.toLocaleString("en") + " papers"}`);
+        paths.forEach((q, j) => q.attr("opacity", j === i ? 1 : 0.35));
+      }).on("mouseleave", () => { hideTip(); update(current); })
+        .on("click", () => { if (cfg.links && cfg.links[i]) location.href = cfg.links[i]; }));
     if (legendEl) legendEl.innerHTML = keys.map((k, i) => `<span data-k="${i}"><i style="background:${col(i)}"></i>${k}</span>`).join("");
     const fmtv = v => cfg.normalize ? (v * 100).toFixed(1) + "%" : v.toLocaleString("en");
-    const hit = g.append("rect").attr("width", w).attr("height", h).attr("fill", "transparent");
-    hit.on("mousemove", e => {
-      const xv = x.invert(d3.pointer(e)[0]); const r = rows.reduce((a, b) => Math.abs(b.x - xv) < Math.abs(a.x - xv) ? b : a);
-      const tot = keys.reduce((s, k) => s + r[k], 0);
-      showTip(e, `<b>${cfg.window ? winLabel(r.x) : r.x}</b><br>` + keys.slice().reverse().map(k => `${k}: ${fmtv(cfg.normalize ? r[k] / (tot || 1) : r[k])}`).join("<br>"));
-    }).on("mouseleave", hideTip);
     const marks = g.append("g").attr("opacity", 0);
     (cfg.launches || []).forEach(([yr, name]) => {
       const gx = marks.append("g").attr("transform", `translate(${x(yr)},0)`);
@@ -101,6 +110,7 @@
       gx.append("text").attr("class", "lab hl").attr("transform", "rotate(-90)").attr("x", -4).attr("y", -5).attr("text-anchor", "end").text(name);
     });
     function update(hl) {
+      current = hl;
       hl = hl || [];
       const focus = hl.filter(k => keys.includes(k));
       paths.forEach((p, i) => p.transition().duration(350).attr("opacity", !focus.length || focus.includes(keys[i]) ? 1 : 0.18));
