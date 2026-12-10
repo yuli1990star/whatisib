@@ -575,6 +575,42 @@ N = {
  "dyncap_now": P(TH["share"]["Dynamic capabilities"][-1], 1),
  "team_1975": f"{GE['mean_authors'][0]:.1f}", "team_2020": f"{GE['mean_authors'][-1]:.1f}",
 }
+# ---- chapter 1: IB papers in the other journals, and the papers the field builds on
+OUTW = list(range(1980, 2025, 5))
+_ot, _oi = defaultdict(Counter), defaultdict(Counter)
+for _w in allp.values():
+    if journals[_w["journal"]]["group"] in ("ib_anchor", "ib_corpus") or not 1980 <= _w["year"] <= 2024: continue
+    _k = (_w["year"] - 1980) // 5 * 5 + 1980
+    _ot[_w["journal"]][_k] += 1
+    if _w["ib"]: _oi[_w["journal"]][_k] += 1
+OUTJ = ["SMJ", "JMS", "AER", "AMJ", "JM", "JOM", "AMR", "JF", "OrgSci", "MS", "SEJ", "ASQ", "JAP"]
+OUTS = {j: [round(_oi[j][k] / _ot[j][k], 4) if _ot[j][k] >= 30 else None for k in OUTW] for j in OUTJ}
+_osh = lambda j, k: OUTS[j][OUTW.index(k)]
+_peak = lambda j: max((v, k) for k, v in zip(OUTW, OUTS[j]) if v is not None)
+_ind = Counter(map_files["cites"]["e"]) if map_files else Counter()
+CANON = []
+for _d0 in (1970, 1980, 1990, 2000, 2010):
+    _sel = sorted([k for k in range(n_map) if _d0 <= W[k]["year"] < _d0 + 10], key=lambda k: -_ind[k])[:4]
+    for k in _sel:
+        _a = [x.strip() for x in (W[k]["authors"] or "").replace(" et al.", "").split(",") if x.strip()]
+        _sn = lambda s: s.split()[-1] if s.split() else s
+        _au = _sn(_a[0]) if len(_a) == 1 else (f"{_sn(_a[0])} and {_sn(_a[1])}" if len(_a) == 2 else f"{_sn(_a[0])} et al.")
+        CANON.append({"decade": f"{_d0}s", "label": f"{_au} ({W[k]['year']})", "title": W[k]["title"], "journal": W[k]["journal"],
+                      "n": _ind[k], "doi": W[k]["doi"], "area": topics_out[L[k]["topic"]]["region"]})
+REGION_COL = (labels.get("region_colours") or REGION_PALETTE) if map_files else []
+REGION_NAME = [(labels.get("regions") or {}).get(str(k)) for k in range(len(REGION_COL))]
+_canon_d = lambda d: [c for c in CANON if c["decade"] == d]
+N.update({
+ "smj_ib_peak": P(_peak("SMJ")[0]), "smj_ib_peak_w": f"{_peak('SMJ')[1]} to {_peak('SMJ')[1] + 4}", "smj_ib_now": P(_osh("SMJ", 2020)),
+ "jms_ib_peak": P(_peak("JMS")[0]), "jms_ib_now": P(_osh("JMS", 2020)), "amj_ib_peak": P(_peak("AMJ")[0]), "amj_ib_now": P(_osh("AMJ", 2020)),
+ "aer_ib_now": P(_osh("AER", 2020)), "jm_ib_peak": P(_peak("JM")[0]), "jm_ib_now": P(_osh("JM", 2020)),
+ "canon_top": max(CANON, key=lambda c: c["n"])["label"], "canon_top_n": f"{max(c['n'] for c in CANON):,}",
+ "canon_1980": _canon_d("1980s")[0]["label"], "canon_1980_n": f"{_canon_d('1980s')[0]['n']:,}",
+ "canon_1990": _canon_d("1990s")[0]["label"], "canon_1990_n": f"{_canon_d('1990s')[0]['n']:,}",
+ "canon_2000": _canon_d("2000s")[0]["label"], "canon_2000_n": f"{_canon_d('2000s')[0]['n']:,}",
+ "canon_2010": _canon_d("2010s")[0]["label"], "canon_2010_n": f"{_canon_d('2010s')[0]['n']:,}",
+ "n_cite_links": f"{len(map_files['cites']['e']):,}" if map_files else "",
+})
 EV = json.load(open(D / "events.json"))
 _ev = {e["event"]: e for e in EV}
 _evn = lambda name: _ev[name]["n"]
@@ -629,6 +665,14 @@ def chart_cfg(name):
         ser = {r: GE["share"][GE["regions"].index(r)] for r in keep}
         ser["Rest of the world"] = [round(1 - sum(GE["share"][GE["regions"].index(r)][i] for r in keep), 4) for i in range(len(GE["windows"]))]
         return {"kind": "stack", "x": GE["windows"], "series": ser, "normalize": True, "window": True}
+    if name == "outside":
+        names = {"SMJ": "SMJ", "JMS": "Journal of Management Studies", "AER": "American Economic Review", "AMJ": "AMJ",
+                 "JM": "Journal of Marketing", "JOM": "Journal of Management"}
+        return {"kind": "lines", "x": OUTW, "series": {k: OUTS[k] for k in names}, "names": names, "fmt": "pct", "window": True}
+    if name == "canon":
+        used = sorted({c["area"] for c in CANON})
+        return {"kind": "ranked", "rows": [dict(c, colour=REGION_COL[c["area"]]) for c in CANON],
+                "legend": [[REGION_NAME[k], REGION_COL[k]] for k in used]}
     if name in ("events_early", "events_late"):
         cats = ["Economic and financial crises", "Trade and economic integration", "Reforms, rules and state policy", "Politics and conflict",
                 "Disasters and pandemics", "Technology"]
@@ -641,11 +685,11 @@ def chart_cfg(name):
 for i, c in enumerate(CHAPTERS):
     cc = {"n": i + 1, "title": c["title"], "lede": fill(c["lede"]), "lede_plain": _re.sub("<[^>]+>", "", fill(c["lede"])),
           "stats": [[fill(v), fill(l)] for v, l in c["stats"]], "body": fill(c.get("body", "")) if c.get("body") else None,
-          "next": NAV["chapters"][i + 1] if i + 1 < len(CHAPTERS) else None, "sections": []}
+          "next": NAV["chapters"][i + 1] if i + 1 < len(CHAPTERS) else None, "prev": NAV["chapters"][i - 1] if i > 0 else None, "sections": []}
     chdata = {}
     for k, sec in enumerate(c["sections"]):
         key = f"s{k}"; chdata[key] = chart_cfg(sec["chart"])
-        cc["sections"].append({"key": key, "title": sec["title"], "caption": fill(sec["caption"]),
+        cc["sections"].append({"key": key, "q": sec.get("q"), "title": sec["title"], "caption": fill(sec["caption"]),
                                "steps": [{"hl": st["hl"], "text": fill(st["text"])} for st in sec["steps"]]})
     render("chapter.html", f"chapters/{c['slug']}/index.html", page="ch-" + c["slug"], c=cc, chdata=json.dumps(chdata, separators=(",", ":")))
 

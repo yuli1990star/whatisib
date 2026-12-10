@@ -8,6 +8,7 @@
 <p class="lede">{{ c.lede|safe }}</p>
 {% if c.stats %}<div class="stats">{% for v, l in c.stats %}<div><b>{{ v }}</b><span>{{ l }}</span></div>{% endfor %}</div>{% endif %}
 {% for sec in c.sections %}
+{% if sec.q %}<h2 class="secq">{{ sec.q }}</h2>{% endif %}
 <section class="scrolly" data-key="{{ sec.key }}">
   <div class="graphic">
     <div class="head"><b>{{ sec.title }}</b><span class="legend" aria-hidden="true"></span></div>
@@ -22,7 +23,12 @@
 </section>
 {% endfor %}
 {% if c.body %}<div class="prose">{{ c.body|safe }}</div>{% endif %}
-{% if c.next %}<a class="next" href="/chapters/{{ c.next.slug }}/"><small>Up next: chapter {{ c.next.n }}</small><b>{{ c.next.q }}</b><span>Continue reading</span></a>{% endif %}
+{% if c.next %}<div class="upnext">
+  <small>Up next</small>
+  <h2>Chapter {{ c.next.n }}: {{ c.next.q }}</h2>
+  <a class="btn" href="/chapters/{{ c.next.slug }}/">Continue reading</a>
+  <div class="links">{% if c.prev %}<a href="/chapters/{{ c.prev.slug }}/">Chapter {{ c.prev.n }}: {{ c.prev.q }}</a>{% else %}<a href="/">Home</a>{% endif %}<a href="/explore/map/">Explore the data</a><a href="/method/">About this project</a></div>
+</div>{% else %}<div class="upnext"><small>That is the last chapter</small><h2>Explore the data yourself</h2><a class="btn" href="/explore/map/">Open the map</a><div class="links"><a href="/">Home</a><a href="/scholars/">Scholars</a><a href="/method/">About this project</a></div></div>{% endif %}
 </div>
 <script type="application/json" id="chdata">{{ chdata|safe }}</script>
 {% endblock %}
