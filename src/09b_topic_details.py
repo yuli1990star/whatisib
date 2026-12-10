@@ -9,7 +9,12 @@ import numpy as np
 D = Path(__file__).resolve().parents[1] / "data"
 ids = json.load(open(D / "emb_ids.json")); E = np.load(D / "emb_all.npy")
 row = {w: k for k, w in enumerate(ids)}
-L = [json.loads(l) for l in open(D / "map_layout.jsonl")]
+import sys; sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ibdef import is_ib
+SC = {json.loads(l)["work_id"]: json.loads(l) for l in open(D / "scores.jsonl")}
+_C = {json.loads(l)["work_id"]: json.loads(l) for l in open(D / "corpus.jsonl")}
+# the layout was computed on neighbour-vote IB papers; papers that fail the IB-term rule are dropped here
+L = [r for r in (json.loads(l) for l in open(D / "map_layout.jsonl")) if is_ib(_C[r["work_id"]], SC.get(r["work_id"]))]
 merge = json.load(open(D / "author_merge.json"))
 W = {}
 for l in open(D / "corpus.jsonl"):

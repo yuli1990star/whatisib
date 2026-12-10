@@ -34,7 +34,9 @@ def country_name(code):
     except Exception:
         return None
 
-import re as _re
+import re as _re, sys as _sys0
+_sys0.path.insert(0, str(Path(__file__).resolve().parent))
+from ibdef import is_ib as _is_ib
 slug = lambda x: _re.sub(r"[^a-z0-9]+", "-", x.lower()).strip("-")
 
 # ---- papers
@@ -44,47 +46,55 @@ if (D / "scores.jsonl").exists():
     for l in open(D / "scores.jsonl"):
         r = json.loads(l); scores[r["work_id"]] = r
 
-papers, by_author = {}, defaultdict(list)
+papers, allp, by_author = {}, {}, defaultdict(list)
 merge = json.load(open(D / "author_merge.json"))
 for l in open(D / "corpus.jsonl"):
     w = json.loads(l)
     if w["work_id"] in EXCLUDE:
         continue
     sc = scores.get(w["work_id"])
-    is_ib = w["group"] in IB_GROUPS or bool(sc and sc.get("ib_vote") is not None and sc["ib_vote"] >= IB_VOTE)
-    if not is_ib:
-        continue          # the site lists IB papers only
+    is_ib = _is_ib(w, sc)
     names = [a["name"] for a in w["authors"]]
-    papers[w["work_id"]] = {
-        "title": w["title"], "doi": w["doi"], "year": w["year"], "journal": w["journal"],
-        "authors": ", ".join(names[:6]) + (" et al." if len(names) > 6 else ""),
-        "ib": is_ib, "has_abs": bool(w["abstract"]),
-    }
+    rec = {"title": w["title"], "doi": w["doi"], "year": w["year"], "journal": w["journal"],
+           "authors": ", ".join(names[:6]) + (" et al." if len(names) > 6 else ""),
+           "ib": is_ib, "has_abs": bool(w["abstract"]), "id": w["work_id"]}
+    allp[w["work_id"]] = rec
+    if is_ib:
+        papers[w["work_id"]] = rec          # charts, map and themes use IB papers only
     seen = set()
     for a in w["authors"]:
         aid = merge.get(a.get("author_id"), a.get("author_id"))
         if aid and aid not in seen:
             seen.add(aid); by_author[aid].append(w["work_id"])
 
-# ---- scholars
+# ---- scholars: listed with >= 2 IB papers; their other papers in the 21 journals are shown too
 checks = {json.loads(l)["author_id"]: json.loads(l) for l in open(D / "author_checks.jsonl")}
 authors = {json.loads(l)["author_id"]: json.loads(l) for l in open(D / "authors.jsonl")}
+topic_of = {}
+if (D / "map_layout.jsonl").exists():
+    for l in open(D / "map_layout.jsonl"):
+        r = json.loads(l); topic_of[r["work_id"]] = r["topic"]
+_lab = json.load(open(D / "topic_labels.json"))["topics"] if (D / "topic_labels.json").exists() else {}
 scholars = []
 for aid, wids in by_author.items():
-    ps = sorted((papers[w] for w in wids), key=lambda p: (-p["year"], p["title"] or ""))
-    n_ib = len(ps)
+    ps = sorted((allp[w] for w in wids), key=lambda p: (-p["year"], p["title"] or ""))
+    ib_ps = [p for p in ps if p["ib"]]
+    n_ib = len(ib_ps)
     if n_ib < MIN_IB_PAPERS:
         continue
     a, c = authors[aid], checks.get(aid, {})
-    src = c.get("display_source")
+    tcount = Counter(topic_of[p["id"]] for p in ib_ps if p["id"] in topic_of)
+    other_j = Counter(p["journal"] for p in ps if not p["ib"])
     scholars.append({
         "id": aid, "name": a["name"], "orcid": a["orcid"],
-        "inst": c.get("display_inst"),
-        "country": None,
-        "inst_year": c.get("display_year"), "inst_src": src,
-        "n_ib": n_ib, "n_papers": len(ps),
+        "inst": c.get("display_inst"), "country": None,
+        "inst_year": c.get("display_year"), "inst_src": c.get("display_source"),
+        "n_ib": n_ib, "n_papers": len(ps), "ib_share": round(n_ib / len(ps), 2),
         "first_year": min(p["year"] for p in ps), "last_year": max(p["year"] for p in ps),
-        "papers": [dict(p, journal=journals[p["journal"]]["name"]) for p in ps],
+        "topics": [[_lab.get(str(t), ""), slug(_lab.get(str(t), "")), n] for t, n in tcount.most_common(4)],
+        "other_journals": ", ".join(f"{j} ({n})" for j, n in other_j.most_common()),
+        "papers": [dict(p, journal=journals[p["journal"]]["name"]) for p in ib_ps],
+        "other_papers": [dict(p, journal=journals[p["journal"]]["name"]) for p in ps if not p["ib"]],
     })
 scholars.sort(key=lambda s: (-s["n_ib"], s["name"]))
 
@@ -111,7 +121,7 @@ map_files = None
 n_map = 0
 if layout_f.exists():
     import numpy as np
-    L = [json.loads(l) for l in open(layout_f)]
+    L = [r for r in (json.loads(l) for l in open(layout_f)) if r["work_id"] in papers]
     n_map = len(L)
     sc_all = {}
     for l in open(D / "scores.jsonl"):
@@ -426,6 +436,6 @@ if True:
 render("method.html", "method/index.html", page="method", theories=TH["patterns"], journals=jt, decades=decades, coverage=coverage,
        rob=rob, jibs_table=jibs_table, n_other_journals=len(journals) - 7)
 (OUT / "static" / "scholars.json").write_text(json.dumps(
-    [[s["id"], s["name"], s["inst"] or "", s["n_ib"], s["first_year"], s["last_year"]] for s in scholars],
+    [[s["id"], s["name"], s["inst"] or "", s["n_ib"], s["first_year"], s["last_year"], s["ib_share"]] for s in scholars],
     ensure_ascii=False, separators=(",", ":")))
 print(f"built {len(scholars):,} scholar pages; papers {len(papers):,}; mapped {n_map:,}")

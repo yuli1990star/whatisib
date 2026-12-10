@@ -12,13 +12,11 @@
 <p>IB research also appears elsewhere, so we checked {{ n_other_journals }} other journals as well: SMJ, the general flagships of IB's parent disciplines (American Economic Review, Journal of Marketing, Journal of Finance, Journal of Applied Psychology) and nine management journals. A paper from these journals counts as IB when most of the papers closest to it in content are IB-journal papers. Concretely, we take its 20 most similar papers from other journals (a journal never votes for its own papers, so house style cannot decide) and require at least half of them to come from the IB journals. {{ rob.n_vote }} papers qualify this way.</p>
 <p>Book reviews, editorials, comments, replies, errata, indexes and similar items are removed first.</p>
 
-<h3>Robustness: a keyword definition</h3>
-<p>A simpler rule would call a paper IB when its title and abstract use IB vocabulary. Using {{ rob.n_keywords }} terms (international, multinational, foreign, FDI, cross-border, global, country, subsidiary, expatriate, export, emerging market, offshoring, host or home country, institutional or cultural distance, internationalization) and requiring at least two of them:</p>
-<ul>
-<li>{{ rob.vote_with_any_keyword_pct }}% of the papers admitted by the neighbour vote use at least one of these terms, and {{ rob.vote_with_keywords_pct }}% use two or more.</li>
-<li>{{ rob.keyword_with_vote_pct }}% of the papers admitted by the keyword rule are also admitted by the vote.</li>
-</ul>
-<p>The papers the keyword rule adds are mostly economics and finance studies that use cross-country data without engaging IB questions; the papers only the vote admits are mostly IB studies that name a country instead of using the word "international". We therefore use the vote.</p>
+<p>A second condition guards against papers whose neighbours are IB papers only because they share a general subject, such as buyer and seller trust in marketing: the title or abstract must also use at least one of {{ rob.n_keywords }} IB terms (international, multinational, foreign, FDI, cross-border, global, country, subsidiary, expatriate, export, emerging market, offshoring, host or home country, institutional or cultural distance, internationalization). {{ rob.vote_with_any_keyword_pct }}% of the papers admitted by the vote meet it.</p>
+
+<h3>Why not keywords alone?</h3>
+<p>Using the terms alone, with at least two of them, would admit many papers the vote does not: only {{ rob.keyword_with_vote_pct }}% of keyword-only papers are also admitted by the vote. These are mostly economics and finance studies that use cross-country data without engaging IB questions. The vote decides what a paper is about; the terms confirm that it has international content.</p>
+<p>The map layout and the 50 topics were computed on the papers admitted by the vote; papers that fail the IB-term condition were then removed from the map and from all counts.</p>
 
 <h2>How the map is drawn</h2>
 <p>The title and abstract of each paper are turned into a vector of 768 numbers by an open text-embedding model, <a href="https://huggingface.co/BAAI/bge-base-en-v1.5">BAAI/bge-base-en-v1.5</a>, run locally. Papers about similar things get similar vectors. UMAP projects the vectors onto two dimensions for the map. K-means groups the IB papers into 50 topics, and Ward clustering groups the topics into 10 broad areas. Topic names were drafted from each topic's most central papers with the help of an AI assistant and reviewed by hand; the topics and areas themselves come from the data and were not adjusted.</p>

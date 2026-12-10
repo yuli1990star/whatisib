@@ -27,12 +27,15 @@ wi = lambda y: (y - W0) // 5 if W0 <= y <= W1 + 4 else None
 ex = set(json.load(open(D / "exclude_ids.json")))
 S = {json.loads(l)["work_id"]: json.loads(l) for l in open(D / "scores.jsonl")}
 corpus = [json.loads(l) for l in open(D / "corpus.jsonl")]
+import sys; sys.path.insert(0, str(ROOT / "src"))
+from ibdef import is_ib as _is_ib
 def is_ib(w):
-    s = S.get(w["work_id"])
-    return w["group"] in ("ib_anchor", "ib_corpus") or bool(s and s.get("ib_vote") is not None and s["ib_vote"] >= 0.5)
+    return _is_ib(w, S.get(w["work_id"]))
 IB = [w for w in corpus if w["work_id"] not in ex and is_ib(w)]
 ibset = {w["work_id"] for w in IB}
 L = {json.loads(l)["work_id"]: json.loads(l) for l in open(D / "map_layout.jsonl")}
+L = {k: v for k, v in L.items() if k in ibset}
+
 labels = json.load(open(D / "topic_labels.json"))
 TD = json.load(open(D / "topic_details.json"))
 

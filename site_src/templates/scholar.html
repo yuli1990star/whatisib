@@ -6,18 +6,29 @@
 <h1>{{ a.name }}</h1>
 <dl class="facts">
   {% if a.inst %}<dt>Current affiliation</dt><dd>{{ a.inst }}{% if a.country %}, {{ a.country }}{% endif %} <span class="meta">({% if a.inst_src == 'openalex' %}most recent in OpenAlex, {{ a.inst_year }}{% elif a.inst_src == 'orcid' %}from ORCID{% else %}on {{ a.inst_year }} paper{% endif %})</span></dd>{% endif %}
-  <dt>IB papers</dt><dd class="num">{{ a.n_ib }}</dd>
+  <dt>IB papers</dt><dd class="num">{{ a.n_ib }} of {{ a.n_papers }} papers in the 21 journals we cover</dd>
+  <dt>IB share</dt><dd><span class="ibbar" aria-hidden="true"><i style="width:{{ (a.ib_share * 100)|round|int }}%"></i></span> <span class="num">{{ (a.ib_share * 100)|round|int }}%</span> <span class="meta">of their papers in these journals are IB papers</span></dd>
+  {% if a.topics %}<dt>Main IB topics</dt><dd>{% for t in a.topics %}<a href="/themes/{{ t[1] }}/">{{ t[0] }}</a> <span class="meta">({{ t[2] }})</span>{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
   <dt>Active</dt><dd class="num">{{ a.first_year }} to {{ a.last_year }}</dd>
   <dt>Profiles</dt><dd>{% if a.orcid %}<a href="{{ a.orcid }}">ORCID</a>, {% endif %}<a href="https://openalex.org/{{ a.id }}">OpenAlex</a></dd>
 </dl>
-<h2>Papers</h2>
+<h2>IB papers</h2>
 <ul class="papers">
 {% for p in a.papers %}
   <li><div class="t">{% if p.doi %}<a href="{{ p.doi }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</div>
   <div class="meta">{{ p.authors }}. <i>{{ p.journal }}</i>, {{ p.year }}.</div></li>
 {% endfor %}
 </ul>
-<p class="note">Only IB papers are listed: papers in IB journals, and papers elsewhere whose closest neighbours are mostly IB papers. Missing or merged papers usually mean OpenAlex has split or merged author profiles; fixing the OpenAlex profile fixes this page at the next update.</p>
+{% if a.other_papers %}
+<h2>Other papers in our journals</h2>
+<p class="note">Papers in the 21 journals that do not count as IB papers: {{ a.other_journals }}.</p>
+<ul class="papers">
+{% for p in a.other_papers %}<li><div class="t">{% if p.doi %}<a href="{{ p.doi }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</div>
+<div class="meta">{{ p.authors }}. <i>{{ p.journal }}</i>, {{ p.year }}.</div></li>
+{% endfor %}</ul>
+{% endif %}
+<p class="note">IB papers are papers in IB journals, and papers elsewhere whose closest neighbours are mostly IB papers and that use IB terms. Only the 21 journals on the <a href="/method/">Method</a> page are covered, so the IB share describes these journals, not a full publication record.</p>
+<p class="note" hidden>Only IB papers are listed: papers in IB journals, and papers elsewhere whose closest neighbours are mostly IB papers. Missing or merged papers usually mean OpenAlex has split or merged author profiles; fixing the OpenAlex profile fixes this page at the next update.</p>
 <p class="note"><a href="mailto:corrections@whatisib.org?subject={{ ('Correction: ' ~ a.name)|urlencode }}&amp;body={{ ('Page: https://whatisib.org/scholars/' ~ a.id ~ '/\n\nWhat should change:\n')|urlencode }}">Report an error on this page</a></p>
 </div>
 {% endblock %}
