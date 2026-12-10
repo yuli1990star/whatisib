@@ -24,7 +24,7 @@ EVENTS = [
  (2001, "China joins the WTO", r"china'?s (wto )?accession|accession to the wto|china.{0,80}(\bWTO\b|world trade organi[sz]ation)"),
  (2001, "September 11 attacks and terrorism", r"terroris|9/11|september 11"),
  (2004, "EU eastern enlargement", r"(eu|eastern|european union) enlargement|accession countries|new member states"),
- (2008, "Global financial crisis", r"global financial crisis|great recession|financial crisis of 2008|2008 (financial )?crisis|2007.{0,5}2008 crisis|\bGFC\b"),
+ (2008, "Global financial crisis", r"global financial crisis|great recession|financial crisis of 2008|2008 (financial )?crisis|2007.{0,5}2008 crisis|\bGFC\b|great trade collapse|collapse of (global |world |international )?trade|2009 (trade )?collapse"),
  (2010, "European sovereign debt crisis", r"sovereign debt crisis|euro(zone)? crisis|greek (debt )?crisis"),
  (2010, "Arab Spring", r"arab spring"),
  (2011, "Fukushima and the Japan earthquake", r"fukushima|great east japan|t[oō]hoku earthquake"),
@@ -38,10 +38,35 @@ EVENTS = [
  (2020, "COVID-19 pandemic", r"covid|pandemic|coronavirus|sars-cov"),
  (2015, "OECD tax reform (BEPS and global minimum tax)", r"global minimum tax|pillar two|\bBEPS\b|base erosion"),
  (2022, "Russia's invasion of Ukraine", r"invasion of ukraine|war in ukraine|russia.?ukraine (war|conflict)|russo-ukrainian|ukraine war|(russia|russian).{0,15}(invasion|war\b)"),
+ (1939, "Second World War", r"world war (ii|two|2)\b|second world war|post-?war (japan|germany|europe)"),
+ (1977, "US FCPA and the OECD anti-bribery convention", r"foreign corrupt practices act|\bFCPA\b|anti-?bribery convention|convention on combating bribery"),
+ (2000, "US grants China permanent normal trade relations", r"permanent normal trade relations|\bPNTR\b"),
+ (2002, "Sarbanes-Oxley and the Enron-era scandals", r"sarbanes|\bSOX\b|\benron\b|worldcom"),
+ (2005, "Mandatory IFRS adoption", r"\bIFRS\b|international financial reporting standards"),
+ (2008, "Sichuan (Wenchuan) earthquake", r"sichuan earthquake|wenchuan"),
+ (2012, "China-Japan island dispute and boycotts", r"senkaku|diaoyu|anti-japanese (social )?(protest|demonstration|sentiment|boycott|movement)s?|island dispute"),
+ (2016, "Trump election and America First", r"\btrump\b|america first"),
+ (2019, "US-China tech decoupling and export controls", r"huawei|entity list|chips (and science )?act|tech(nology|no)?[- ]?(cold war|decoupling)|semiconductor (export|sanction|war)|export controls? (on|against|targeting) (china|chinese)"),
+ (2022, "Generative AI (ChatGPT)", r"chatgpt|generative (ai|artificial intelligence)|large language models?|\bLLMs?\b|\bGPT-?[34]"),
 ]
 S = {json.loads(l)["work_id"]: json.loads(l) for l in open(D / "scores.jsonl")}
 ex = set(json.load(open(D / "exclude_ids.json")))
 IB = [w for w in (json.loads(l) for l in open(D / "corpus.jsonl")) if w["work_id"] not in ex and is_ib(w, S.get(w["work_id"]))]
+
+CAT = {"Economic and financial crises": ["Collapse of Bretton Woods", "First oil crisis", "Latin American debt crisis", "Asian financial crisis",
+                                          "Russian financial crisis", "Global financial crisis", "European sovereign debt crisis"],
+       "Trade and economic integration": ["Plaza Accord", "Uruguay Round of GATT", "EU single market and Maastricht", "NAFTA", "Founding of the WTO",
+                                          "Introduction of the euro", "US grants China permanent normal trade relations", "China joins the WTO", "EU eastern enlargement"],
+       "Reforms, rules and state policy": ["US FCPA and the OECD anti-bribery convention", "China's reform and opening", "India's economic liberalization",
+                                           "Sarbanes-Oxley and the Enron-era scandals", "Mandatory IFRS adoption", "Belt and Road Initiative",
+                                           "Paris climate agreement", "OECD tax reform (BEPS and global minimum tax)"],
+       "Politics and conflict": ["Second World War", "Fall of the Berlin Wall", "Dissolution of the Soviet Union", "September 11 attacks and terrorism",
+                                 "Arab Spring", "China-Japan island dispute and boycotts", "Annexation of Crimea and sanctions", "Brexit",
+                                 "Rise of populism and deglobalization", "Trump election and America First", "US-China trade war",
+                                 "US-China tech decoupling and export controls", "Russia's invasion of Ukraine"],
+       "Disasters and pandemics": ["Sichuan (Wenchuan) earthquake", "Fukushima and the Japan earthquake", "Rana Plaza collapse", "COVID-19 pandemic"],
+       "Technology": ["Generative AI (ChatGPT)"]}
+CAT_OF = {e: c for c, es in CAT.items() for e in es}
 REV = json.load(open(D / "event_review.json"))
 STUDIED = {(e, w) for e, w, _ in REV["studied"]}; MENTIONED = {(e, w) for e, w, _ in REV["mentioned"]}
 out = []
@@ -57,7 +82,7 @@ for year, name, pat in EVENTS:
     out.append({"year": year, "event": name, "pattern": pat, "n": len(hits), "n_mentioned_only": len(found) - len([w for w in found if (name, w["work_id"]) in STUDIED]), "n_before": sum(1 for w in hits if w["year"] < year),
                 "first_after": after[0] if after else None, "lag": (after[0] - year) if after else None,
                 "peak": max(by, key=by.get) if by else None, "by_year": dict(sorted(by.items())),
-                "examples": [w["title"] for w in sorted(hits, key=lambda w: -w["cited_by_count"])[:3]]})
+                "category": CAT_OF.get(name), "examples": [w["title"] for w in sorted(hits, key=lambda w: -w["cited_by_count"])[:3]]})
 json.dump(out, open(D / "events.json", "w"), indent=1, ensure_ascii=False)
 for e in out:
     print(f"{e['year']} {e['event'][:38]:38s} n={e['n']:4d} before={e['n_before']:3d} first={e['first_after']} peak={e['peak']}  | {e['examples'][0][:70] if e['examples'] else ''}")

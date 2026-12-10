@@ -167,3 +167,51 @@ CHAPTERS = [{'slug': 'what-is-ib',
                 'steps': [{'hl': ['SMJ citing IB journals'],
                            'text': 'In the other direction, the share of SMJ references going to IB journals peaked at {smj_to_ib_peak} in '
                                    '2000 to 2004 and was {smj_to_ib_now} in 2020 to 2024.'}]}]}]
+
+CHAPTERS.append({'slug': 'world-events',
+  'q': 'Which world events has IB studied?',
+  'title': 'World events in IB research',
+  'lede': 'We list {ev_n} events since 1970 that changed the conditions for international business and count the IB papers that study '
+          'each one. {ev_ten} events are studied by ten papers or more; {ev_zero} are studied by none. The first paper usually appears '
+          'about {ev_lag} years after the event.',
+  'stats': [['{ev_n}', 'events'], ['{ev_ten}', 'studied by ten or more IB papers'], ['{ev_lag} years', 'median time to the first paper']],
+  'sections': [{'chart': 'events_early',
+                'title': 'Events from 1970 to 1999 and the IB papers that study them',
+                'caption': 'Diamond: the event. Circles: IB papers that study it, by year of publication; larger circles mean more papers. '
+                           'A paper counts when its title or abstract names the event and a reading shows the event is its subject or '
+                           'research setting, not only background. Hover over a row for the most cited papers.',
+                'steps': [{'hl': [],
+                           'text': 'Each row is one event. The diamond marks when it happened; the circles to its right are IB papers '
+                                   'that study it.'},
+                          {'hl': ['Trade and economic integration'],
+                           'text': 'Among events before 2000, trade agreements drew steady work: the founding of the WTO ({ev_wto} '
+                                   'papers), the GATT and its Uruguay Round ({ev_gatt}), NAFTA ({ev_nafta}) and the euro ({ev_euro}).'},
+                          {'hl': ['Politics and conflict'],
+                           'text': 'The end of communism in Europe was studied quickly: the first papers on the fall of the Berlin Wall '
+                                   'appear within two years. Together with the dissolution of the Soviet Union, these events account '
+                                   'for {ev_wall_soviet} papers.'},
+                          {'hl': ['Economic and financial crises'],
+                           'text': 'The Asian financial crisis is the most studied crisis of this period ({ev_asia} papers), often as '
+                                   'a natural experiment. The oil crises, the Plaza Accord and the Russian crisis of 1998 are not '
+                                   'studied by any IB paper in our data.'},
+                          {'hl': ['Reforms, rules and state policy'],
+                           'text': 'Rules can matter as much as shocks. The US Foreign Corrupt Practices Act of 1977 and the later OECD '
+                                   'anti-bribery convention are studied by {ev_fcpa} papers, from 1980 to today.'}]},
+               {'chart': 'events_late',
+                'title': 'Events from 2000 onward and the IB papers that study them',
+                'caption': 'As above. The most recent years are incomplete because papers take two to three years to be published.',
+                'steps': [{'hl': [],
+                           'text': 'Since 2000 the list is longer, and so are the rows of circles: more events, and more papers on each.'},
+                          {'hl': ['Disasters and pandemics'],
+                           'text': 'The COVID-19 pandemic is the most studied event in our list, with {ev_covid} papers, the first in '
+                                   '2020. Earlier disasters drew few: the Rana Plaza collapse {ev_rana}, the Fukushima disaster none.'},
+                          {'hl': ['Politics and conflict'],
+                           'text': 'Political events now draw the most work: the rise of populism and deglobalization ({ev_pop} papers), '
+                                   'terrorism after 2001 ({ev_terror}), the US-China trade war ({ev_trade}) and technology decoupling '
+                                   '({ev_tech}), Russia\'s invasion of Ukraine ({ev_ukr}) and Brexit ({ev_brexit}).'},
+                          {'hl': ['Economic and financial crises', 'Trade and economic integration'],
+                           'text': 'The global financial crisis is studied by {ev_gfc} papers, many years after it. The European '
+                                   'sovereign debt crisis is not studied by any.'},
+                          {'hl': ['Reforms, rules and state policy', 'Technology'],
+                           'text': 'Among policies, the Belt and Road Initiative draws {ev_bri} papers and mandatory IFRS adoption '
+                                   '{ev_ifrs}; the Paris climate agreement {ev_paris}. Generative AI appears in {ev_ai} papers so far.'}]}]})

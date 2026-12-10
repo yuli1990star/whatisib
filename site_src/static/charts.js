@@ -175,7 +175,45 @@
     return { update };
   }
 
-  const R = { lines, stack, dumbbell, bars };
+
+  // ---------- events: one row per event, a diamond at the event year, circles for the IB papers that study it ----------
+  function events(svgEl, cfg, legendEl) {
+    const rows = cfg.rows, W = 980, rowH = rows.length > 20 ? 21 : 24, m = { t: 30, r: 54, b: 16, l: 330 };
+    svgEl.classList.add("tall");
+    const H = m.t + m.b + rows.length * rowH;
+    const w = W - m.l - m.r, svg = d3.select(svgEl), g = frame(svg, W, H, m);
+    const cats = cfg.cats, CC = ["#E15759", "#4E79A7", "#59A14F", "#F28E2B", "#B07AA1", "#76B7B2"];
+    const col = c => CC[cats.indexOf(c) % CC.length];
+    const x = d3.scaleLinear().domain([cfg.y0, cfg.y1 + 1]).range([0, w]);
+    const maxN = d3.max(rows, r => d3.max(Object.values(r.by_year).concat([0]))) || 1;
+    const rad = d3.scaleSqrt().domain([0, maxN]).range([0, 9]);
+    g.append("g").attr("class", "grid").call(d3.axisTop(x).ticks(8).tickFormat("").tickSize(-rows.length * rowH)).call(s => s.select(".domain").remove());
+    g.append("g").attr("class", "ax").call(d3.axisTop(x).ticks(8).tickFormat(d3.format("d")).tickSize(0)).call(s => s.select(".domain").remove()).selectAll("text").attr("dy", "-.3em");
+    const G = g.append("g").selectAll("g").data(rows).join("g").attr("transform", (r, i) => `translate(0,${i * rowH + rowH / 2})`);
+    G.append("rect").attr("x", -m.l).attr("y", -rowH / 2).attr("width", W).attr("height", rowH).attr("fill", "transparent");
+    G.append("line").attr("x1", 0).attr("x2", w).attr("stroke", "#E4E7E4");
+    G.append("text").attr("class", "lab").attr("x", -12).attr("y", 4).attr("text-anchor", "end").text(r => r.label);
+    G.filter(r => r.year >= cfg.y0).append("path").attr("d", r => `M${x(r.year + 0.5)},-7l5,7l-5,7l-5,-7z`).attr("fill", "#17212B");
+    G.each(function (r) {
+      d3.select(this).selectAll("circle").data(Object.entries(r.by_year)).join("circle")
+        .attr("cx", d => x(+d[0] + 0.5)).attr("r", d => Math.max(2.2, rad(d[1]))).attr("fill", col(r.cat)).attr("fill-opacity", .75)
+        .attr("stroke", "#fff").attr("stroke-width", 1);
+    });
+    G.append("text").attr("class", "lab num").attr("x", w + 10).attr("y", 4).text(r => r.n);
+    G.on("mousemove", (e, r) => showTip(e, `<b>${r.label}</b> (${r.year})<br>${r.n ? `${r.n} IB paper${r.n > 1 ? "s" : ""} study it; first in ${r.first}, most in ${r.peak}.` : "No IB paper in our data studies it."}` +
+        (r.ex.length ? `<br><br>${r.ex.map(t => "\u2022 " + t).join("<br>")}` : ""))).on("mouseleave", hideTip);
+    g.append("text").attr("class", "lab").attr("x", w + 10).attr("y", -12).text("Papers");
+    if (legendEl) legendEl.innerHTML = cats.filter(c => rows.some(r => r.cat === c)).map(c => `<span><i style="background:${col(c)}"></i>${c}</span>`).join("");
+    function update(hl) {
+      hl = hl || [];
+      const on = r => !hl.length || hl.includes(r.cat) || hl.includes(r.label);
+      G.transition().duration(350).attr("opacity", r => on(r) ? 1 : 0.22);
+      G.select("text.lab").classed("hl", r => hl.length && on(r));
+    }
+    update(cfg.hl);
+    return { update };
+  }
+  const R = { lines, stack, dumbbell, bars, events };
   window.WIBcharts = R;
 
   // ---------- wire up scroll-driven sections ----------

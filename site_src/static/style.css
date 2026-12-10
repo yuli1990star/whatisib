@@ -262,3 +262,10 @@ details summary { cursor: pointer; color: var(--ib); font: 400 .9rem var(--sans)
 @media (max-width: 1000px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .story.cardstory .stage { position: relative; height: auto; top: 0; } }
 .story.cardstory .stage { height: auto; }
 .cardstory .cards { padding: 1.2rem; gap: 1.1rem; }
+.mcited { position: absolute; left: 3.6rem; bottom: .8rem; background: rgba(255,255,255,.95); border: 1px solid var(--rule); border-radius: 4px; padding: .6rem .8rem; font: 400 .82rem/1.4 var(--sans); max-width: 15rem; z-index: 4; }
+.mcited h4 { margin: 0; font: 600 .82rem var(--sans); }
+.mcited p { margin: 0 0 .3rem; font-size: .72rem; }
+.mcited ol { margin: 0; padding-left: 1.2rem; }
+.mcited button { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule); cursor: pointer; }
+.mcited button:hover { color: var(--ib); }
+.graphic svg.tall { max-height: 74vh; }

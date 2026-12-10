@@ -58,6 +58,17 @@ def printed_inst(insts, raw):
         good = [n for n in pool if not _BAD_INST.search(n)]
         if good: return good[0]
     return names[0]
+# names OpenAlex prints family name first, put back in the order the publisher deposited (see 07f)
+_name_fix = {}
+if (D / "crossref_names.json").exists():
+    import unicodedata as _udx
+    _nx = lambda n: " ".join(_udx.normalize("NFKD", n or "").encode("ascii", "ignore").decode().lower().replace("-", " ").replace(".", " ").split())
+    _oa_names = {json.loads(l)["author_id"]: json.loads(l)["name"] for l in open(D / "authors.jsonl")}
+    for _a, _nm in json.load(open(D / "crossref_names.json")).items():
+        _o = _oa_names.get(_a, "")
+        if _nx(_o).split() != _nx(_nm).split() and sorted(_nx(_o).split()) == sorted(_nx(_nm).split()):
+            _bn = {_nx(t): t for t in _o.split()}
+            _name_fix[_a] = " ".join(_bn.get(t, t) for t in _nx(_nm).split())
 papers, allp, by_author, authorship = {}, {}, defaultdict(list), {}
 merge = json.load(open(D / "author_merge.json"))
 # ---- keep a merge of two OpenAlex profiles only when the papers support it:
@@ -134,7 +145,7 @@ for l in open(D / "corpus.jsonl"):
         continue
     sc = scores.get(w["work_id"])
     is_ib = _is_ib(w, sc)
-    names = [a["name"] for a in w["authors"]]
+    names = [_name_fix.get(a.get("author_id"), a["name"]) for a in w["authors"]]
     rec = {"title": w["title"], "doi": w["doi"], "year": w["year"], "journal": w["journal"],
            "authors": ", ".join(names[:6]) + (" et al." if len(names) > 6 else ""),
            "ib": is_ib, "has_abs": bool(w["abstract"]), "id": w["work_id"]}
@@ -282,6 +293,29 @@ def latest_affiliation(aid):
             if e["start"] > (c.get("display_year") or 0):
                 return {"display_inst": e["org"], "display_year": e["start"], "display_source": "orcid"}
     return c
+_orc_name = {}
+if (D / "orcid_names.jsonl").exists():
+    for l in open(D / "orcid_names.jsonl"):
+        r = json.loads(l); _orc_name[r["orcid"]] = (r["given"] or "").strip() + " " + (r["family"] or "").strip()
+_cr_names = {}
+if (D / "crossref_names.json").exists():
+    _cr_names = json.load(open(D / "crossref_names.json"))
+_reorder_candidates = {}
+def display_name(aid, oa_name):
+    """OpenAlex sometimes prints a name family name first ('Li Yu' for Yu Li). When the scholar's verified ORCID
+    record gives the same words in another order, the publisher's own record of one of their papers (Crossref)
+    decides the order. Spelling, accents and capitals stay as OpenAlex has them."""
+    o = verified_orcid(aid)
+    on = _orc_name.get(o, "").strip() if o else ""
+    toks = oa_name.split()
+    if not on or sorted(_n1(on).split()) != sorted(_n1(oa_name).split()) or _n1(on).split() == _n1(oa_name).split():
+        return oa_name
+    w = next((x for x in by_author[aid] if allp[x].get("doi")), None)
+    if w: _reorder_candidates[aid] = (allp[w]["doi"], oa_name)
+    cr = _cr_names.get(aid)
+    if not cr or sorted(_n1(cr).split()) != sorted(_n1(oa_name).split()): return oa_name
+    by_norm = {_n1(t): t for t in toks}
+    return " ".join(by_norm.get(t, t) for t in _n1(cr).split())
 split_ids_base_ok = lambda aid: aid not in orcid_wrong
 # ---- scholars: listed with >= 1 IB paper; their other papers in the 21 journals are shown too
 checks = {json.loads(l)["author_id"]: json.loads(l) for l in open(D / "author_checks.jsonl")}
@@ -305,7 +339,7 @@ for aid, wids in by_author.items():
     tcount = Counter(topic_of[p["id"]] for p in ib_ps if p["id"] in topic_of)
     other_j = Counter(p["journal"] for p in ps if not p["ib"])
     scholars.append({
-        "id": aid, "name": a["name"], "orcid": ("https://orcid.org/" + verified_orcid(aid)) if verified_orcid(aid) else None, "split": aid in split_ids,
+        "id": aid, "name": display_name(aid, a["name"]), "orcid": ("https://orcid.org/" + verified_orcid(aid)) if verified_orcid(aid) else None, "split": aid in split_ids,
         "inst": c.get("display_inst"), "country": None,
         "inst_year": c.get("display_year"), "inst_src": c.get("display_source"),
         "n_ib": n_ib, "n_papers": len(ps), "ib_share": round(n_ib / len(ps), 2),
@@ -373,6 +407,18 @@ if layout_f.exists():
                             "n": int((rarr == k).sum())})
     W = [papers[r["work_id"]] for r in L]
     FL = json.load(open(D / "site" / "flags.json")) if (D / "site" / "flags.json").exists() else {}
+    # citations among the mapped papers, as offsets plus targets (each paper's references that are on the map)
+    _mi = {r["work_id"]: k for k, r in enumerate(L)}
+    _refs = {}
+    for l in open(D / "corpus.jsonl"):
+        w = json.loads(l)
+        if w["work_id"] in _mi: _refs[_mi[w["work_id"]]] = sorted({_mi[x] for x in (w["referenced_works"] or []) if x in _mi and _mi[x] != _mi[w["work_id"]]})
+    cite_off, cite_to = [0], []
+    for k in range(n_map):
+        cite_to += _refs.get(k, []); cite_off.append(len(cite_to))
+    def _short(w):
+        a = (w["authors"] or "").split(",")[0].strip().split()
+        return f"{a[-1] if a else ''} {w['year']}".strip()
     CH = 2000
     map_files = {
         "points": {"n": n_map, "x": qx.tolist(), "y": qy.tolist(), "t": tarr.tolist(),
@@ -381,6 +427,7 @@ if layout_f.exists():
                    "journals": [{"abbr": j, "name": journals[j]["name"], "group": journals[j]["group"]} for j in jlist],
                    "topics": topics_out, "regions": sorted(regions_out, key=lambda r: -r["n"])},
         "meta": [[[w["title"], w["authors"], w["doi"]] for w in W[s:s + CH]] for s in range(0, n_map, CH)],
+        "cites": {"o": cite_off, "e": cite_to, "lb": [_short(w) for w in W]},
     }
 site = {
     "n_papers_fmt": f"{len(papers):,}", "n_mapped_fmt": f"{n_map:,}", "n_journals": len(cov), "n_map_journals": len(cov),
@@ -415,6 +462,7 @@ def render(tpl, path, **kw):
 if map_files:
     (OUT / "static" / "map" / "meta").mkdir(parents=True)
     (OUT / "static" / "map" / "points.json").write_text(json.dumps(map_files["points"], separators=(",", ":")))
+    (OUT / "static" / "map" / "cites.json").write_text(json.dumps(map_files["cites"], ensure_ascii=False, separators=(",", ":")))
     for k, chunk in enumerate(map_files["meta"]):
         (OUT / "static" / "map" / "meta" / f"{k}.json").write_text(json.dumps(chunk, ensure_ascii=False, separators=(",", ":")))
 # ---- themes
@@ -527,6 +575,21 @@ N = {
  "dyncap_now": P(TH["share"]["Dynamic capabilities"][-1], 1),
  "team_1975": f"{GE['mean_authors'][0]:.1f}", "team_2020": f"{GE['mean_authors'][-1]:.1f}",
 }
+EV = json.load(open(D / "events.json"))
+_ev = {e["event"]: e for e in EV}
+_evn = lambda name: _ev[name]["n"]
+import statistics as _st
+N.update({
+ "ev_n": len(EV), "ev_zero": sum(1 for e in EV if e["n"] == 0), "ev_ten": sum(1 for e in EV if e["n"] >= 10),
+ "ev_lag": f"{_st.median([e['lag'] for e in EV if e['lag'] is not None]):.0f}",
+ "ev_papers": f"{sum(e['n'] for e in EV):,}",
+ "ev_wall_soviet": _evn("Fall of the Berlin Wall") + _evn("Dissolution of the Soviet Union"),
+ **{k: _evn(v) for k, v in {"ev_wto": "Founding of the WTO", "ev_gatt": "Uruguay Round of GATT", "ev_nafta": "NAFTA", "ev_euro": "Introduction of the euro",
+     "ev_asia": "Asian financial crisis", "ev_soviet": "Dissolution of the Soviet Union", "ev_wall": "Fall of the Berlin Wall", "ev_fcpa": "US FCPA and the OECD anti-bribery convention",
+     "ev_covid": "COVID-19 pandemic", "ev_pop": "Rise of populism and deglobalization", "ev_trade": "US-China trade war", "ev_tech": "US-China tech decoupling and export controls",
+     "ev_ukr": "Russia's invasion of Ukraine", "ev_gfc": "Global financial crisis", "ev_terror": "September 11 attacks and terrorism", "ev_bri": "Belt and Road Initiative",
+     "ev_brexit": "Brexit", "ev_paris": "Paris climate agreement", "ev_rana": "Rana Plaza collapse", "ev_ai": "Generative AI (ChatGPT)", "ev_ifrs": "Mandatory IFRS adoption"}.items()},
+})
 fill = lambda t: t.format(**N)
 win_ok = lambda arr, ws: arr
 def chart_cfg(name):
@@ -566,6 +629,13 @@ def chart_cfg(name):
         ser = {r: GE["share"][GE["regions"].index(r)] for r in keep}
         ser["Rest of the world"] = [round(1 - sum(GE["share"][GE["regions"].index(r)][i] for r in keep), 4) for i in range(len(GE["windows"]))]
         return {"kind": "stack", "x": GE["windows"], "series": ser, "normalize": True, "window": True}
+    if name in ("events_early", "events_late"):
+        cats = ["Economic and financial crises", "Trade and economic integration", "Reforms, rules and state policy", "Politics and conflict",
+                "Disasters and pandemics", "Technology"]
+        sel = [e for e in EV if (e["year"] < 2000) == (name == "events_early")]
+        return {"kind": "events", "y0": 1970 if name == "events_early" else 1998, "y1": GR["partial_year"], "cats": cats,
+                "rows": [{"label": e["event"], "year": e["year"], "n": e["n"], "by_year": e["by_year"], "cat": e["category"],
+                          "first": e["first_after"], "peak": e["peak"], "ex": e["examples"][:3]} for e in sel]}
     if name == "collab":
         return {"kind": "bars", "x": [str(w) for w in GE["windows"]], "series": {"Cross-country co-authorship": GE["cross_country"]}, "colour": "#00b894"}
 for i, c in enumerate(CHAPTERS):
@@ -706,4 +776,5 @@ render("method.html", "method/index.html", page="method", theories=TH["patterns"
 (OUT / "static" / "scholars.json").write_text(json.dumps(
     [[s["id"], s["name"], s["inst"] or "", s["n_ib"], s["first_year"], s["last_year"], s["ib_share"]] for s in scholars],
     ensure_ascii=False, separators=(",", ":")))
+json.dump(_reorder_candidates, open(D / "name_order_candidates.json", "w"), ensure_ascii=False)
 print(f"built {len(scholars):,} scholar pages; papers {len(papers):,}; mapped {n_map:,}")

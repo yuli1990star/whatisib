@@ -8,6 +8,18 @@
   try { D = await (await fetch("/static/map/points.json")).json(); } catch { return; }
   box.querySelector(".pending")?.remove();
   let GR = null; fetch("/static/map/groups.json").then(r => r.json()).then(j => { GR = j; });
+  // citations among mapped papers: CSR offsets (o) and targets (e); in-degree and citing lists derived here
+  let CT = null, IND = null, INO = null, INE = null, citeOn = true;
+  fetch("/static/map/cites.json").then(r => r.json()).then(c => {
+    const n = c.o.length - 1; IND = new Int32Array(n);
+    for (const t of c.e) IND[t]++;
+    INO = new Int32Array(n + 1); for (let i = 0; i < n; i++) INO[i + 1] = INO[i] + IND[i];
+    INE = new Int32Array(c.e.length); const fill = INO.slice(0, n);
+    for (let s = 0; s < n; s++) for (let k = c.o[s]; k < c.o[s + 1]; k++) INE[fill[c.e[k]]++] = s;
+    CT = c; draw();
+  }).catch(() => {});
+  const refsOf = i => CT ? CT.e.slice(CT.o[i], CT.o[i + 1]) : [];
+  const citersOf = i => INE ? INE.slice(INO[i], INO[i + 1]) : [];
   const regionOf = D.topics.map(t => t.region);
   const N = D.n, X = D.x, Y = D.y, YR = D.yr, J = D.j, T = D.t, P = D.p, F = D.f || [];
   const G = D.journals.map(j => j.group);
@@ -17,6 +29,8 @@
   const card = Object.assign(document.createElement("div"), { className: "card" });
   const zoom = Object.assign(document.createElement("div"), { className: "zoom", innerHTML: `<button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button>` });
   box.append(tip, card, zoom);
+  const mlist = bar ? Object.assign(document.createElement("div"), { className: "mcited" }) : null;
+  if (mlist) box.append(mlist);
 
   // ---- state
   let colourBy = "topic", maxYear = D.y1, minYear = D.y0, flagMask = 0, query = null, matches = null;
@@ -39,6 +53,8 @@
         <label class="chip"><input type="checkbox" data-flag="8"> Rising topics</label>
         <label class="chip"><input type="checkbox" data-flag="4"> Recent (2020+)</label>
         <label class="chip"><input type="checkbox" data-grp="other"> Only outside IB journals</label></fieldset>
+      <fieldset><legend>Citations</legend>
+        <label class="chip"><input type="checkbox" id="cites" checked> Size by citations, links on hover</label></fieldset>
       <span class="count-pill" id="mcount"></span>`;
   } else {
     const ctl = document.createElement("div");
@@ -86,9 +102,40 @@
       }
       if (ghost.length < N) { ctx.fillStyle = "rgba(160,168,164,.18)"; for (const i of ghost) ctx.fillRect(sx(i) - r / 2, sy(i) - r / 2, r, r); }
       const fg = !paperMode() ? (hotG || pickG) : null;
+      const sized = citeOn && IND, pm = paperMode();
+      const rad = i => sized ? r * (1 + Math.min(pm ? 4 : 2.2, Math.sqrt(IND[i]) / (pm ? 4 : 6))) : r;
+      const focus = pm ? (picked >= 0 ? picked : hot) : -1;
+      const linked = new Set();
+      if (focus >= 0 && citeOn && CT) {
+        const fx = sx(focus), fy = sy(focus);
+        ctx.lineWidth = 1;
+        for (const [list, col] of [[refsOf(focus), "rgba(78,121,167,.45)"], [citersOf(focus), "rgba(242,142,43,.5)"]]) {
+          ctx.strokeStyle = col; ctx.beginPath();
+          for (const j of list) { if (!visible(j)) continue; linked.add(j); ctx.moveTo(fx, fy); ctx.lineTo(sx(j), sy(j)); }
+          ctx.stroke();
+        }
+      }
       for (const [c, idx] of buckets) { ctx.fillStyle = c;
-        for (const i of idx) { ctx.globalAlpha = fg && groupOf(i) !== fg ? 0.12 : 0.85; ctx.fillRect(sx(i) - r / 2, sy(i) - r / 2, r, r); } }
+        for (const i of idx) {
+          ctx.globalAlpha = fg && groupOf(i) !== fg ? 0.12 : focus >= 0 && citeOn && CT ? (i === focus || linked.has(i) ? 0.95 : 0.18) : 0.85;
+          const rr = rad(i);
+          if (pm && sized) { ctx.beginPath(); ctx.arc(sx(i), sy(i), rr / 2, 0, 7); ctx.fill(); }
+          else ctx.fillRect(sx(i) - rr / 2, sy(i) - rr / 2, rr, rr);
+        } }
       ctx.globalAlpha = 1;
+      // most cited papers in the current view: list in the corner, labels on the map when zoomed in to papers
+      if (mlist && sized) {
+        const inView = [];
+        for (let i = 0; i < N; i++) { if (!visible(i)) continue; const x = sx(i), y = sy(i); if (x >= 0 && y >= 0 && x <= W && y <= H) inView.push(i); }
+        inView.sort((a, b) => IND[b] - IND[a]);
+        const top = inView.slice(0, 8);
+        mlist.innerHTML = `<h4>Most cited in this view</h4><p class="meta">Citations from other papers on the map</p><ol>${top.map(i => `<li><button data-i="${i}">${esc(CT.lb[i])}</button> <span class="meta">${IND[i].toLocaleString("en")}</span></li>`).join("")}</ol>`;
+        if (pm) {
+          ctx.font = "600 11px Sans, sans-serif"; ctx.textAlign = "left"; ctx.lineJoin = "round";
+          for (const i of inView.slice(0, 12)) { const x = sx(i) + rad(i) / 2 + 3, y = sy(i) + 4;
+            ctx.lineWidth = 3; ctx.strokeStyle = "rgba(246,247,244,.9)"; ctx.strokeText(CT.lb[i], x, y); ctx.fillStyle = "#17212B"; ctx.fillText(CT.lb[i], x, y); }
+        }
+      }
       const cnt = document.getElementById("mcount"); if (cnt) cnt.textContent = `${n.toLocaleString("en")} papers shown`;
       // labels: areas when zoomed out, topics when zoomed in
       const zoomed = scale > (Math.min(W, H) / 65535) * 2.2;
@@ -108,7 +155,7 @@
         ctx.lineWidth = 4; ctx.strokeStyle = "rgba(236,239,235,.92)"; ctx.strokeText(l.label, x, y);
         ctx.fillStyle = "#17212B"; ctx.fillText(l.label, x, y);
       }
-      if (paperMode()) for (const [i, lw] of [[hot, 1.5], [picked, 2.5]]) if (i >= 0) { ctx.beginPath(); ctx.arc(sx(i), sy(i), r + 3, 0, 7); ctx.lineWidth = lw; ctx.strokeStyle = "#17212B"; ctx.stroke(); }
+      if (paperMode()) for (const [i, lw] of [[hot, 1.5], [picked, 2.5]]) if (i >= 0) { ctx.beginPath(); ctx.arc(sx(i), sy(i), rad(i) / 2 + 3, 0, 7); ctx.lineWidth = lw; ctx.strokeStyle = "#17212B"; ctx.stroke(); }
     });
   }
 
@@ -154,9 +201,9 @@
     }
     canvas.style.cursor = "";
     if (i !== hot) { hot = i; draw(); }
-    if (i < 0) { tip.style.display = "none"; return; }
+    if (i < 0 || i === picked) { tip.style.display = "none"; return; }
     const m = await info(i); if (hot !== i) return;
-    tip.innerHTML = `<b>${esc(m[0])}</b>${D.journals[J[i]].abbr}, ${YR[i]}`; tip.style.display = "block";
+    tip.innerHTML = `<b>${esc(m[0])}</b>${D.journals[J[i]].abbr}, ${YR[i]}` + (IND ? `<br>Cited by ${IND[i].toLocaleString("en")} papers on the map; cites ${CT.o[i + 1] - CT.o[i]}. <span style="color:#F9B26B">Orange</span> lines lead to citing papers, <span style="color:#9BB8D8">blue</span> to cited ones.` : ""); tip.style.display = "block";
     tip.style.left = Math.min(mx + 14, W - tip.offsetWidth - 8) + "px"; tip.style.top = Math.min(my + 14, H - tip.offsetHeight - 8) + "px";
   });
   canvas.addEventListener("pointerup", async e => {
@@ -173,6 +220,7 @@
     const m = await info(picked), t = D.topics[T[picked]];
     card.innerHTML = `<button aria-label="Close">\u00d7</button><h3>${esc(m[0])}</h3><div>${esc(m[1])}</div>
       <div class="meta">${D.journals[J[picked]].name}, ${YR[picked]}. Topic: <a href="/themes/${t.slug}/">${esc(t.label)}</a></div>
+      ${IND ? `<div class="meta">Cited by ${IND[picked].toLocaleString("en")} papers on the map; cites ${CT.o[picked + 1] - CT.o[picked]} of them.</div>` : ""}
       ${m[2] ? `<p style="margin:.5rem 0 0"><a href="${esc(m[2])}" target="_blank" rel="noopener">Read at the publisher</a></p>` : ""}`;
     card.style.display = "block"; card.querySelector("button").onclick = () => { card.style.display = "none"; picked = -1; draw(); };
   });
@@ -218,6 +266,7 @@
     if (t.name === "col") colourBy = t.value;
     if (t.dataset.flag) flagMask = [...root.querySelectorAll("[data-flag]:checked")].reduce((a, c) => a | +c.dataset.flag, 0);
     if (t.dataset.grp) groups = t.checked ? new Set(["other"]) : new Set(["ib", "other"]);
+    if (t.id === "cites") { citeOn = t.checked; if (mlist) mlist.style.display = citeOn ? "" : "none"; }
     draw();
   });
   const yr = root.querySelector("#yr"); if (yr) yr.addEventListener("input", () => { maxYear = +yr.value; root.querySelector("#yrv").textContent = maxYear; draw(); });
@@ -231,5 +280,12 @@
       matches = new Set(); all.forEach((t, i) => { if (s.split(/\s+/).every(w => t.includes(w))) matches.add(i); }); draw();
     }, 200); });
   }
+  // click a paper in the "most cited" list: zoom to it and open its card
+  if (mlist) mlist.addEventListener("click", e => {
+    const b = e.target.closest("button[data-i]"); if (!b) return;
+    const i = +b.dataset.i, target = Math.max(scale, base() * 6);
+    scale = target; tx = W / 2 - X[i] * scale; ty = H / 2 - Y[i] * scale; hot = i;
+    canvas.dispatchEvent(new PointerEvent("pointerup", { clientX: canvas.getBoundingClientRect().left + W / 2, clientY: canvas.getBoundingClientRect().top + H / 2, pointerId: 99 }));
+  });
   new ResizeObserver(resize).observe(box);
 })();

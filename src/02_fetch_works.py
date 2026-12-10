@@ -148,17 +148,20 @@ def slim(w, abbrev):
     }
 
 
-def fetch_journal(abbrev, source_id):
+def fetch_journal(abbrev, source_id, types="article", append=False):
     """Cursor-paginate one journal. OpenAlex caps offset pagination at 10k
     records, so cursor paging is not optional here -- SMJ alone blows past it."""
     out_path = OUTDIR / f"{abbrev}.jsonl"
     cursor, n, n_missing = "*", 0, 0
 
-    with out_path.open("w", encoding="utf-8") as fh:
+    seen = set()
+    if append and out_path.exists():
+        seen = {json.loads(l)["work_id"] for l in out_path.open(encoding="utf-8")}
+    with out_path.open("a" if append else "w", encoding="utf-8") as fh:
         while True:
             data = get(f"{API}/works", {
                 "filter": (f"primary_location.source.id:{source_id},"
-                           f"type:article,"
+                           f"type:{types},"
                            f"publication_year:{START_YEAR}-{END_YEAR}"),
                 "select": SELECT,
                 "per_page": 200,
@@ -169,6 +172,8 @@ def fetch_journal(abbrev, source_id):
                 break
             for w in results:
                 rec = slim(w, abbrev)
+                if rec["work_id"] in seen:
+                    continue
                 n_missing += rec["needs_abstract_patch"]
                 fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
                 n += 1
@@ -185,6 +190,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", type=str, default=None,
                     help="comma-separated abbrevs, e.g. JIBS,SMJ")
+    ap.add_argument("--types", type=str, default="article",
+                    help="OpenAlex work types, e.g. article or review (OpenAlex files some research articles as review)")
+    ap.add_argument("--append", action="store_true", help="add to the existing files instead of replacing them")
     args = ap.parse_args()
 
     if not SOURCES.exists():
@@ -199,7 +207,11 @@ def main():
         if abbrev not in wanted:
             continue
         print(f"\n[{abbrev}] {s['display_name']}")
-        info = fetch_journal(abbrev, s["openalex_id"])
+        info = fetch_journal(abbrev, s["openalex_id"], args.types, args.append)
+        if args.append:
+            old = manifest.get(abbrev, {})
+            info = {**info, "n": old.get("n", 0) + info["n"], "n_needs_patch": old.get("n_needs_patch", 0) + info["n_needs_patch"],
+                    "types": sorted(set(old.get("types", ["article"])) | {args.types})}
         pct = 100 * (1 - info["n_needs_patch"] / info["n"]) if info["n"] else 0
         print(f"      done: {info['n']} records, "
               f"{pct:.1f}% with usable abstract")
