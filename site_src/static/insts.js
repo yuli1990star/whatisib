@@ -76,7 +76,7 @@
   for (const el of [y0in, y1in]) el.addEventListener("input", () => { syncY(); page = 0; view(); });
   boxes.forEach(b => b.addEventListener("change", () => { document.querySelectorAll("#ijr .jquick button").forEach(x => x.setAttribute("aria-pressed", "false")); syncJ(); page = 0; view(); }));
   document.querySelectorAll("#ijr .jquick button").forEach(bt => bt.addEventListener("click", () => {
-    const q = bt.dataset.q; boxes.forEach(b => b.checked = q === "all" || (q === "ib") === IB.has(+b.value));
+    const q = bt.dataset.q; boxes.forEach(b => b.checked = q !== "none" && (q === "all" || (q === "ib") === IB.has(+b.value)));
     document.querySelectorAll("#ijr .jquick button").forEach(x => x.setAttribute("aria-pressed", x === bt)); syncJ(); page = 0; view(); }));
   syncY();
   $("iq").addEventListener("input", () => { page = 0; view(); });

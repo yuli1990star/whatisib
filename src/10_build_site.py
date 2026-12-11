@@ -207,6 +207,61 @@ for w in _corpus:
         filled[(w["work_id"], k)] = sid
         SYN.setdefault(sid, {"author_id": sid, "name": a["name"], "orcid": ("https://orcid.org/" + o) if o else None})
 print("authorships given a person by ORCID or by name and institution:", sum(1 for v in filled.values() if v.startswith("Z")), "new people:", len(SYN))
+# ---- names as printed on the papers (OpenAlex raw_author_name, data/bylines.json from 07i_bylines.py)
+_BYLINES = json.load(open(D / "bylines.json")) if (D / "bylines.json").exists() else {}
+_BYL = defaultdict(list)          # author id -> [(year, name as printed)]
+def _latin_ok(s):
+    return all(not ch.isalpha() or unicodedata.name(ch, "").startswith("LATIN") for ch in s)
+def _clean_byline(s):
+    s = " ".join((s or "").replace("\u00a0", " ").split()).strip(" ,;*")
+    if not s: return ""
+    if "," in s:                                   # "Buckley, Peter J." -> "Peter J. Buckley"
+        fam, _, giv = s.partition(","); s = (giv.strip() + " " + fam.strip()).strip()
+    if s.isupper() or s.islower():                 # "PETER J. BUCKLEY" -> "Peter J. Buckley"
+        s = " ".join(t[:1].upper() + t[1:].lower() if len(t) > 2 else t.upper() for t in s.split())
+    # single initials get a full stop, and run-together initials are spaced: "Peter J Buckley", "P.J. Buckley"
+    out = []
+    for t in s.split():
+        if re.fullmatch(r"(?:[A-Z]\.)+[A-Z]", t): t = t + "."                  # "C.P" -> "C.P."
+        m = re.fullmatch(r"((?:[A-Z]\.)+)([A-Z][a-z'\u00C0-\u024F-]+)", t)
+        if m: out += [x + "." for x in m.group(1).split(".") if x] + [m.group(2)]
+        elif re.fullmatch(r"(?:[A-Z]\.){2,}", t): out += [x + "." for x in t.split(".") if x]
+        elif re.fullmatch(r"[A-Z]", t): out.append(t + ".")
+        else: out.append(t)
+    return " ".join(out)
+def _fold_name(s):
+    return "".join(c for c in unicodedata.normalize("NFD", s or "") if not unicodedata.combining(c)).lower().replace("-", " ")
+def _same_person(byline, name):
+    """The printed name and the profile name share the family name (any word of four or more letters in common,
+    or the last word), so a misplaced byline cannot rename someone."""
+    a = re.findall(r"[a-z']+", _fold_name(byline)); b = re.findall(r"[a-z']+", _fold_name(name))
+    if not a or not b: return False
+    return a[-1] in b or b[-1] in a or bool({x for x in a if len(x) >= 4} & {x for x in b if len(x) >= 4})
+_ROMAN = {"II", "III", "IV", "Jr.", "Sr.", "Jr", "Sr"}
+def _clean_ok(f):
+    """A printed name we can show as it is: two to five words, no word in capitals, no stray lower-case words."""
+    t = f.split()
+    if not 2 <= len(t) <= 5 or "," in f: return False
+    for x in t:
+        if x in _ROMAN: continue
+        if len(x) >= 3 and sum(c.isupper() for c in x) >= 3: return False
+        if x[0].islower() and x.lower() not in _PART_N: return False
+    return True
+_PART_N = {"van", "von", "de", "da", "del", "della", "di", "du", "le", "la", "dos", "das", "der", "den", "ter", "ten", "al", "el", "e", "y"}
+def byline_name(aid, oa_name):
+    """The way the scholar signs papers: the most frequent printed form, preferring forms that spell out a given name;
+    ties go to the most recent paper."""
+    forms = Counter(); last = {}
+    for y, raw in _BYL.get(aid, []):
+        if not _latin_ok(raw) or not _same_person(raw, oa_name): continue
+        f = _clean_byline(raw)
+        if not _clean_ok(f): continue
+        forms[f] += 1; last[f] = max(last.get(f, 0), y)
+    if not forms: return None
+    # prefer forms with at least one given name written out ("S. Tamer Cavusgil" over "S. T. Cavusgil")
+    full = {f: n for f, n in forms.items() if any(not re.fullmatch(r"[A-Z]\.", x) for x in f.split()[:-1])}
+    pool = full or forms
+    return max(pool, key=lambda f: (pool[f], last[f]))
 for l in open(D / "corpus.jsonl"):
     w = json.loads(l)
     if w["work_id"] in EXCLUDE:
@@ -218,8 +273,12 @@ for l in open(D / "corpus.jsonl"):
     _keep = [k for k, a in enumerate(w["authors"]) if not (_nonlat(a["name"]) > 1 and a.get("author_id") not in _latin)
              and not _NOTPERSON.search(a["name"])]
     _fill = {(w["work_id"], j): filled[(w["work_id"], k)] for j, k in enumerate(_keep) if (w["work_id"], k) in filled}
+    _blo = _BYLINES.get(w["work_id"]) or []
+    _blk = [_blo[k] for k in _keep] if len(_blo) == len(w["authors"]) else []
     w = dict(w, authors=[w["authors"][k] for k in _keep])
-    names = [_name_fix.get(a.get("author_id"), a["name"]) for a in w["authors"]]
+    _blp = _blk
+    names = [(_cb if k < len(_blp) and _blp[k] and _latin_ok(_blp[k]) and _same_person(_blp[k], a["name"]) and _clean_ok(_cb := _clean_byline(_blp[k])) else None) or _name_fix.get(a.get("author_id"), a["name"])
+             for k, a in enumerate(w["authors"])]
     rec = {"title": w["title"], "doi": w["doi"], "year": w["year"], "journal": w["journal"],
            "authors": ", ".join(names[:6]) + (" et al." if len(names) > 6 else ""),
            "ib": is_ib, "has_abs": bool(w["abstract"]), "id": w["work_id"], "names": names[:6], "more": len(names) > 6}
@@ -230,8 +289,10 @@ for l in open(D / "corpus.jsonl"):
     ids_here = [merge.get(a.get("author_id"), a.get("author_id")) or _fill.get((w["work_id"], k)) for k, a in enumerate(w["authors"])]
     ids_here = [_HMERGE.get(x, x) for x in ids_here]
     rec["aids"] = ids_here[:6]
+    _bl = _blk
     for k, a in enumerate(w["authors"]):
         aid = ids_here[k]
+        if aid and k < len(_bl) and _bl[k]: _BYL[aid].append((w["year"], _bl[k]))
         if aid and aid not in seen:
             seen.add(aid); by_author[aid].append(w["work_id"])
             insts = a.get("institutions") or []
@@ -385,6 +446,8 @@ def display_name(aid, oa_name):
     """OpenAlex sometimes prints a name family name first ('Li Yu' for Yu Li). When the scholar's verified ORCID
     record gives the same words in another order, the publisher's own record of one of their papers (Crossref)
     decides the order. Spelling, accents and capitals stay as OpenAlex has them."""
+    _bn = byline_name(aid, oa_name)
+    if _bn: return _bn
     if aid in _latin: return _latin[aid]
     # names printed family name first with initials last ("Geraghty James A.") become "James A. Geraghty"
     _t = oa_name.split()
@@ -453,6 +516,15 @@ for s in scholars:
         if others: _rev.append({"new": [s["id"], s["name"], s["inst"], [p["title"] for p in s["papers"]][:2]],
                                 "existing": [[o["id"], o["name"], o["inst"], o["n_ib"]] for o in others]})
 json.dump(_rev, open(D / "new_people_review.json", "w"), ensure_ascii=False, indent=1)
+# for review: everything needed to spot one person split across several profiles
+_sinst = defaultdict(set)
+for (wid, aid), v in authorship.items():
+    if v[3]: _sinst[aid].add(v[3])
+json.dump([{"id": s["id"], "name": s["name"], "orcid": s["orcid"], "n_ib": s["n_ib"], "first": s["first_year"], "last": s["last_year"],
+            "inst": s["inst"], "insts": sorted(_sinst.get(s["id"], ())), "papers": [p["id"] for p in s["papers"] + s["other_papers"]],
+            "co": sorted({a for p in s["papers"] + s["other_papers"] for a in (p.get("aids") or []) if a and a != s["id"]}),
+            "titles": [[p["title"], p["year"], p["jcode"]] for p in s["papers"][:3]]} for s in scholars],
+          open(D / "scholar_index.json", "w"), ensure_ascii=False)
 print("new people sharing a name with someone in the directory:", len(_rev))
 SJ = [j for j in journals if journals[j]["group"] in IB_GROUPS] + sorted((j for j in journals if journals[j]["group"] not in IB_GROUPS), key=lambda j: journals[j]["name"])
 for s in scholars: s["sortkey"] = _sortkey(s["name"])
@@ -1379,7 +1451,7 @@ for _w in _corpus:
             "authors": ", ".join(_name_fix.get(a.get("author_id"), a["name"]) for a in _w["authors"][:3]) + (" et al." if len(_w["authors"]) > 3 else "")}
     _rec["read"] = {True: "read: IB", False: "read: not IB"}.get(_AIR0.get(_w["work_id"]), "")
     _fin = _is_ib0(_w, scores.get(_w["work_id"]))
-    if _w["work_id"] in _MIN0: _rec["read"] = "added by hand"
+    if _w["work_id"] in _MIN0: _rec["read"] = "read: IB"
     if _fin and (_w["work_id"] in _AIR0 or _w["work_id"] in _MIN0): _bnd["read_in"].append(_rec)
     elif 0.5 <= _v <= 0.55 and _t and _fin: _bnd["in"].append(_rec)
     elif 0.4 <= _v < 0.5 and _t and not _fin: _bnd["out_vote"].append(_rec)
@@ -1392,7 +1464,7 @@ from ibdef import AI_REVIEW as _AIR, MANUAL_IN as _MIN
 _air = json.load(open(D / "ai_review.json")) if (D / "ai_review.json").exists() else {}
 _cw = {w["work_id"]: w for w in _corpus}
 _rev = {"n": len(_air), "groups": []}
-for _g in ["vote 0.40 to 0.49 with an IB term", "vote of at least 0.5 without an IB term", "no abstract; IB term in title"]:
+for _g in ["vote 0.40 to 0.49 with an IB term", "vote 0.30 to 0.39 with an IB term", "vote of at least 0.5 without an IB term", "no abstract; IB term in title"]:
     _vs = [v for v in _air.values() if v["group"] == _g]
     _rev["groups"].append({"label": _g, "n": len(_vs), "yes": sum(v["ib"] for v in _vs)})
 _rev["yes"] = sum(v["ib"] for v in _air.values())
@@ -1478,7 +1550,7 @@ def inst_table():
     <div class="yrange" id="iyr"><span class="yrl">Published <b id="iyrl"></b></span>
       <span class="yrs"><input type="range" id="iy0" aria-label="From year"><input type="range" id="iy1" aria-label="To year"></span></div>
     <details class="jfilter" id="ijr"><summary>Journals: <b id="ijrl">all</b></summary>
-      <div class="jpanel"><div class="jquick"><button type="button" data-q="all" aria-pressed="true">All</button><button type="button" data-q="ib">IB journals</button><button type="button" data-q="other">Other journals</button></div>
+      <div class="jpanel"><div class="jquick"><button type="button" data-q="all" aria-pressed="true">All</button><button type="button" data-q="ib">IB journals</button><button type="button" data-q="other">Other journals</button><button type="button" data-q="none">Clear all</button></div>
       {jboxes}</div>
     </details>
     <span class="meta" id="icount" aria-live="polite"></span>

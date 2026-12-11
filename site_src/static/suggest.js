@@ -32,7 +32,7 @@
       act = -1;
       ul.innerHTML = cur.map((it, i) => {
         const p = it.k.indexOf(q), lab = p >= 0 ? esc(it.t.slice(0, p)) + "<b>" + esc(it.t.slice(p, p + q.length)) + "</b>" + esc(it.t.slice(p + q.length)) : esc(it.t);
-        return `<li role="option" id="${ul.id}-${i}" data-i="${i}">${lab}${it.n ? `<span>${it.n.toLocaleString("en")}</span>` : ""}</li>`;
+        return `<li role="option" id="${ul.id}-${i}" data-i="${i}"><span class="sl">${lab}</span>${it.n ? `<span class="sn">${it.n.toLocaleString("en")}</span>` : ""}</li>`;
       }).join("");
       ul.hidden = false; input.setAttribute("aria-expanded", "true");
     }
