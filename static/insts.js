@@ -1,0 +1,61 @@
+(async () => {
+  const D = await (await fetch("/static/insts.json")).json();
+  const IB = new Set(D.ib), $ = id => document.getElementById(id);
+  const fold = s => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const keys = D.i.map(([n, c]) => fold(n + " " + c));
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const PER = 25, NA = D.a.length;
+  let sortK = "n", dir = -1, page = 0;
+  $("ikey").innerHTML = D.a.map(([n, c]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join("") + `<span><i style="background:#C9CECB"></i>Not on the map</span>`;
+  const tip = document.getElementById("tipbox");
+
+  function view() {
+    const [y0, y1] = $("iper").value.split("-").map(Number), jr = $("ijr").value;
+    const q = fold($("iq").value.trim());
+    const n = new Float64Array(D.i.length), mix = new Map();
+    let tot = 0;
+    for (const [i, j, y, a, wt] of D.r) {
+      if (y < y0 || y > y1) continue;
+      if (jr === "ib" && !IB.has(j)) continue;
+      if (jr === "other" && IB.has(j)) continue;
+      if (jr !== "" && jr !== "ib" && jr !== "other" && j !== +jr) continue;
+      n[i] += wt; tot += wt;
+      let mm = mix.get(i); if (!mm) { mm = new Float64Array(NA + 1); mix.set(i, mm); }
+      mm[a < 0 ? NA : a] += wt;
+    }
+    let v = [];
+    for (let i = 0; i < n.length; i++) if (n[i] > 0 && (!q || q.split(/\s+/).every(t => keys[i].includes(t)))) v.push(i);
+    const nm = i => D.i[i][0];
+    v.sort((a, b) => sortK === "name" ? nm(a).localeCompare(nm(b)) * dir : (n[a] - n[b]) * dir || nm(a).localeCompare(nm(b)));
+    const pages = Math.max(1, Math.ceil(v.length / PER)); page = Math.min(page, pages - 1);
+    $("irows").innerHTML = v.slice(page * PER, page * PER + PER).map(i => {
+      const mm = mix.get(i), s = n[i];
+      const bar = [...mm].map((x, a) => x > 0 ? `<i style="width:${(x / s * 100).toFixed(1)}%;background:${a < NA ? D.a[a][1] : "#C9CECB"}" data-a="${a}" data-v="${(x / s * 100).toFixed(0)}"></i>` : "").join("");
+      return `<tr><td><b>${esc(D.i[i][0])}</b><span class="meta">${esc(D.i[i][1])}</span></td><td class="r num">${s < 10 ? s.toFixed(1) : Math.round(s).toLocaleString("en")}</td>` +
+        `<td class="r num">${(s / tot * 100).toFixed(s / tot < 0.001 ? 3 : 2)}%</td><td class="hide-sm"><span class="mixbar">${bar}</span></td></tr>`;
+    }).join("");
+    $("icount").textContent = `${v.length.toLocaleString("en")} institutions`;
+    $("ipg").textContent = `Page ${page + 1} of ${pages}`;
+    $("iprev").disabled = page === 0; $("inext").disabled = page >= pages - 1;
+    document.querySelectorAll("#itab th button").forEach(b => {
+      const on = b.dataset.k === sortK || (sortK === "n" && b.dataset.k === "s");
+      b.classList.toggle("on", on);
+      b.querySelector(".sa").textContent = on ? (dir > 0 ? "▲" : "▼") : "⇅";
+    });
+  }
+  ["iper", "ijr"].forEach(id => $(id).addEventListener("change", () => { page = 0; view(); }));
+  $("iq").addEventListener("input", () => { page = 0; view(); });
+  $("iprev").onclick = () => { page--; view(); }; $("inext").onclick = () => { page++; view(); };
+  document.querySelectorAll("#itab th button").forEach(b => b.onclick = () => {
+    const k = b.dataset.k === "s" ? "n" : b.dataset.k;
+    dir = sortK === k ? -dir : (k === "name" ? 1 : -1); sortK = k; page = 0; view();
+  });
+  $("irows").addEventListener("mousemove", e => {
+    const t = e.target.closest(".mixbar i"); if (!t || !tip) { if (tip) tip.style.display = "none"; return; }
+    const a = +t.dataset.a;
+    tip.innerHTML = `<b>${a < NA ? esc(D.a[a][0]) : "Not on the map"}</b><br>${t.dataset.v}% of this institution's IB papers`;
+    tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px";
+  });
+  $("irows").addEventListener("mouseleave", () => { if (tip) tip.style.display = "none"; });
+  view();
+})();

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Method and coverage</title>
-<meta name="description" content="An empirical map of international business research: 9,921 IB papers from 21 journals, 1970 to 2026.">
+<meta name="description" content="An empirical map of international business research: 9,865 IB papers from 21 journals, 1970 to 2026.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css?v=202612110015">
+<link rel="stylesheet" href="/static/style.css?v=202612111300">
 </head>
 <body>
 <div class="shell">
@@ -29,13 +29,11 @@
     <li><a href="/explore/map/" >Semantic map</a></li>
     <li><a href="/themes/" >Theme browser</a></li>
     <li><a href="/explore/topics/" >Topic lifecycles</a></li>
-    <li><a href="/explore/journals/" >Journal comparison</a></li>
-    <li><a href="/explore/citations/" >Citation flows</a></li>
     <li><a href="/scholars/" >Scholars</a></li>
     <li><a href="/method/" aria-current="page">Method and data</a></li>
     </ul>
   </nav>
-  <div class="foot">Built by Yu Li. Data: <a href="https://openalex.org">OpenAlex</a>, as of 10 December 2026. Titles and links only; no abstracts or full text. <a href="https://github.com/yuli1990star/whatisib">Code</a>. Corrections: <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>. Beta.</div>
+  <div class="foot">Built by Yu Li. Data: <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a>, as of 10 December 2026. Titles and links only; no abstracts or full text. <a href="https://github.com/yuli1990star/whatisib" target="_blank" rel="noopener">Code</a>. Corrections: <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>. Beta.</div>
 </aside>
 <main class="main" id="main">
 
@@ -47,7 +45,7 @@
 
 <h2>What counts as an IB paper</h2>
 <p>Every research article in seven IB journals counts: JIBS, Journal of World Business, International Business Review, Management International Review, Journal of International Management, Global Strategy Journal and Journal of International Business Policy.</p>
-<p>IB research also appears elsewhere, so we checked 14 other journals as well: SMJ, the general flagships of IB's parent disciplines (American Economic Review, Journal of Marketing, Journal of Finance, Journal of Applied Psychology) and nine management journals. A paper from these journals counts as IB when most of the papers closest to it in content are IB-journal papers. Concretely, we take its 20 most similar papers from other journals (a journal never votes for its own papers, so house style cannot decide) and require at least half of them to come from the IB journals. 1,876 papers qualify this way.</p>
+<p>IB research also appears elsewhere, so we checked 14 other journals as well: SMJ, the general flagships of IB's parent disciplines (American Economic Review, Journal of Marketing, Journal of Finance, Journal of Applied Psychology) and nine management journals. A paper from these journals counts as IB when most of the papers closest to it in content are IB-journal papers. Concretely, we take its 20 most similar papers from other journals (a journal never votes for its own papers, so house style cannot decide) and require at least half of them to come from the IB journals. 1,823 papers qualify this way.</p>
 <p>Book reviews, editorials, comments, replies, errata, indexes and similar items are removed first.</p>
 
 <p>A second condition guards against papers whose neighbours are IB papers only because they share a general subject, such as buyer and seller trust in marketing: the title or abstract must also use at least one of 15 IB terms (international, multinational, foreign, FDI, cross-border, global, country, subsidiary, expatriate, export, emerging market, offshoring, host or home country, institutional or cultural distance, internationalization). 81% of the papers admitted by the vote meet it.</p>
@@ -57,14 +55,14 @@
 <p>The map layout and the 50 topics were computed on the papers admitted by the vote; papers that fail the IB-term condition were then removed from the map and from all counts.</p>
 
 <h2>How the map is drawn</h2>
-<p>The title and abstract of each paper are turned into a vector of 768 numbers by an open text-embedding model, <a href="https://huggingface.co/BAAI/bge-base-en-v1.5">BAAI/bge-base-en-v1.5</a>, run locally. Papers about similar things get similar vectors. UMAP projects the vectors onto two dimensions for the map. K-means groups the IB papers into 50 topics, and Ward clustering groups the topics into 10 broad areas. Topic names were drafted from each topic's most central papers with the help of an AI assistant and reviewed by hand; the topics and areas themselves come from the data and were not adjusted.</p>
+<p>The title and abstract of each paper are turned into a vector of 768 numbers by an open text-embedding model, <a href="https://huggingface.co/BAAI/bge-base-en-v1.5" target="_blank" rel="noopener">BAAI/bge-base-en-v1.5</a>, run locally. Papers about similar things get similar vectors. UMAP projects the vectors onto two dimensions for the map. K-means groups the IB papers into 50 topics, and Ward clustering groups the topics into 10 broad areas. Topic names were drafted from each topic's most central papers with the help of an AI assistant and reviewed by hand; the topics and areas themselves come from the data and were not adjusted.</p>
 <p>Each paper has one main topic, which sets its colour and its place in the counts. About a third of papers sit almost as close to a second topic; topic pages list these under "Also close to this topic".</p>
 
 <h2>How close IB is to other fields</h2>
-<p>For each five-year window we average the vectors of all papers in the seven IB journals and compare that average with the average paper of SMJ, AER, Journal of Marketing, Journal of Finance and Journal of Applied Psychology in the same window (cosine similarity). Only the comparison journals' papers are used for this; they are not listed on the site unless they qualify as IB papers.</p>
-<p>The same comparison with JIBS alone standing in for the IB journals:</p>
+<p>Chapter 5 measures overlap with a simple test. For each five-year window and each field journal (SMJ, Academy of Management Journal, American Economic Review, Journal of Marketing, Journal of Finance, Journal of Applied Psychology), we draw equal numbers of papers from the seven IB journals and from the field journal, up to 1,500 each. For every IB paper in the pool we find the ten papers whose vectors are most similar to its own and count how many come from the field journal. The chart shows the average count. If the two sets of papers could not be told apart, it would be about five; if they had nothing in common, zero. The draw is repeated three times and averaged. Only the comparison journals' papers are used for this; they are not listed on the site unless they qualify as IB papers.</p>
+<p>A second, cruder measure compares the average vector of all IB-journal papers in a window with the average vector of the field journal's papers (cosine similarity; 1 would mean identical averages). It shows the same rise and fall for SMJ. Here it is with JIBS alone standing in for the IB journals:</p>
 </div>
-<table class="ui small"><thead><tr><th>Field</th><th class="r">1980-1984</th><th class="r">1985-1989</th><th class="r">1990-1994</th><th class="r">1995-1999</th><th class="r">2000-2004</th><th class="r">2005-2009</th><th class="r">2010-2014</th><th class="r">2015-2019</th><th class="r">2020-2024</th></tr></thead><tbody><tr><td>Strategy (SMJ)</td><td class="r num">0.945</td><td class="r num">0.944</td><td class="r num">0.962</td><td class="r num">0.968</td><td class="r num">0.971</td><td class="r num">0.972</td><td class="r num">0.969</td><td class="r num">0.969</td><td class="r num">0.963</td></tr><tr><td>Economics (AER)</td><td class="r num">0.923</td><td class="r num">0.918</td><td class="r num">0.911</td><td class="r num">0.914</td><td class="r num">0.911</td><td class="r num">0.919</td><td class="r num">0.917</td><td class="r num">0.921</td><td class="r num">0.914</td></tr><tr><td>Marketing (JM)</td><td class="r num">0.931</td><td class="r num">0.930</td><td class="r num">0.937</td><td class="r num">0.939</td><td class="r num">0.943</td><td class="r num">0.919</td><td class="r num">0.925</td><td class="r num">0.931</td><td class="r num">0.920</td></tr><tr><td>Finance (JF)</td><td class="r num">0.907</td><td class="r num">0.902</td><td class="r num">0.888</td><td class="r num">0.902</td><td class="r num">0.892</td><td class="r num">0.911</td><td class="r num">0.903</td><td class="r num">0.905</td><td class="r num">0.898</td></tr><tr><td>Org. behaviour (JAP)</td><td class="r num">0.871</td><td class="r num">0.866</td><td class="r num">0.894</td><td class="r num">0.889</td><td class="r num">0.888</td><td class="r num">0.898</td><td class="r num">0.905</td><td class="r num">0.893</td><td class="r num">0.893</td></tr></tbody></table>
+<table class="ui small"><thead><tr><th>Field</th><th class="r">1980-1984</th><th class="r">1985-1989</th><th class="r">1990-1994</th><th class="r">1995-1999</th><th class="r">2000-2004</th><th class="r">2005-2009</th><th class="r">2010-2014</th><th class="r">2015-2019</th><th class="r">2020-2024</th></tr></thead><tbody><tr><td>Strategy (SMJ)</td><td class="r num">0.945</td><td class="r num">0.944</td><td class="r num">0.962</td><td class="r num">0.968</td><td class="r num">0.971</td><td class="r num">0.972</td><td class="r num">0.969</td><td class="r num">0.969</td><td class="r num">0.963</td></tr><tr><td>Economics (AER)</td><td class="r num">0.923</td><td class="r num">0.918</td><td class="r num">0.911</td><td class="r num">0.914</td><td class="r num">0.911</td><td class="r num">0.919</td><td class="r num">0.917</td><td class="r num">0.921</td><td class="r num">0.914</td></tr><tr><td>Marketing (JM)</td><td class="r num">0.931</td><td class="r num">0.930</td><td class="r num">0.937</td><td class="r num">0.939</td><td class="r num">0.942</td><td class="r num">0.936</td><td class="r num">0.932</td><td class="r num">0.931</td><td class="r num">0.920</td></tr><tr><td>Finance (JF)</td><td class="r num">0.907</td><td class="r num">0.902</td><td class="r num">0.888</td><td class="r num">0.902</td><td class="r num">0.892</td><td class="r num">0.911</td><td class="r num">0.903</td><td class="r num">0.905</td><td class="r num">0.898</td></tr><tr><td>Org. behaviour (JAP)</td><td class="r num">0.871</td><td class="r num">0.866</td><td class="r num">0.894</td><td class="r num">0.889</td><td class="r num">0.888</td><td class="r num">0.898</td><td class="r num">0.905</td><td class="r num">0.893</td><td class="r num">0.893</td></tr></tbody></table>
 <div class="prose">
 
 <h2>Theories</h2>
@@ -80,7 +78,7 @@
 <p>The affiliation shown is the one printed on the scholar's most recent paper in the 21 journals. It is replaced only by a current position in the scholar's public ORCID record that started after that paper, and only when the ORCID record lists at least one of the scholar's papers here, or by a correction sent to us. An ORCID link is shown only when the ORCID record lists at least one of the scholar's papers.</p>
 
 <h2>Data</h2>
-<p>Bibliographic records come from <a href="https://openalex.org">OpenAlex</a>. Many publishers do not pass abstracts to open databases, so abstracts missing from OpenAlex for the IB journals were filled from Scopus and, for a few papers, from Semantic Scholar. Abstracts are used only to compute the vectors and are never shown or shared.</p>
+<p>Bibliographic records come from <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a>. Many publishers do not pass abstracts to open databases, so abstracts missing from OpenAlex for the IB journals were filled from Scopus and, for a few papers, from Semantic Scholar. Abstracts are used only to compute the vectors and are never shown or shared.</p>
 
 <h2>Journals</h2>
 </div>
@@ -90,19 +88,19 @@
 <tr><td>Journal of International Business Studies</td><td>All papers</td><td class="r num">2,421</td><td class="r num">93%</td></tr>
 <tr><td>Journal of World Business</td><td>All papers</td><td class="r num">1,293</td><td class="r num">99%</td></tr>
 <tr><td>International Business Review</td><td>All papers</td><td class="r num">2,041</td><td class="r num">98%</td></tr>
-<tr><td>Management International Review</td><td>All papers</td><td class="r num">742</td><td class="r num">95%</td></tr>
+<tr><td>Management International Review</td><td>All papers</td><td class="r num">739</td><td class="r num">95%</td></tr>
 <tr><td>Journal of International Management</td><td>All papers</td><td class="r num">958</td><td class="r num">99%</td></tr>
 <tr><td>Global Strategy Journal</td><td>All papers</td><td class="r num">390</td><td class="r num">97%</td></tr>
 <tr><td>Journal of International Business Policy</td><td>All papers</td><td class="r num">200</td><td class="r num">90%</td></tr>
 <tr><td>Strategic Management Journal</td><td>Neighbour vote</td><td class="r num">373</td><td class="r num"></td></tr>
 <tr><td>American Economic Review</td><td>Neighbour vote</td><td class="r num">372</td><td class="r num"></td></tr>
-<tr><td>Journal of Marketing</td><td>Neighbour vote</td><td class="r num">103</td><td class="r num"></td></tr>
+<tr><td>Journal of Marketing</td><td>Neighbour vote</td><td class="r num">87</td><td class="r num"></td></tr>
 <tr><td>Journal of Finance</td><td>Neighbour vote</td><td class="r num">97</td><td class="r num"></td></tr>
 <tr><td>Journal of Applied Psychology</td><td>Neighbour vote</td><td class="r num">46</td><td class="r num"></td></tr>
 <tr><td>Academy of Management Journal</td><td>Neighbour vote</td><td class="r num">98</td><td class="r num"></td></tr>
 <tr><td>Administrative Science Quarterly</td><td>Neighbour vote</td><td class="r num">34</td><td class="r num"></td></tr>
 <tr><td>Organization Science</td><td>Neighbour vote</td><td class="r num">91</td><td class="r num"></td></tr>
-<tr><td>Management Science</td><td>Neighbour vote</td><td class="r num">149</td><td class="r num"></td></tr>
+<tr><td>Management Science</td><td>Neighbour vote</td><td class="r num">112</td><td class="r num"></td></tr>
 <tr><td>Journal of Management</td><td>Neighbour vote</td><td class="r num">117</td><td class="r num"></td></tr>
 <tr><td>Strategic Entrepreneurship Journal</td><td>Neighbour vote</td><td class="r num">39</td><td class="r num"></td></tr>
 <tr><td>Academy of Management Review</td><td>Neighbour vote</td><td class="r num">65</td><td class="r num"></td></tr>
@@ -134,7 +132,7 @@
 <li>Author profiles in OpenAlex are sometimes split or merged incorrectly. Corrections are welcome at <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>.</li>
 <li>The journal list is a choice. Book chapters, other IB outlets and working papers are not included.</li>
 </ul>
-<p>Code: <a href="https://github.com/yuli1990star/whatisib">https://github.com/yuli1990star/whatisib</a>.</p>
+<p>Code: <a href="https://github.com/yuli1990star/whatisib" target="_blank" rel="noopener">https://github.com/yuli1990star/whatisib</a>.</p>
 </div>
 </div>
 
@@ -146,6 +144,6 @@
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
 
-<script src="/static/nav.js?v=202612110015" defer></script>
+<script src="/static/nav.js?v=202612111300" defer></script>
 </body>
 </html>

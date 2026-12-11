@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scholars of international business</title>
-<meta name="description" content="An empirical map of international business research: 9,921 IB papers from 21 journals, 1970 to 2026.">
+<meta name="description" content="An empirical map of international business research: 9,865 IB papers from 21 journals, 1970 to 2026.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css?v=202612110015">
+<link rel="stylesheet" href="/static/style.css?v=202612111300">
 </head>
 <body>
 <div class="shell">
@@ -29,13 +29,11 @@
     <li><a href="/explore/map/" >Semantic map</a></li>
     <li><a href="/themes/" >Theme browser</a></li>
     <li><a href="/explore/topics/" >Topic lifecycles</a></li>
-    <li><a href="/explore/journals/" >Journal comparison</a></li>
-    <li><a href="/explore/citations/" >Citation flows</a></li>
     <li><a href="/scholars/" aria-current="page">Scholars</a></li>
     <li><a href="/method/" >Method and data</a></li>
     </ul>
   </nav>
-  <div class="foot">Built by Yu Li. Data: <a href="https://openalex.org">OpenAlex</a>, as of 10 December 2026. Titles and links only; no abstracts or full text. <a href="https://github.com/yuli1990star/whatisib">Code</a>. Corrections: <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>. Beta.</div>
+  <div class="foot">Built by Yu Li. Data: <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a>, as of 10 December 2026. Titles and links only; no abstracts or full text. <a href="https://github.com/yuli1990star/whatisib" target="_blank" rel="noopener">Code</a>. Corrections: <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>. Beta.</div>
 </aside>
 <main class="main" id="main">
 
@@ -43,25 +41,34 @@
 <div class="prose">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">›</span>Explore</nav>
 <h1>Scholars</h1>
-<p>11,223 researchers with at least two IB papers. A paper counts as IB if it appeared in an IB journal, or if most of the papers closest to it in content are IB papers, wherever it was published.</p>
+<p>11,133 researchers with at least one IB paper. A paper counts as IB if it appeared in an IB journal, or if it appeared in one of the other journals, most of the papers closest to it in content are IB papers, and its title or abstract uses an IB term.</p>
 </div>
 <div class="finder ui">
   <input type="search" id="q" placeholder="Search by name or institution" aria-label="Search by name or institution">
-  <label><input type="checkbox" id="active" checked> Published since 2016</label>
+  <label>IB papers published <select id="per">
+    <option value="">at any time</option>
+    <option value="2020-2026">2020 or later</option><option value="2010-2019">2010 to 2019</option><option value="2000-2009">2000 to 2009</option><option value="1990-1999">1990 to 1999</option><option value="1960-1989">before 1990</option>
+  </select></label>
+  <label>in <select id="jr">
+    <option value="">any journal</option>
+    <option value="ib">the IB journals</option>
+    <option value="other">the other journals</option>
+    <optgroup label="One journal"><option value="0">Journal of International Business Studies</option><option value="1">Journal of World Business</option><option value="2">International Business Review</option><option value="3">Management International Review</option><option value="4">Journal of International Management</option><option value="5">Global Strategy Journal</option><option value="6">Journal of International Business Policy</option><option value="7">Academy of Management Journal</option><option value="8">Academy of Management Review</option><option value="9">Administrative Science Quarterly</option><option value="10">American Economic Review</option><option value="11">Journal of Applied Psychology</option><option value="12">Journal of Finance</option><option value="13">Journal of Management</option><option value="14">Journal of Management Studies</option><option value="15">Journal of Marketing</option><option value="16">Management Science</option><option value="17">Organization Science</option><option value="18">Strategic Entrepreneurship Journal</option><option value="19">Strategic Management Journal</option><option value="20">Strategy Science</option></optgroup>
+  </select></label>
   <span class="meta" id="count" aria-live="polite"></span>
 </div>
 <table class="dir">
   <thead><tr>
-    <th><button data-k="n">Name</button></th>
+    <th><button data-k="n">Name <span class="sa" aria-hidden="true"></span></button></th>
     <th class="hide-sm">Affiliation</th>
-    <th class="r"><button data-k="ib">IB papers</button></th>
-    <th class="r hide-sm"><button data-k="sh">IB share</button></th>
-    <th class="r hide-sm"><button data-k="f">Active</button></th>
+    <th class="r"><button data-k="ib"><span id="ibh">IB papers</span> <span class="sa" aria-hidden="true"></span></button></th>
+    <th class="r hide-sm"><button data-k="sh">IB share <span class="sa" aria-hidden="true"></span></button></th>
+    <th class="r hide-sm"><button data-k="l">Years <span class="sa" aria-hidden="true"></span></button></th>
   </tr></thead>
   <tbody id="rows"></tbody>
 </table>
 <div class="pager ui"><button id="prev">Previous</button><span class="meta" id="pg"></span><button id="next">Next</button></div>
-<p class="note">Affiliation is the most recent one we can find: from the scholar's latest publications in any outlet (via OpenAlex), their public ORCID record, or their latest paper in our data. Names and affiliations come from OpenAlex; corrections made there flow into the next update.</p>
+<p class="note">Click a column heading to sort by it; click again to reverse. Names sort by family name, then given name. The affiliation is the one printed on the scholar's latest paper in our data, unless their public ORCID record lists a later position. To correct a record, write to <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>.</p>
 </div>
 
 </main>
@@ -71,7 +78,7 @@
 (() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
-<script src="/static/scholars.js?v=202612110015" defer></script>
-<script src="/static/nav.js?v=202612110015" defer></script>
+<script src="/static/scholars.js?v=202612111300" defer></script>
+<script src="/static/nav.js?v=202612111300" defer></script>
 </body>
 </html>

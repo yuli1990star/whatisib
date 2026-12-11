@@ -16,14 +16,34 @@
     INO = new Int32Array(n + 1); for (let i = 0; i < n; i++) INO[i + 1] = INO[i] + IND[i];
     INE = new Int32Array(c.e.length); const fill = INO.slice(0, n);
     for (let s = 0; s < D.n; s++) for (let k = c.o[s]; k < c.o[s + 1]; k++) INE[fill[c.e[k]]++] = s;
-    CT = c; draw();
+    placeRefs(c); buildGrid(); CT = c; draw();
   }).catch(() => {});
   const refsOf = i => CT && i < D.n ? CT.e.slice(CT.o[i], CT.o[i + 1]) : [];
   const nRefs = i => CT && i < D.n ? CT.o[i + 1] - CT.o[i] : 0;
   const citersOf = i => INE ? INE.slice(INO[i], INO[i + 1]) : [];
   const regionOf = D.topics.map(t => t.region);
-  const N = D.n, X = D.x, Y = D.y, YR = D.yr, J = D.j, T = D.t, P = D.p, F = D.f || [];
+  const N = D.n, YR = D.yr, J = D.j, T = D.t, P = D.p, F = D.f || [];
   const NE = D.ne || 0, NT = N + NE;   // reference nodes (books, other outlets) follow the IB papers
+  // pull the areas apart (each paper moves away from the centre along the line to its area's centre), then rescale to the data range
+  const X = new Float64Array(NT), Y = new Float64Array(NT);
+  {
+    const ac = {}, g0 = [0, 0], SP = 0.8;
+    for (let i = 0; i < N; i++) { const r = regionOf[T[i]]; (ac[r] = ac[r] || [0, 0, 0]); ac[r][0] += D.x[i]; ac[r][1] += D.y[i]; ac[r][2]++; g0[0] += D.x[i]; g0[1] += D.y[i]; }
+    g0[0] /= N; g0[1] /= N;
+    for (let i = 0; i < N; i++) { const a = ac[regionOf[T[i]]]; X[i] = D.x[i] + SP * (a[0] / a[2] - g0[0]); Y[i] = D.y[i] + SP * (a[1] / a[2] - g0[1]); }
+    for (let i = N; i < NT; i++) { X[i] = D.x[i]; Y[i] = D.y[i]; }
+    let lo = Infinity, hi = -Infinity; for (let i = 0; i < N; i++) { lo = Math.min(lo, X[i], Y[i]); hi = Math.max(hi, X[i], Y[i]); }
+    const k = 65000 / (hi - lo); for (let i = 0; i < NT; i++) { X[i] = Math.max(0, Math.min(65535, (X[i] - lo) * k + 200)); Y[i] = Math.max(0, Math.min(65535, (Y[i] - lo) * k + 200)); }
+    // labels at the median of their papers, so a few strays do not pull them off the cluster
+    const med = a => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
+    const lab = (arr, key, id) => arr.forEach((l, k2) => { const xs = [], ys = []; const want = id(l, k2);
+      for (let i = 0; i < N; i++) if (key(i) === want) { xs.push(X[i]); ys.push(Y[i]); } if (xs.length) { l.cx = med(xs); l.cy = med(ys); } });
+    lab(D.topics, i => T[i], (l, k2) => k2); lab(D.regions, i => regionOf[T[i]], l => l.k);
+  }
+  // reference nodes sit where the papers that cite them sit (once the citations have loaded)
+  const placeRefs = c => { const sx_ = new Float64Array(NT), sy_ = new Float64Array(NT), sn = new Int32Array(NT);
+    for (let s2 = 0; s2 < N; s2++) for (let k = c.o[s2]; k < c.o[s2 + 1]; k++) { const t = c.e[k]; if (t >= N) { sx_[t] += X[s2]; sy_[t] += Y[s2]; sn[t]++; } }
+    for (let t = N; t < NT; t++) if (sn[t]) { X[t] = sx_[t] / sn[t]; Y[t] = sy_[t] / sn[t]; } };
   const G = D.journals.map(j => j.group);
   const ctx = canvas.getContext("2d");
   const bar = document.getElementById("mapbar");
@@ -36,9 +56,9 @@
 
   // ---- state
   let colourBy = "topic", maxYear = D.y1, minYear = D.y0, flagMask = 0, query = null, matches = null;
-  let groups = new Set(["ib", "other"]);
-  const grp = i => (G[J[i]] === "ib_anchor" || G[J[i]] === "ib_corpus") ? "ib" : "other";
-  const visible = i => i >= N ? (citeOn && !flagMask && !matches && YR[i] <= maxYear) : YR[i] <= maxYear && YR[i] >= minYear && groups.has(grp(i)) && (!flagMask || (F[i] & flagMask)) && (!matches || matches.has(i));
+  let jsel = null;      // null: every journal; otherwise the set of journal indices to show
+  const isIBj = k => G[k] === "ib_anchor" || G[k] === "ib_corpus";
+  const visible = i => i >= N ? (citeOn && !flagMask && !matches && !jsel && YR[i] <= maxYear) : YR[i] <= maxYear && YR[i] >= minYear && (!jsel || jsel.has(J[i])) && (!flagMask || (F[i] & flagMask)) && (!matches || matches.has(i));
 
   // ---- controls
   if (bar) {
@@ -47,8 +67,9 @@
       <fieldset><legend>Show</legend>
         <label class="chip"><input type="checkbox" data-flag="1"> High impact</label>
         <label class="chip"><input type="checkbox" data-flag="8"> Rising topics</label>
-        <label class="chip"><input type="checkbox" data-flag="4"> Recent (2020+)</label>
-        <label class="chip"><input type="checkbox" data-grp="other"> Only outside IB journals</label></fieldset>
+        <label class="chip"><input type="checkbox" data-flag="4"> Recent (2020+)</label></fieldset>
+      <label class="jsel">Journal <select id="mj"><option value="">All journals</option><option value="ib">The IB journals</option><option value="other">The other journals</option>
+        <optgroup label="One journal">${D.journals.map((j, k) => [j, k]).sort((a, b) => a[0].name.localeCompare(b[0].name)).map(([j, k]) => `<option value="${k}">${j.name}</option>`).join("")}</optgroup></select></label>
       <fieldset><legend>Citations</legend>
         <label class="chip"><input type="checkbox" id="cites" checked> Size by citations, links on hover</label></fieldset>
       <span class="count-pill" id="mcount"></span>`;
@@ -74,12 +95,19 @@
     : yearCol[Math.round((YR[i] - D.y0) / (D.y1 - D.y0) * 20)];
 
   // ---- view
-  let W, H, dpr, scale, tx, ty;
-  function fit() { scale = Math.min(W, H) / 65535 * 0.92; tx = (W - 65535 * scale) / 2; ty = (H - 65535 * scale) / 2; }
+  // the map is stretched across (up to 1.7 times) so it fills a wide window
+  let W, H, dpr, scale, tx, ty, AX = 1, FIT = 1;
+  const q_ = (A, p) => { const s2 = Float64Array.from(A.subarray(0, N)).sort(); return s2[Math.floor(p * (s2.length - 1))]; };
+  const bx0 = q_(X, 0.0005), bx1 = q_(X, 0.9995), by0 = q_(Y, 0.0005), by1 = q_(Y, 0.9995);
+  function fit() {
+    AX = Math.max(1, Math.min(1.7, (W / H) * (by1 - by0) / (bx1 - bx0)));
+    scale = Math.min(W / ((bx1 - bx0) * AX), H / (by1 - by0)) * 0.94; FIT = scale;
+    tx = W / 2 - (bx0 + bx1) / 2 * scale * AX; ty = H / 2 - (by0 + by1) / 2 * scale;
+  }
   function resize() { dpr = devicePixelRatio || 1; W = box.clientWidth; H = box.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; if (scale === undefined) fit(); draw(); }
-  const sx = i => X[i] * scale + tx, sy = i => Y[i] * scale + ty;
+  const sx = i => X[i] * scale * AX + tx, sy = i => Y[i] * scale + ty;
   let hot = -1, picked = -1, raf = 0, hotG = null, pickG = null;
-  const base = () => Math.min(W, H) / 65535;
+  const base = () => FIT;
   const paperMode = () => scale > base() * 4;
   const level = () => scale > base() * 2.2 ? "topic" : "region";
   const groupOf = i => level() === "topic" ? "t" + T[i] : "r" + regionOf[T[i]];
@@ -137,15 +165,16 @@
       }
       const cnt = document.getElementById("mcount"); if (cnt) cnt.textContent = `${n.toLocaleString("en")} papers shown`;
       // labels: areas when zoomed out, topics when zoomed in
-      const zoomed = scale > (Math.min(W, H) / 65535) * 2.2;
+      const zoomed = scale > FIT * 2.2;
       const labs = zoomed ? D.topics : D.regions;
       ctx.font = zoomed ? "500 12px Sans, sans-serif" : "600 15px Serif, serif";
       ctx.textAlign = "center"; ctx.lineJoin = "round";
       const placed = [], hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
       for (const l of labs) {
-        const x = l.cx * scale + tx; let y = l.cy * scale + ty;
+        let x = l.cx * scale * AX + tx; let y = l.cy * scale + ty;
         if (x < -50 || y < -20 || x > W + 50 || y > H + 20) continue;
         const tw = ctx.measureText(l.label).width, lh = zoomed ? 16 : 24; let box_ = null;
+        x = Math.max(tw / 2 + 6, Math.min(W - tw / 2 - 6, x));      // keep labels of clusters at the edge inside the map
         for (const dy of [0, lh, -lh, 2 * lh, -2 * lh]) {
           const b = { x0: x - tw / 2 - 3, x1: x + tw / 2 + 3, y0: y + dy - lh + 4, y1: y + dy + 4 };
           if (!placed.some(p => hit(p, b))) { box_ = b; y += dy; break; }
@@ -160,11 +189,12 @@
 
   // ---- hit testing grid
   const grid = new Map();
-  for (let i = 0; i < NT; i++) { const k = (X[i] >> 10) * 64 + (Y[i] >> 10); (grid.get(k) || grid.set(k, []).get(k)).push(i); }
+  function buildGrid() { grid.clear(); for (let i = 0; i < NT; i++) { const k = (X[i] >> 10) * 64 + (Y[i] >> 10); (grid.get(k) || grid.set(k, []).get(k)).push(i); } }
+  buildGrid();
   function nearest(mx, my, px = 9, ibOnly = !paperMode()) {   // reference nodes are drawn and picked only when zoomed in
-    const dx = (mx - tx) / scale, dy = (my - ty) / scale, rad = px / scale; let best = -1, bd = rad * rad;
-    for (let gx = (dx - rad) >> 10; gx <= (dx + rad) >> 10; gx++) for (let gy = (dy - rad) >> 10; gy <= (dy + rad) >> 10; gy++)
-      for (const i of grid.get(gx * 64 + gy) || []) { if (!visible(i) || (ibOnly && i >= N)) continue; const d = (X[i] - dx) ** 2 + (Y[i] - dy) ** 2; if (d < bd) { bd = d; best = i; } }
+    const dx = (mx - tx) / (scale * AX), dy = (my - ty) / scale, rad = px / scale, radx = rad / AX; let best = -1, bd = rad * rad;
+    for (let gx = (dx - radx) >> 10; gx <= (dx + radx) >> 10; gx++) for (let gy = (dy - rad) >> 10; gy <= (dy + rad) >> 10; gy++)
+      for (const i of grid.get(gx * 64 + gy) || []) { if (!visible(i) || (ibOnly && i >= N)) continue; const d = ((X[i] - dx) * AX) ** 2 + (Y[i] - dy) ** 2; if (d < bd) { bd = d; best = i; } }
     return best;
   }
 
@@ -257,7 +287,7 @@
     panel.style.display = "block";
     panel.querySelector(".x").onclick = () => { panel.style.display = "none"; pickG = null; draw(); };
   }
-  function zoomAt(f, mx = W / 2, my = H / 2) { const base = Math.min(W, H) / 65535;
+  function zoomAt(f, mx = W / 2, my = H / 2) { const base = FIT;
     const ns = Math.max(base * 0.5, Math.min(scale * f, base * 40)); tx = mx - (mx - tx) * ns / scale; ty = my - (my - ty) * ns / scale; scale = ns; draw(); }
   canvas.addEventListener("wheel", e => { e.preventDefault(); const bb = canvas.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - bb.left, e.clientY - bb.top); }, { passive: false });
   const [zin, zout] = zoom.querySelectorAll("button"); zin.onclick = () => zoomAt(1.6); zout.onclick = () => zoomAt(1 / 1.6);
@@ -268,7 +298,8 @@
     const t = e.target;
     if (t.name === "col") colourBy = t.value;
     if (t.dataset.flag) flagMask = [...root.querySelectorAll("[data-flag]:checked")].reduce((a, c) => a | +c.dataset.flag, 0);
-    if (t.dataset.grp) groups = t.checked ? new Set(["other"]) : new Set(["ib", "other"]);
+    if (t.id === "mj") { const v = t.value, all = D.journals.map((_, k) => k);
+      jsel = v === "" ? null : new Set(v === "ib" ? all.filter(isIBj) : v === "other" ? all.filter(k => !isIBj(k)) : [+v]); }
     if (t.id === "cites") { citeOn = t.checked; if (mlist) mlist.style.display = citeOn ? "" : "none"; }
     draw();
   });
@@ -285,7 +316,7 @@
   }
   // click a paper in the "most cited" list: zoom to it and open its card
   function focusPaper(i) {
-    scale = Math.max(scale, base() * 6); tx = W / 2 - X[i] * scale; ty = H / 2 - Y[i] * scale; hot = i;
+    scale = Math.max(scale, base() * 6); tx = W / 2 - X[i] * scale * AX; ty = H / 2 - Y[i] * scale; hot = i;
     canvas.dispatchEvent(new PointerEvent("pointerup", { clientX: canvas.getBoundingClientRect().left + W / 2, clientY: canvas.getBoundingClientRect().top + H / 2, pointerId: 99 }));
   }
   if (mlist) mlist.addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (b) focusPaper(+b.dataset.i); });
