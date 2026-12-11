@@ -1,0 +1,18 @@
+/* Home-page prototypes. Not linked from the site. */
+html, body { margin: 0; }
+body.lab { font: 400 1.0625rem/1.55 var(--serif); color: var(--ink); background: var(--paper); }
+.labbar { font: 500 .8rem/1 var(--sans); display: flex; gap: .4rem; align-items: center; padding: .55rem 1rem; background: #fff; border-bottom: 1px solid var(--rule); position: relative; z-index: 5; }
+.labbar span { color: var(--graphite); margin-right: .4rem; }
+.labbar a { text-decoration: none; padding: .35rem .7rem; border-radius: 999px; color: var(--ink); border: 1px solid var(--rule); }
+.labbar a[aria-current] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.lab h1 { font-style: italic; font-weight: 500; letter-spacing: -.02em; line-height: 1.02; margin: .3rem 0 .8rem; }
+.lab .byline { font: 400 .95rem/1.4 var(--sans); color: var(--graphite); margin: 0 0 1rem; }
+.lab .byline a { color: inherit; }
+.lab .lede { max-width: 34rem; margin: 0 0 1.2rem; }
+.lab .go { display: flex; gap: .6rem; flex-wrap: wrap; font-family: var(--sans); }
+.lab .go a { font: 600 .9rem/1 var(--sans); padding: .75rem 1.1rem; border-radius: 999px; text-decoration: none; border: 1px solid currentColor; }
+.lab .go a.pri { background: var(--ib); color: #fff; border-color: var(--ib); }
+.lab .note-below { max-width: 46rem; margin: 2.5rem auto 4rem; padding: 0 1.25rem; font: 400 .95rem/1.6 var(--sans); color: var(--graphite); }
+.tip { position: fixed; pointer-events: none; background: #fff; color: var(--ink); font: 400 .8rem/1.4 var(--sans); padding: .45rem .6rem; border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,.18); display: none; z-index: 9; max-width: 18rem; }
+.tip b { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
