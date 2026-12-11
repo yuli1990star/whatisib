@@ -873,6 +873,7 @@ CTRY = {p: Counter() for p in PER}; INST = {p: Counter() for p in PER}
 CTRY_Y = defaultdict(Counter)                      # country -> year -> fractional authorship
 INST_ROWS = []                                     # (institution, country, journal, year, map area, weight) for the institutions table
 INST_CTRY = {}
+ARC_Y = defaultdict(lambda: {"n": 0, "xb": 0, "nodes": Counter(), "pairs": Counter()})   # co-authorship between countries, by year
 for l in open(D / "corpus.jsonl"):
     w = json.loads(l)
     if w["work_id"] not in papers: continue
@@ -897,6 +898,11 @@ for l in open(D / "corpus.jsonl"):
         _reg = _REG_OF.get(w["work_id"], -1)
         for pi, c in aff:
             CTRY_Y[c][y] += wt; INST_ROWS.append((pi, j, y, _reg, wt)); INST_CTRY.setdefault(pi, Counter())[c] += 1
+        _cs = sorted({c for _, c in aff})
+        ARC_Y[y]["n"] += 1; ARC_Y[y]["xb"] += len(_cs) > 1
+        for c in _cs: ARC_Y[y]["nodes"][c] += 1
+        for _a in range(len(_cs)):
+            for _b in range(_a + 1, len(_cs)): ARC_Y[y]["pairs"][(_cs[_a], _cs[_b])] += 1
         if y in YRS:
             kk = YRS.index(y)
             typ = "Single author" if w["n_authors"] == 1 else ("One institution" if len({x[0] for x in aff}) <= 1 else
@@ -1408,7 +1414,35 @@ def inst_table():
     <th class="hide-sm">Areas of its IB papers</th></tr></thead><tbody id="irows"></tbody></table>
   <div class="pager ui"><button id="iprev">Previous</button><span class="meta" id="ipg"></span><button id="inext">Next</button></div>
 </div><script src="/static/insts.js" defer></script>''')
-HTML_SECTIONS = {"theory_cards": theory_cards, "inst_table": inst_table}
+def coauthor_arcs():
+    """Arcs between countries whose researchers wrote an IB paper together, year by year."""
+    SMALL = {"HK": (22.32, 114.17), "MO": (22.19, 113.54), "SG": (1.35, 103.82), "BH": (26.07, 50.55), "MT": (35.9, 14.45), "MU": (-20.3, 57.6),
+             "QA": (25.3, 51.2), "LU": (49.8, 6.1), "CY": (35.1, 33.4), "BN": (4.5, 114.7), "MV": (3.2, 73.2), "BB": (13.2, -59.5), "TT": (10.5, -61.3)}
+    CC = {"North America": "#6FA8DC", "Europe": "#7CC46B", "Asia": "#F2777A", "Oceania": "#F6A04D", "Latin America": "#C79BD8", "Africa": "#E8C14A"}
+    allc = {c for d in ARC_Y.values() for c in d["nodes"]}
+    ys = sorted(y for y in ARC_Y if 1975 <= y < GR["partial_year"])
+    ctry = {}
+    for c in allc:
+        r = _pyc.countries.get(alpha_2=c)
+        ctry[c] = {"num": r.numeric if r else None, "name": cname(c), "ll": SMALL.get(c), "colour": CC.get(continent(c), "#BBBBBB")}
+    (OUT / "static" / "arcs.json").write_text(json.dumps({
+        "y0": ys[0], "y1": ys[-1], "continents": [[k, v] for k, v in CC.items()], "countries": ctry,
+        "years": {y: {"n": ARC_Y[y]["n"], "xb": ARC_Y[y]["xb"], "nodes": dict(ARC_Y[y]["nodes"]),
+                      "pairs": [[a, b, n] for (a, b), n in ARC_Y[y]["pairs"].most_common()]} for y in ys}},
+        ensure_ascii=False, separators=(",", ":")))
+    return '''<figure class="arcsfig" id="arcsfig">
+  <div class="arcs-top"><b>Countries and regions linked by co-authored IB papers, year by year</b>
+    <span class="arcs-ctl"><button type="button" class="btn small" id="arcplay">Play</button>
+    <input type="range" id="arcscrub" aria-label="Year"></span></div>
+  <div class="arcs-stage"><canvas id="arccv" aria-label="World map of co-authorship between countries in IB papers, by year"></canvas>
+    <div class="arcs-read"><div class="arcs-yr" id="arcyr"></div><p class="arcs-sent" id="arcsent" aria-live="polite"></p></div></div>
+  <div class="legend arcs-leg" id="arcleg"></div>
+  <figcaption class="note secnote">Each arc joins two countries or regions whose researchers wrote an IB paper together that year, by the institutions
+  printed on the paper. Arcs are coloured by the continents at their two ends; arcs from the two previous years fade out behind the current one.
+  When two countries or regions are linked for the first time, the arc is drawn brighter and their names appear. Dots are sized by the number
+  of IB papers with an author there. Hover over a dot for details.</figcaption>
+</figure><script src="/static/vendor/topojson-client.min.js" defer></script><script src="/static/arcs.js" defer></script>'''
+HTML_SECTIONS = {"theory_cards": theory_cards, "inst_table": inst_table, "coauthor_arcs": coauthor_arcs}
 # chapters are rendered last: some charts use the home page series
 for i, c in enumerate(CHAPTERS):
     cc = {"n": i + 1, "title": c["title"], "lede": fill(c["lede"]), "lede_plain": _re.sub("<[^>]+>", "", fill(c["lede"])),
