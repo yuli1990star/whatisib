@@ -5,6 +5,9 @@
   const fold = s => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const data = js.rows.map(r => ({ id: r[0], n: r[1], inst: r[2], ib: r[3], f: r[4], l: r[5], sh: r[6], ps: r[7], sk: r[8], key: fold(r[1] + " " + r[2]) }));
   const $ = id => document.getElementById(id);
+  // suggestions: scholars by number of IB papers, and institutions by number of scholars
+  const _ic = new Map(); data.forEach(d => { if (d.inst) _ic.set(d.inst, (_ic.get(d.inst) || 0) + 1); });
+  if (window.WIBsuggest) WIBsuggest($("q"), data.map(d => [d.n, d.ib]).concat([..._ic]));
   const PER = 50;
   let sortK = "ib", dir = -1, page = 0, userSorted = false;
   const byName = (a, b) => a.sk.localeCompare(b.sk);

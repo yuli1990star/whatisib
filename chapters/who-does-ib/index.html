@@ -6,7 +6,7 @@
 <title>Where IB authors work: What is international business?</title>
 <meta name="description" content="In the late 1970s most IB authors worked at North American institutions. In 2020 to 2024 the largest share work in Europe, followed by Asia and North America. Most papers are now written by teams, and a growing share by teams spread across countries.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css?v=202612112142">
+<link rel="stylesheet" href="/static/style.css?v=202612112202">
 </head>
 <body>
 <div class="shell">
@@ -107,10 +107,12 @@
   the institution printed on it, so scholars who have since moved still appear under the institutions where they wrote.</p>
   <div class="finder ui">
     <input type="search" id="iq" placeholder="Search institutions or countries" aria-label="Search institutions or countries">
-    <label>Published <select id="iper"><option value="1970-2026">at any time</option><option value="2015-2026" selected>2015 or later</option>
-      <option value="2005-2014">2005 to 2014</option><option value="1995-2004">1995 to 2004</option><option value="1970-1994">before 1995</option></select></label>
-    <label>in <select id="ijr"><option value="">any journal</option><option value="ib">the IB journals</option><option value="other">the other journals</option>
-      <optgroup label="One journal"><option value="0">Journal of International Business Studies</option><option value="1">Journal of World Business</option><option value="2">International Business Review</option><option value="3">Management International Review</option><option value="4">Journal of International Management</option><option value="5">Global Strategy Journal</option><option value="6">Journal of International Business Policy</option><option value="7">Strategic Management Journal</option><option value="8">American Economic Review</option><option value="9">Journal of Marketing</option><option value="10">Journal of Finance</option><option value="11">Journal of Applied Psychology</option><option value="12">Academy of Management Journal</option><option value="13">Administrative Science Quarterly</option><option value="14">Organization Science</option><option value="15">Management Science</option><option value="16">Journal of Management</option><option value="17">Strategic Entrepreneurship Journal</option><option value="18">Academy of Management Review</option><option value="19">Journal of Management Studies</option><option value="20">Strategy Science</option></optgroup></select></label>
+    <div class="yrange" id="iyr"><span class="yrl">Published <b id="iyrl"></b></span>
+      <span class="yrs"><input type="range" id="iy0" aria-label="From year"><input type="range" id="iy1" aria-label="To year"></span></div>
+    <details class="jfilter" id="ijr"><summary>Journals: <b id="ijrl">all</b></summary>
+      <div class="jpanel"><div class="jquick"><button type="button" data-q="all" aria-pressed="true">All</button><button type="button" data-q="ib">IB journals</button><button type="button" data-q="other">Other journals</button></div>
+      <label><input type="checkbox" value="0" checked> Journal of International Business Studies</label><label><input type="checkbox" value="1" checked> Journal of World Business</label><label><input type="checkbox" value="2" checked> International Business Review</label><label><input type="checkbox" value="3" checked> Management International Review</label><label><input type="checkbox" value="4" checked> Journal of International Management</label><label><input type="checkbox" value="5" checked> Global Strategy Journal</label><label><input type="checkbox" value="6" checked> Journal of International Business Policy</label><label><input type="checkbox" value="7" checked> Strategic Management Journal</label><label><input type="checkbox" value="8" checked> American Economic Review</label><label><input type="checkbox" value="9" checked> Journal of Marketing</label><label><input type="checkbox" value="10" checked> Journal of Finance</label><label><input type="checkbox" value="11" checked> Journal of Applied Psychology</label><label><input type="checkbox" value="12" checked> Academy of Management Journal</label><label><input type="checkbox" value="13" checked> Administrative Science Quarterly</label><label><input type="checkbox" value="14" checked> Organization Science</label><label><input type="checkbox" value="15" checked> Management Science</label><label><input type="checkbox" value="16" checked> Journal of Management</label><label><input type="checkbox" value="17" checked> Strategic Entrepreneurship Journal</label><label><input type="checkbox" value="18" checked> Academy of Management Review</label><label><input type="checkbox" value="19" checked> Journal of Management Studies</label><label><input type="checkbox" value="20" checked> Strategy Science</label></div>
+    </details>
     <span class="meta" id="icount" aria-live="polite"></span>
   </div>
   <div class="legend ikey" id="ikey"></div>
@@ -119,7 +121,7 @@
     <th class="r"><button data-k="s">Share of IB authorship <span class="sa"></span></button></th>
     <th class="hide-sm">Areas of its IB papers</th></tr></thead><tbody id="irows"></tbody></table>
   <div class="pager ui"><button id="iprev">Previous</button><span class="meta" id="ipg"></span><button id="inext">Next</button></div>
-</div><script src="/static/insts.js?v=202612112142" defer></script></section>
+</div><script src="/static/insts.js?v=202612112202" defer></script></section>
 
 <h2 class="secq">How do IB authors work together?</h2>
 
@@ -149,7 +151,7 @@
   printed on the paper. Arcs are coloured by the continents at their two ends; arcs from the two previous years fade out behind the current one.
   When two countries or regions are linked for the first time, the arc is drawn brighter and their names appear. Dots are sized by the number
   of IB papers with an author there. Hover over a dot for details.</figcaption>
-</figure><script src="/static/vendor/topojson-client.min.js?v=202612112142" defer></script><script src="/static/arcs.js?v=202612112142" defer></script></section>
+</figure><script src="/static/vendor/topojson-client.min.js?v=202612112202" defer></script><script src="/static/arcs.js?v=202612112202" defer></script></section>
 
 
 <div class="upnext">
@@ -168,7 +170,8 @@
 (() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
-<script src="/static/vendor/d3.min.js?v=202612112142"></script><script src="/static/charts.js?v=202612112142"></script>
-<script src="/static/nav.js?v=202612112142" defer></script>
+<script src="/static/suggest.js?v=202612112202"></script>
+<script src="/static/vendor/d3.min.js?v=202612112202"></script><script src="/static/charts.js?v=202612112202"></script>
+<script src="/static/nav.js?v=202612112202" defer></script>
 </body>
 </html>
