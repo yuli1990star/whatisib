@@ -10,7 +10,7 @@
   const tip = document.getElementById("tipbox");
   // scholars by institution, for the list that opens under a row
   const SB = new Map(); for (const r of D.s) { let a = SB.get(r[0]); if (!a) SB.set(r[0], a = []); a.push(r); }
-  let open = -1;
+  let open = -1, allOpen = false;
   function leaders(i, y0, y1, jr) {
     const c = new Map();
     for (const [, s, j, y] of SB.get(i) || []) {
@@ -20,7 +20,7 @@
       if (jr !== "" && jr !== "ib" && jr !== "other" && j !== +jr) continue;
       c.set(s, (c.get(s) || 0) + 1);
     }
-    return [...c].sort((a, b) => b[1] - a[1] || D.sn[a[0]][1].localeCompare(D.sn[b[0]][1])).slice(0, 8);
+    return [...c].sort((a, b) => b[1] - a[1] || D.sn[a[0]][1].localeCompare(D.sn[b[0]][1]));
   }
 
   function view() {
@@ -46,9 +46,11 @@
       const mm = mix.get(i), s = n[i];
       const bar = [...mm].map((x, a) => x > 0 ? `<i style="width:${(x / s * 100).toFixed(1)}%;background:${a < NA ? D.a[a][1] : "#C9CECB"}" data-a="${a}" data-v="${(x / s * 100).toFixed(0)}"></i>` : "").join("");
       const lead = open === i ? leaders(i, y0, y1, jr) : null;
-      const sub = lead ? `<tr class="isub"><td colspan="4"><span class="meta">Most IB papers here${lead.length ? "" : ": none in the directory"}</span> ` +
-        lead.map(([s, n]) => `<a href="/scholars/${D.sn[s][0]}/">${esc(D.sn[s][1])}</a> <span class="meta">(${n})</span>`).join(", ") + `</td></tr>` : "";
-      return `<tr class="irow${open === i ? " on" : ""}" data-i="${i}" tabindex="0" aria-expanded="${open === i}"><td><b>${esc(D.i[i][0])}</b><span class="meta">${esc(D.i[i][1])}</span></td><td class="r num">${s < 10 ? s.toFixed(1) : Math.round(s).toLocaleString("en")}</td>` +
+      const shown = lead && (allOpen ? lead : lead.slice(0, 10));
+      const sub = lead ? `<tr class="isub"><td colspan="4"><span class="meta">Scholars with IB papers written here, most first${lead.length ? ":" : ": none in the directory"}</span> ` +
+        shown.map(([s, n]) => `<a href="/scholars/${D.sn[s][0]}/">${esc(D.sn[s][1])}</a> <span class="meta">(${n})</span>`).join(", ") +
+        (lead.length > 10 && !allOpen ? ` <button class="imore" type="button">Show all ${lead.length}</button>` : "") + `</td></tr>` : "";
+      return `<tr class="irow${open === i ? " on" : ""}" data-i="${i}" tabindex="0" aria-expanded="${open === i}"><td><b>${esc(D.i[i][0])}</b><span class="meta">${esc(D.i[i][1])}</span><span class="ibtn" aria-hidden="true">${open === i ? "Hide scholars \u25B4" : "Scholars \u25BE"}</span></td><td class="r num">${s < 10 ? s.toFixed(1) : Math.round(s).toLocaleString("en")}</td>` +
         `<td class="r num">${(s / tot * 100).toFixed(s / tot < 0.001 ? 3 : 2)}%</td><td class="hide-sm"><span class="mixbar">${bar}</span></td></tr>` + sub;
     }).join("");
     $("icount").textContent = `${v.length.toLocaleString("en")} institutions`;
@@ -74,7 +76,9 @@
     tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px";
   });
   $("irows").addEventListener("mouseleave", () => { if (tip) tip.style.display = "none"; });
-  const toggle = e => { const tr = e.target.closest("tr.irow"); if (!tr || e.target.closest("a")) return; const i = +tr.dataset.i; open = open === i ? -1 : i; view(); };
+  const toggle = e => {
+    if (e.target.closest(".imore")) { allOpen = true; view(); return; }
+    const tr = e.target.closest("tr.irow"); if (!tr || e.target.closest("a")) return; const i = +tr.dataset.i; open = open === i ? -1 : i; allOpen = false; view(); };
   $("irows").addEventListener("click", toggle);
   $("irows").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(e); } });
   view();

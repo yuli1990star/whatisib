@@ -36,8 +36,10 @@
       const a = document.createElement("a"); a.className = "tm-tile"; a.href = `/themes/${t.slug}/`;
       Object.assign(a.style, { left: lf.x0 + "px", top: lf.y0 + "px", width: w + "px", height: h + "px", background: c, color: ink(c) });
       a.setAttribute("aria-label", `${t.label}: ${t.n} papers`);
-      const big = w > 120 && h > 70, mid = w > 70 && h > 34;
-      a.innerHTML = mid ? `<b>${esc(t.label)}</b><span class="n">${t[sizeBy].toLocaleString("en")} papers</span>${big ? spark(t, Math.min(110, w - 16), 22) : ""}` : "";
+      // every tile shows the topic's trend; larger tiles also show its name and size
+      const mid = w > 70 && h > 34, sw = Math.max(10, Math.min(110, w - 16));
+      a.innerHTML = mid ? `<b>${esc(t.label)}</b><span class="n">${t[sizeBy].toLocaleString("en")} papers</span>${h > 64 ? spark(t, sw, Math.min(22, h - 52)) : ""}`
+        : `<span class="sp-only">${spark(t, Math.max(10, w - 12), Math.max(8, Math.min(22, h - 12)))}</span>`;
       a.addEventListener("mousemove", e => {
         tip.innerHTML = `<b>${esc(t.label)}</b><br>${esc(lf.parent.data.name)}<br>${t.n.toLocaleString("en")} papers, ${t.recent.toLocaleString("en")} since 2015` +
           (t.early != null ? `<br>Share of IB papers: ${pct(t.early)} in 1995 to 2004, ${pct(t.late)} in 2015 to 2024` : "") + `<br>${spark(t, 160, 34)}`;

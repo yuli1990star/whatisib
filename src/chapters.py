@@ -161,7 +161,7 @@ CHAPTERS = [{'slug': 'what-is-ib',
                 'q': 'Which topics grew, and which shrank?',
                 'title': 'Change in share of IB papers, 1995 to 2004 compared with 2015 to 2024',
                 'caption': 'The ten largest declines and the ten largest gains among the 50 topics, in percentage points of all IB '
-                           'papers. Choose any two periods above the chart, or show all 50 topics; the text describes the default '
+                           'papers. Choose any two periods above the chart, or open a large view of all 50 topics; the text describes the default '
                            'comparison. Colours show the area. Click a bar to open the topic.',
                 'steps': [{'hl': ['fall'],
                            'text': 'International joint ventures, cross-cultural management and global strategy were among the largest '
@@ -196,10 +196,13 @@ CHAPTERS = [{'slug': 'what-is-ib',
                 'title': 'Share of IB authorship by country or region, year by year',
                 'caption': 'Countries and regions that were among the ten largest in any year since 1995, ordered by their share in '
                            'the latest year. Each panel has its own scale; the numbers mark the first and latest year. Hong Kong SAR, '
-                           'Macao SAR and Taiwan are shown separately from mainland China, as regions of China. Fractional counting by the '
+                           'Macao SAR and Taiwan region are shown separately from mainland China, as regions of China. Fractional counting by the '
                            'institution printed on each paper; five-year rolling average. Switch to number of papers above the chart; '
                            'hover over a panel for each year.',
-                'steps': [{'hl': ['United States'],
+                'steps': [{'hl': [],
+                           'text': 'Authors from {n_ctry} countries and regions have written IB papers. These panels show the ones '
+                                   'that were among the ten largest in any year since 1995.'},
+                          {'hl': ['United States'],
                            'text': 'The United States has had the largest share every year. It fell from {us_early} of IB authorship in '
                                    '1995 to 2004 to {us_late} in 2015 to 2024.'},
                           {'hl': ['Mainland China'],

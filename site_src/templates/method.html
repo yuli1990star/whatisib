@@ -18,6 +18,17 @@
 <p>Using the terms alone, with at least two of them, would admit many papers the vote does not: only {{ rob.keyword_with_vote_pct }}% of keyword-only papers are also admitted by the vote. These are mostly economics and finance studies that use cross-country data without engaging IB questions. The vote decides what a paper is about; the terms confirm that it has international content.</p>
 <p>The map layout and the 50 topics were computed on the papers admitted by the vote; papers that fail the IB-term condition were then removed from the map and from all counts.</p>
 
+<h3>Papers near the boundary</h3>
+<p>Any rule draws some lines that reasonable people would draw differently. These are the most cited papers in the other journals on each side of the line; the number is the share of the 20 nearest papers that come from the IB journals.</p>
+{% macro blist(rows) %}<ul class="bnd">{% for r in rows %}<li>{{ r.authors }} ({{ r.year }}). {% if r.doi %}<a href="{{ r.doi }}">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}. <i>{{ r.journal }}</i>. <span class="meta">Vote {{ "%.2f"|format(r.vote) }}</span></li>{% endfor %}</ul>{% endmacro %}
+<div class="bndgrid">
+<div class="bndbox"><h4>Clearly IB</h4>{{ blist(boundary.clear_in) }}</div>
+<div class="bndbox"><h4>Just inside: vote 0.50 to 0.55, with an IB term</h4>{{ blist(boundary["in"]) }}</div>
+<div class="bndbox"><h4>Just outside: vote 0.40 to 0.49</h4>{{ blist(boundary.out_vote) }}</div>
+<div class="bndbox"><h4>Outside: IB neighbours but no IB term</h4>{{ blist(boundary.out_term) }}</div>
+</div>
+<p>Papers close to the line will also be read by a language model, which will say whether the paper studies an international question; the results, and every disagreement with the rule, will be published here.</p>
+
 <h2>How the map is drawn</h2>
 <p>The title and abstract of each paper are turned into a vector of 768 numbers by an open text-embedding model, <a href="https://huggingface.co/BAAI/bge-base-en-v1.5">BAAI/bge-base-en-v1.5</a>, run locally. Papers about similar things get similar vectors. UMAP projects the vectors onto two dimensions for the map. K-means groups the IB papers into 50 topics, and Ward clustering groups the topics into 10 broad areas. Topic names were drafted from each topic's most central papers with the help of an AI assistant and reviewed by hand; the topics and areas themselves come from the data and were not adjusted.</p>
 <p>Each paper has one main topic, which sets its colour and its place in the counts. About a third of papers sit almost as close to a second topic; topic pages list these under "Also close to this topic".</p>

@@ -319,7 +319,7 @@
   // ---------- diverging bars: change in share between two periods, coloured by area ----------
   // readers choose the two periods; the chart shows the topics whose share changed most between them, or all topics
   function diverge(svgEl, cfg, legendEl) {
-    if (cfg.byYear && !svgEl._dv) {
+    if (cfg.byYear && !svgEl._dv && !cfg.state) {
       const st = svgEl._dv = { a: cfg.a.slice(), b: cfg.b.slice(), all: false };
       const head = (svgEl.closest(".graphic") || svgEl.closest("section")).querySelector(".head") || svgEl.parentElement;
       const opts = [];
@@ -329,24 +329,35 @@
       const sel = (id, v) => `<select id="${id}">${opts.map(o => `<option value="${o[0]}-${o[1]}"${o[0] === v[0] && o[1] === v[1] ? " selected" : ""}>${o[0]} to ${o[1]}</option>`).join("")}</select>`;
       const d = document.createElement("div"); d.className = "dvctl";
       d.innerHTML = `<label>Compare ${sel("dva", st.a)}</label><label>with ${sel("dvb", st.b)}</label>` +
-        `<div class="utoggle"><span>Show</span><button data-v="top" aria-pressed="true">Largest changes</button><button data-v="all" aria-pressed="false">All topics</button></div>`;
+        `<button class="dvall" data-v="all" type="button">See all 50 topics</button>`;
       head.append(d);
       const redraw = () => { svgEl.innerHTML = ""; diverge(svgEl, cfg, legendEl); };
       d.querySelector("#dva").onchange = e => { st.a = e.target.value.split("-").map(Number); redraw(); };
       d.querySelector("#dvb").onchange = e => { st.b = e.target.value.split("-").map(Number); redraw(); };
-      d.querySelectorAll("button").forEach(bt => bt.onclick = () => { st.all = bt.dataset.v === "all"; d.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === bt)); redraw(); });
+      // "All topics" opens a large view of all 50 topics over the page; the chart in the story keeps the largest changes
+      d.querySelector('button[data-v="all"]').onclick = () => {
+        const ov = document.createElement("div"); ov.className = "dvmodal"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+        ov.innerHTML = `<div class="dvbox"><div class="dvhead"><b>Change in share of IB papers, ${st.a[0]} to ${st.a[1]} compared with ${st.b[0]} to ${st.b[1]}: all 50 topics</b>` +
+          `<button class="dvclose" aria-label="Close">Close</button></div><div class="legend dvleg"></div><svg class="dvbig" role="img" aria-label="All 50 topics"></svg></div>`;
+        document.body.append(ov); document.body.style.overflow = "hidden";
+        const close = () => { ov.remove(); document.body.style.overflow = ""; document.removeEventListener("keydown", esc_); };
+        const esc_ = e => { if (e.key === "Escape") close(); };
+        ov.querySelector(".dvclose").onclick = close; ov.addEventListener("click", e => { if (e.target === ov) close(); }); document.addEventListener("keydown", esc_);
+        diverge(ov.querySelector("svg"), Object.assign({}, cfg, { state: { a: st.a, b: st.b, all: true }, big: true, hl: ["all"] }), ov.querySelector(".dvleg"));
+        ov.querySelector(".dvclose").focus();
+      };
     }
     if (cfg.byYear) {
-      const st = svgEl._dv, B = cfg.byYear, idx = p => B.years.map((y, i) => y >= p[0] && y <= p[1] ? i : -1).filter(i => i >= 0);
+      const st = cfg.state || svgEl._dv, B = cfg.byYear, idx = p => B.years.map((y, i) => y >= p[0] && y <= p[1] ? i : -1).filter(i => i >= 0);
       const ia = idx(st.a), ib = idx(st.b), ta = d3.sum(ia, i => B.tot[i]), tb = d3.sum(ib, i => B.tot[i]);
       let rs = B.topics.map(t => { const e = d3.sum(ia, i => t.c[i]) / (ta || 1), l = d3.sum(ib, i => t.c[i]) / (tb || 1); return Object.assign({}, t, { early: e, late: l, change: l - e }); });
       rs.sort((p, q) => p.change - q.change);
       if (!st.all) rs = rs.slice(0, 10).concat(rs.slice(-10));
       cfg = Object.assign({}, cfg, { rows: rs, p0: `${st.a[0]} to ${st.a[1]}`, p1: `${st.b[0]} to ${st.b[1]}` });
-      const t = (svgEl.closest(".graphic") || svgEl.closest("section")); const hb = t && t.querySelector(".head b");
+      const t = cfg.state ? null : (svgEl.closest(".graphic") || svgEl.closest("section")); const hb = t && t.querySelector(".head b");
       if (hb) hb.textContent = `Change in share of IB papers, ${cfg.p0} compared with ${cfg.p1}`;
     }
-    const rows = cfg.rows, W = 980, rowH = 24, m = { t: 30, r: 70, b: 10, l: 330 };
+    const rows = cfg.rows, W = 980, rowH = cfg.big ? 26 : 24, m = { t: 30, r: 70, b: 10, l: cfg.big ? 400 : 330 };
     const H = m.t + m.b + rows.length * rowH, w = W - m.l - m.r, svg = d3.select(svgEl), g = frame(svg, W, H, m);
     svgEl.classList.add("tall");
     const ext = d3.max(rows, r => Math.abs(r.change));
@@ -355,7 +366,9 @@
     g.append("g").attr("class", "ax").call(d3.axisTop(x).ticks(6).tickFormat(v => (v > 0 ? "+" : "") + (v * 100).toFixed(1) + " pts").tickSize(0)).call(s => s.select(".domain").remove());
     g.append("line").attr("x1", x(0)).attr("x2", x(0)).attr("y1", 0).attr("y2", rows.length * rowH).attr("stroke", "#17212B");
     const G = g.append("g").selectAll("g").data(rows).join("g").attr("transform", (r, i) => `translate(0,${i * rowH})`).style("cursor", "pointer");
-    G.append("text").attr("class", "lab").attr("x", -12).attr("y", rowH / 2 + 4).attr("text-anchor", "end").text(r => r.label);
+    G.append("text").attr("class", "lab").attr("x", -12).attr("y", rowH / 2 + 4).attr("text-anchor", "end").style("font-size", cfg.big ? "14px" : null).text(r => r.label);
+    if (cfg.big) G.append("text").attr("class", "lab num").attr("x", r => r.change < 0 ? x(r.change) - 6 : x(r.change) + 6).attr("y", rowH / 2 + 4)
+      .attr("text-anchor", r => r.change < 0 ? "end" : "start").style("font-size", "12px").attr("fill", "#5B6670").text(r => (r.change > 0 ? "+" : "") + (r.change * 100).toFixed(1));
     G.append("rect").attr("y", 4).attr("height", rowH - 8).attr("rx", 3).attr("x", r => x(Math.min(0, r.change))).attr("width", r => Math.abs(x(r.change) - x(0))).attr("fill", r => r.colour);
     G.on("mousemove", (e, r) => showTip(e, `<b>${r.label}</b><br>${cfg.p0}: ${pct(r.early)}<br>${cfg.p1}: ${pct(r.late)}<br>Change: ${(r.change > 0 ? "+" : "") + (r.change * 100).toFixed(1)} points<br>Area: ${r.area}<br><span style="opacity:.75">Click to open the topic</span>`))
       .on("mouseleave", hideTip).on("click", (e, r) => { location.href = r.link; });
@@ -528,6 +541,7 @@
     const P = svg.append("g").selectAll("path").data(links).join("path")
       .attr("d", l => `M${x0},${l.y0}C${mx},${l.y0} ${mx},${l.y1} ${x1},${l.y1}`).attr("fill", "none")
       .attr("stroke", l => cfg.colours[l.i]).attr("stroke-width", l => Math.max(0.6, l.w)).attr("stroke-opacity", .42).style("mix-blend-mode", "multiply")
+      .on("mouseenter", (e, l0) => P.interrupt().attr("stroke-opacity", l => l === l0 ? .85 : .04))
       .on("mousemove", (e, l) => showTip(e, `<b>${cfg.names[l.i]}</b> cites <b>${cfg.names[l.j]}</b><br>${l.v.toLocaleString("en")} citations, ${(l.v / out[l.i] * 100).toFixed(1)}% of the citations made by ${cfg.names[l.i]}`))
       .on("mouseleave", () => { hideTip(); focus(current); });
     const node = (xs, ys, vals, side) => {
@@ -535,7 +549,8 @@
       G.append("rect").attr("x", xs).attr("y", (d, i) => ys[i]).attr("width", nodeW).attr("height", (d, i) => Math.max(1, vals[i] * k)).attr("rx", 2).attr("fill", (d, i) => cfg.colours[i]);
       G.append("text").attr("x", side === "l" ? xs - 8 : xs + nodeW + 8).attr("y", (d, i) => ys[i] + vals[i] * k / 2).attr("dy", ".35em")
         .attr("text-anchor", side === "l" ? "end" : "start").style("font", "500 13px var(--sans)").attr("fill", "#17212B").text(d => d);
-      G.on("mouseenter", (e, d) => { const i = cfg.names.indexOf(d); P.attr("stroke-opacity", l => (side === "l" ? l.i : l.j) === i ? .75 : .05);
+      // a transition from a scroll step may still be running: stop it, or it would overwrite the highlight
+      G.on("mouseenter", (e, d) => { const i = cfg.names.indexOf(d); P.interrupt().attr("stroke-opacity", l => (side === "l" ? l.i : l.j) === i ? .8 : .04);
           showTip(e, side === "l" ? `<b>${d}</b> makes ${out[i].toLocaleString("en")} citations; ${(M[i][i] / out[i] * 100).toFixed(0)}% stay within the area` :
             `<b>${d}</b> receives ${inn[i].toLocaleString("en")} citations, ${(inn[i] / tot * 100).toFixed(1)}% of all`); })
         .on("mouseleave", () => { hideTip(); focus(current); });

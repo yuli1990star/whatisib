@@ -71,19 +71,53 @@
     for (let i = 0; i < N; i++) { const r = regionOf[T[i]]; (ac[r] = ac[r] || [0, 0, 0]); ac[r][0] += X[i]; ac[r][1] += Y[i]; ac[r][2]++; gx[0] += X[i]; gx[1] += Y[i]; }
     // areas move further apart across the screen than up and down, so the map fills a wide stage (the map is turned a quarter: Y runs across)
     gx[0] /= N; gx[1] /= N; const SPREAD = 1.7, SPREAD_ACROSS = 2.8;
-    for (let i = 0; i < N; i++) { const a = ac[regionOf[T[i]]]; EX[i] = X[i] + SPREAD * (a[0] / a[2] - gx[0]); EY[i] = Y[i] + SPREAD_ACROSS * (a[1] / a[2] - gx[1]); }
+    // offset of each area from its own place; then areas whose centres still sit too close are pushed apart
+    const AK = Object.keys(ac).map(Number), OFF = {};
+    for (const r of AK) OFF[r] = [SPREAD * (ac[r][0] / ac[r][2] - gx[0]), SPREAD_ACROSS * (ac[r][1] / ac[r][2] - gx[1])];
+    const EXTRA = {}; AK.forEach(r => EXTRA[r] = [0, 0]);
+    { const cen = r => [ac[r][0] / ac[r][2] + OFF[r][0] + EXTRA[r][0], ac[r][1] / ac[r][2] + OFF[r][1] + EXTRA[r][1]];
+      const DMIN = 9000;
+      for (let it = 0; it < 300; it++) for (const a of AK) for (const b of AK) { if (a >= b) continue;
+        const A = cen(a), B = cen(b), dx = (A[0] - B[0]) * 1.4, dy = A[1] - B[1], d = Math.hypot(dx, dy) || 1;
+        if (d < DMIN) { const f = (DMIN - d) / d * 0.08, wa = ac[b][2] / (ac[a][2] + ac[b][2]), wb = 1 - wa;
+          EXTRA[a][0] += dx / 1.4 * f * wa; EXTRA[a][1] += dy * f * wa; EXTRA[b][0] -= dx / 1.4 * f * wb; EXTRA[b][1] -= dy * f * wb; } } }
+    for (let i = 0; i < N; i++) { const r = regionOf[T[i]]; EX[i] = X[i] + OFF[r][0] + EXTRA[r][0]; EY[i] = Y[i] + OFF[r][1] + EXTRA[r][1]; }
     { const sx = new Float64Array(NT0), sy = new Float64Array(NT0), sn = new Int32Array(NT0);
       for (let s = 0; s < N; s++) for (let k = CT.o[s]; k < CT.o[s + 1]; k++) { const t = CT.e[k]; if (t >= N) { sx[t] += EX[s]; sy[t] += EY[s]; sn[t]++; } }
       for (let t = N; t < NT0; t++) { EX[t] = sn[t] ? sx[t] / sn[t] : X[t]; EY[t] = sn[t] ? sy[t] / sn[t] : Y[t]; } }
+    // each reference node moves with the area that cites it most
+    const REFR = new Int16Array(NT0 - N).fill(-1), RX0 = EX.slice(N), RY0 = EY.slice(N);
+    { const cnt = new Map();
+      for (let s2 = 0; s2 < N; s2++) for (let k = CT.o[s2]; k < CT.o[s2 + 1]; k++) { const t = CT.e[k]; if (t >= N) { const key = t * 64 + regionOf[T[s2]]; cnt.set(key, (cnt.get(key) || 0) + 1); } }
+      const best = new Int32Array(NT0 - N); for (const [key, v] of cnt) { const t = Math.floor(key / 64), r = key % 64; if (v > best[t - N]) { best[t - N] = v; REFR[t - N] = r; } } }
     const pw = painter(web, 0.03, true, [EX, EY], 1.5), pd = painter(dots, 0.03, true, [EX, EY], 1.5), wc = pw.ctx, dc = pd.ctx;
     // area names on the map
     // each area name is a link to that area's page
     const pills = H.areas.map(a => { const el = document.createElement("a"); el.className = "pill pilllink"; el.textContent = a.label; el.href = `/areas/${a.slug}/`;
       el.style.background = "rgba(255,255,255,.93)"; el.style.color = "#17212B"; el.style.border = `2px solid ${a.colour}`; body.append(el);
       return { el, k: a.k }; });
-    const placePills = () => pills.forEach(({ el, k }) => { const c = ac[k]; if (!c) return;
-      const cx = c[0] / c[2] + SPREAD * (c[0] / c[2] - gx[0]), cy = c[1] / c[2] + SPREAD_ACROSS * (c[1] / c[2] - gx[1]);
-      el.style.left = pd.ux(cx, cy) + "px"; el.style.top = pd.uy(cx, cy) + "px"; });
+    // during the history, areas take the places their papers had reached by then; pills follow their area
+    const CUR = {}; AK.forEach(r => CUR[r] = [OFF[r][0] + EXTRA[r][0], OFF[r][1] + EXTRA[r][1]]);
+    const placePills = (vis) => pills.forEach(({ el, k }) => { const c = ac[k]; if (!c) return;
+      if (vis && !vis[k]) { el.style.opacity = 0; return; } el.style.opacity = 1;
+      const cx = (vis ? vis[k][0] / vis[k][2] : c[0] / c[2]) + CUR[k][0], cy = (vis ? vis[k][1] / vis[k][2] : c[1] / c[2]) + CUR[k][1];
+      const bw = body.clientWidth, bh = body.clientHeight, hw = el.offsetWidth / 2 + 6, hh = el.offsetHeight / 2 + 6;
+      el.style.left = Math.max(hw, Math.min(bw - hw, pd.ux(cx, cy))) + "px"; el.style.top = Math.max(hh, Math.min(bh - hh, pd.uy(cx, cy))) + "px"; });
+    const moveAreas = (vis, rate) => {
+      let g0 = 0, g1 = 0, n = 0; for (const r of AK) if (vis[r]) { g0 += vis[r][0]; g1 += vis[r][1]; n += vis[r][2]; }
+      if (!n) return; g0 /= n; g1 /= n;
+      // halfway between where the areas stood that year and where they end up, so the map moves but stays in frame
+      for (const r of AK) { const fin = [OFF[r][0] + EXTRA[r][0], OFF[r][1] + EXTRA[r][1]];
+        const dyn = vis[r] ? [SPREAD * (vis[r][0] / vis[r][2] - g0) + EXTRA[r][0], SPREAD_ACROSS * (vis[r][1] / vis[r][2] - g1) + EXTRA[r][1]] : fin;
+        const tgt = [(dyn[0] + fin[0]) / 2, (dyn[1] + fin[1]) / 2];
+        CUR[r][0] += (tgt[0] - CUR[r][0]) * rate; CUR[r][1] += (tgt[1] - CUR[r][1]) * rate; }
+      for (let i = 0; i < N; i++) { const r = regionOf[T[i]]; EX[i] = X[i] + CUR[r][0]; EY[i] = Y[i] + CUR[r][1]; }
+      for (let t = N; t < EX.length; t++) { const r = REFR[t - N]; if (r < 0) continue;
+        EX[t] = RX0[t - N] + CUR[r][0] - OFF[r][0] - EXTRA[r][0]; EY[t] = RY0[t - N] + CUR[r][1] - OFF[r][1] - EXTRA[r][1]; }
+    };
+    const resetAreas = () => { AK.forEach(r => { CUR[r] = [OFF[r][0] + EXTRA[r][0], OFF[r][1] + EXTRA[r][1]]; });
+      for (let i = 0; i < N; i++) { const r = regionOf[T[i]]; EX[i] = X[i] + CUR[r][0]; EY[i] = Y[i] + CUR[r][1]; }
+      for (let t = N; t < EX.length; t++) { EX[t] = RX0[t - N]; EY[t] = RY0[t - N]; } };
     const nudge = () => { const bs = pills.map(p => p.el.getBoundingClientRect());
       for (let a = 0; a < pills.length; a++) for (let c = 0; c < a; c++) { const A = pills[a].el.getBoundingClientRect(), C = pills[c].el.getBoundingClientRect();
         if (A.left < C.right && C.left < A.right && A.top < C.bottom && C.top < A.bottom) pills[a].el.style.top = (parseFloat(pills[a].el.style.top) + (A.top >= C.top ? 1 : -1) * (A.bottom - A.top + 4)) + "px"; } };
@@ -159,18 +193,22 @@
       if (fx >= 0) { dc.beginPath(); dc.arc(pd.px(fx), pd.py(fx), rOf(fx, indNow) + 3, 0, 7); dc.lineWidth = 2; dc.strokeStyle = "#17212B"; dc.stroke(); }
       yEl.textContent = Math.floor(year);
     }
-    function setAll() { cancelAnimationFrame(raf); playing = false; year = y1; born = NT; indNow = IND.slice(); flashes = []; drawWeb(NT); drawDots(performance.now()); playBtn.textContent = "Play the history"; }
+    function setAll() { cancelAnimationFrame(raf); playing = false; year = y1; born = NT; indNow = IND.slice(); flashes = []; resetAreas(); placePills(); requestAnimationFrame(nudge); drawWeb(NT); drawDots(performance.now()); playBtn.textContent = "Play the history"; }
+    let VIS = {};
     function play() {
       cancelAnimationFrame(raf); playing = true; playBtn.textContent = "Pause";
-      if (born >= NT) { year = y0; born = 0; indNow = new Int32Array(NT); pw.clear(); }
+      if (born >= NT) { year = y0; born = 0; indNow = new Int32Array(NT); VIS = {}; }
+      pw.clear();     // the faint web is redrawn at the end; while areas move, only new citations flash
       t0 = performance.now() - (year - y0) / (y1 - y0 + 1) * 16000;
       const step = now => {
         year = Math.min(y1 + 0.999, y0 + (now - t0) / 16000 * (y1 - y0 + 1));
         while (born < NT && YR[order[born]] <= year) { const s = order[born++]; if (s >= N) continue;
           for (let k = CT.o[s]; k < CT.o[s + 1]; k++) indNow[CT.e[k]]++;
-          addToWeb(s); flashes.push({ s, t: now }); }
+          const r = regionOf[T[s]]; (VIS[r] = VIS[r] || [0, 0, 0]); VIS[r][0] += X[s]; VIS[r][1] += Y[s]; VIS[r][2]++;
+          flashes.push({ s, t: now }); }
+        moveAreas(VIS, 0.05); placePills(VIS);
         drawDots(now);
-        if (born >= NT && !flashes.length) { playing = false; playBtn.textContent = "Play again"; year = y1; drawDots(now); return; }
+        if (born >= NT && !flashes.length) { playing = false; playBtn.textContent = "Play again"; year = y1; setAll(); playBtn.textContent = "Play again"; return; }
         raf = requestAnimationFrame(step);
       };
       raf = requestAnimationFrame(step);

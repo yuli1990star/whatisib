@@ -7,11 +7,11 @@
 <p class="lede">How each of the 50 topics has risen or faded, as a share of all IB papers in each five-year window from {{ w0 }} to {{ w1 }}. Click topics to compare them in the chart; choose journals, or switch to number of papers, above it.</p>
 
 <div class="stagebar ui" role="group" aria-label="Filter topics by how their share has changed">
-  <button data-st="" aria-pressed="true"><b>All topics</b><span>50</span></button>
-  <button data-st="rising" aria-pressed="false"><b>Rising</b><span>{{ stages.rising }}</span><small>Share at least a quarter higher in 2015 to 2024 than in 1995 to 2004, and highest in the last ten years</small></button>
-  <button data-st="peaked" aria-pressed="false"><b>Peaked earlier</b><span>{{ stages.peaked }}</span><small>Highest share between 1995 and 2014, at least a fifth lower now</small></button>
-  <button data-st="falling" aria-pressed="false"><b>Falling</b><span>{{ stages.falling }}</span><small>Share at least a quarter lower in 2015 to 2024 than in 1995 to 2004</small></button>
-  <button data-st="steady" aria-pressed="false"><b>Steady</b><span>{{ stages.steady }}</span><small>None of the above</small></button>
+  <button data-st="" aria-pressed="true" style="--sc:#2C5282"><b>All topics</b><span>50</span></button>
+  <button data-st="rising" aria-pressed="false" style="--sc:#3E8E5A"><b>Rising</b><span>{{ stages.rising }}</span><small>Share at least a quarter higher in 2015 to 2024 than in 1995 to 2004, and highest in the last ten years</small></button>
+  <button data-st="peaked" aria-pressed="false" style="--sc:#C98A1B"><b>Peaked earlier</b><span>{{ stages.peaked }}</span><small>Highest share between 1995 and 2014, at least a fifth lower now</small></button>
+  <button data-st="falling" aria-pressed="false" style="--sc:#C8483D"><b>Falling</b><span>{{ stages.falling }}</span><small>Share at least a quarter lower in 2015 to 2024 than in 1995 to 2004</small></button>
+  <button data-st="steady" aria-pressed="false" style="--sc:#7A8590"><b>Steady</b><span>{{ stages.steady }}</span><small>None of the above</small></button>
 </div>
 
 <section class="panel lcpanel">

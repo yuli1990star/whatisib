@@ -164,14 +164,31 @@ for l in open(D / "authors.jsonl"):
     r = json.loads(l)
     if r.get("orcid"): _by_orcid.setdefault(r["orcid"].rsplit("/", 1)[-1], merge.get(r["author_id"], r["author_id"]))
 SYN = {}
+# a known person with exactly the same name and the same institution on some paper is the same person
+_ni = defaultdict(set)
+for w in _corpus:
+    for a in w["authors"]:
+        if a.get("author_id"):
+            for i in a.get("institutions") or []:
+                if i.get("name"): _ni[(_n0(a["name"]), i["name"])].add(merge.get(a["author_id"], a["author_id"]))
+_nauth = Counter(merge.get(a["author_id"], a["author_id"]) for w in _corpus for a in w["authors"] if a.get("author_id"))
+_zni = {}
 for w in _corpus:
     for k, a in enumerate(w["authors"]):
         if a.get("author_id") or (w["work_id"], k) in filled: continue
         o = (a.get("orcid") or "").rsplit("/", 1)[-1]
+        insts = [i["name"] for i in a.get("institutions") or [] if i.get("name")]
+        inst = insts[0] if insts else ""
+        key = _n0(a["name"]) + "|" + inst
         if o and o in _by_orcid: filled[(w["work_id"], k)] = _by_orcid[o]; continue
-        inst = next((i["name"] for i in a.get("institutions") or [] if i.get("name")), "")
-        sid = "Z" + _hl.md5(((o or "") or (_n0(a["name"]) + "|" + inst)).encode()).hexdigest()[:10]
+        if inst and key in _zni: filled[(w["work_id"], k)] = _zni[key]; continue
+        # same name and same institution as someone OpenAlex knows: that person (the one with most papers if several)
+        cands = set().union(*[_ni.get((_n0(a["name"]), i), set()) for i in insts] or [set()])
+        if cands:
+            filled[(w["work_id"], k)] = max(cands, key=lambda c: _nauth[c]); continue
+        sid = "Z" + _hl.md5((o or key).encode()).hexdigest()[:10]
         if o: _by_orcid[o] = sid
+        if inst: _zni[key] = sid
         filled[(w["work_id"], k)] = sid
         SYN.setdefault(sid, {"author_id": sid, "name": a["name"], "orcid": ("https://orcid.org/" + o) if o else None})
 print("authorships given a person by ORCID or by name and institution:", sum(1 for v in filled.values() if v.startswith("Z")), "new people:", len(SYN))
@@ -402,6 +419,17 @@ def _sortkey(name):
     k = len(t) - 1
     while k > 0 and t[k - 1].lower() in _PART: k -= 1
     return _n1(" ".join(t[k:])) + ", " + _n1(" ".join(t[:k]))
+# for review: people created here (no OpenAlex id) who share a name with someone already in the directory
+_dn = defaultdict(list)
+for s in scholars: _dn[_n0(s["name"])].append(s)
+_rev = []
+for s in scholars:
+    if s["id"].startswith("Z"):
+        others = [o for o in _dn[_n0(s["name"])] if o["id"] != s["id"]]
+        if others: _rev.append({"new": [s["id"], s["name"], s["inst"], [p["title"] for p in s["papers"]][:2]],
+                                "existing": [[o["id"], o["name"], o["inst"], o["n_ib"]] for o in others]})
+json.dump(_rev, open(D / "new_people_review.json", "w"), ensure_ascii=False, indent=1)
+print("new people sharing a name with someone in the directory:", len(_rev))
 SJ = [j for j in journals if journals[j]["group"] in IB_GROUPS] + sorted((j for j in journals if journals[j]["group"] not in IB_GROUPS), key=lambda j: journals[j]["name"])
 for s in scholars: s["sortkey"] = _sortkey(s["name"])
 scholars.sort(key=lambda s: (-s["n_ib"], s["name"]))
@@ -415,6 +443,9 @@ def author_links(p):
         sid = _owner.get((p["id"], aid), aid) if aid else None
         out.append(f'<a href="/scholars/{sid}/">{_esc(nm)}</a>' if sid in DIRSET else str(_esc(nm)))
     return Markup(", ".join(out) + (" et al." if p.get("more") else ""))
+_winst = defaultdict(set)          # institutions printed on each paper, for the map search
+for (_wid, _aid), _v in authorship.items():
+    if _v[3]: _winst[_wid].add(_v[3])
 def author_pairs(p):
     res = []
     for nm, aid in zip(p.get("names") or [], p.get("aids") or []):
@@ -529,7 +560,7 @@ if layout_f.exists():
                    "f": [FL.get(r["work_id"], 0) for r in L], "y0": min(w["year"] for w in W), "y1": max(w["year"] for w in W), "chunk": CH,
                    "journals": [{"abbr": j, "name": journals[j]["name"], "group": journals[j]["group"]} for j in jlist],
                    "topics": topics_out, "regions": sorted(regions_out, key=lambda r: -r["n"])},
-        "meta": [[[w["title"], w["authors"], w["doi"], author_pairs(w), w["more"]] for w in W[s:s + CH]] for s in range(0, n_map, CH)],
+        "meta": [[[w["title"], w["authors"], w["doi"], author_pairs(w), w["more"], "; ".join(sorted(_winst.get(w["id"], ())))] for w in W[s:s + CH]] for s in range(0, n_map, CH)],
         "cites": {"o": cite_off, "e": cite_to, "lb": [_short(w) for w in W] + [_ext_label(x) for x in EXT], "xm": ext_meta_out},
     }
 site = {
@@ -790,7 +821,7 @@ N.update({"ch_cross": P(C_CROSS), "ch_top": _rn(_kmax_in), "ch_top_share": P(C_I
           "ch_self_min": P(min(C_SELF)), "ch_self_max": P(max(C_SELF))})
 # ---- per-journal counts for charts that can be filtered by journal; geography at the time of publication
 import pycountry_convert as _pcc, pycountry as _pyc
-_CNAME = {"KR": "South Korea", "TW": "Taiwan", "HK": "Hong Kong SAR", "MO": "Macao SAR", "CN": "Mainland China", "GB": "United Kingdom",
+_CNAME = {"KR": "South Korea", "TW": "Taiwan region", "HK": "Hong Kong SAR", "MO": "Macao SAR", "CN": "Mainland China", "GB": "United Kingdom",
           "US": "United States", "RU": "Russia", "IR": "Iran", "VN": "Vietnam", "CZ": "Czech Republic", "TR": "Turkey"}
 def cname(c):
     if c in _CNAME: return _CNAME[c]
@@ -867,7 +898,7 @@ N.update({
  "us_early": P(CTRY["1995 to 2004"]["US"] / _cs("1995 to 2004")), "us_late": P(CTRY["2015 to 2024"]["US"] / _cs("2015 to 2024")),
  "cn_early": P(CTRY["1995 to 2004"]["CN"] / _cs("1995 to 2004"), 1), "cn_late": P(CTRY["2015 to 2024"]["CN"] / _cs("2015 to 2024")),
  "gb_late": P(CTRY["2015 to 2024"]["GB"] / _cs("2015 to 2024")),
- "cn_rank_now": _ORD[sorted(CTRY_Y, key=lambda c: -(CTRY_Y[c][GR["partial_year"] - 1] + CTRY_Y[c][GR["partial_year"] - 2])).index("CN")],
+ "n_ctry": len([c for c in CTRY_Y if c and sum(CTRY_Y[c].values()) > 0]), "cn_rank_now": _ORD[sorted(CTRY_Y, key=lambda c: -(CTRY_Y[c][GR["partial_year"] - 1] + CTRY_Y[c][GR["partial_year"] - 2])).index("CN")],
  "top_inst": _top_i, "top_inst_early": INST["1995 to 2004"].most_common(1)[0][0],
  **{f"inst_{k}_3": ", ".join(i for i, _ in INST[p].most_common(2)) + ", and " + INST[p].most_common(3)[2][0]
     for k, p in (("early", "1995 to 2004"), ("mid", "2005 to 2014"), ("late", "2015 to 2024"))},
@@ -1240,7 +1271,22 @@ jibs_table = ""
 if True:
     from chart_svg import drift_table
     jibs_table = drift_table(DR["windows"], {k: DR["similarity_jibs_only"][k] for k in ["SMJ", "AER", "JM", "JF", "JAP"]})
-render("method.html", "method/index.html", page="method", theories=TH["patterns"], journals=jt, decades=decades, coverage=coverage,
+# papers near the boundary, for the Method page: well-cited papers in the other journals just above and just below the vote
+from ibdef import has_ib_term as _hit
+_bnd = {"in": [], "out_vote": [], "out_term": [], "clear_in": [], "clear_out": []}
+for _w in _corpus:
+    if _w["work_id"] in EXCLUDE or journals[_w["journal"]]["group"] in IB_GROUPS: continue
+    _v = (scores.get(_w["work_id"]) or {}).get("ib_vote")
+    if _v is None: continue
+    _t = _hit(_w["title"], _w.get("abstract")); _c = _w.get("cited_by_count") or 0
+    _rec = {"title": _w["title"], "journal": journals[_w["journal"]]["name"], "year": _w["year"], "doi": _w["doi"], "vote": _v, "c": _c,
+            "authors": ", ".join(_name_fix.get(a.get("author_id"), a["name"]) for a in _w["authors"][:3]) + (" et al." if len(_w["authors"]) > 3 else "")}
+    if 0.5 <= _v <= 0.55 and _t: _bnd["in"].append(_rec)
+    elif 0.4 <= _v < 0.5 and _t: _bnd["out_vote"].append(_rec)
+    elif _v >= 0.6 and not _t: _bnd["out_term"].append(_rec)
+    elif _v >= 0.95 and _t: _bnd["clear_in"].append(_rec)
+for _k in _bnd: _bnd[_k] = sorted(_bnd[_k], key=lambda r: -r["c"])[:4]
+render("method.html", "method/index.html", page="method", boundary=_bnd, theories=TH["patterns"], journals=jt, decades=decades, coverage=coverage,
        rob=rob, jibs_table=jibs_table, n_other_journals=len(journals) - 7)
 (OUT / "static" / "scholars.json").write_text(json.dumps(
     {"ib": [k for k, j in enumerate(SJ) if journals[j]["group"] in IB_GROUPS],
@@ -1297,7 +1343,8 @@ def inst_table():
     return (f'''<div class="itab" id="itab">
   <p class="note secnote">Every institution printed on an IB paper. Each paper counts once, shared equally among its authors, so a
   number of 2.5 means two and a half papers' worth of authorship. The coloured bar shows the areas of the institution's IB papers on the
-  map. Sorted by number; click a column heading to sort by it, and click an institution to see its scholars with the most IB papers.</p>
+  map. Sorted by number; click a column heading to sort by it, and click an institution to see its scholars with the most IB papers. A paper counts for
+  the institution printed on it, so scholars who have since moved still appear under the institutions where they wrote.</p>
   <div class="finder ui">
     <input type="search" id="iq" placeholder="Search institutions or countries" aria-label="Search institutions or countries">
     <label>Published <select id="iper"><option value="1970-2026">at any time</option><option value="2015-2026" selected>2015 or later</option>
