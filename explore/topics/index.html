@@ -6,7 +6,7 @@
 <title>Topic lifecycles</title>
 <meta name="description" content="An empirical map of international business research: 9,865 IB papers from 21 journals, 1970 to 2026.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css?v=202612111547">
+<link rel="stylesheet" href="/static/style.css?v=202612111704">
 </head>
 <body>
 <div class="shell">
@@ -44,11 +44,11 @@
 <p class="lede">How each of the 50 topics has risen or faded, as a share of all IB papers in each five-year window from 1975 to 2024. Click topics to compare them in the chart; choose journals, or switch to number of papers, above it.</p>
 
 <div class="stagebar ui" role="group" aria-label="Filter topics by how their share has changed">
-  <button data-st="" aria-pressed="true"><b>All topics</b><span>50</span></button>
-  <button data-st="rising" aria-pressed="false"><b>Rising</b><span>17</span><small>Share at least a quarter higher in 2015 to 2024 than in 1995 to 2004, and highest in the last ten years</small></button>
-  <button data-st="peaked" aria-pressed="false"><b>Peaked earlier</b><span>11</span><small>Highest share between 1995 and 2014, at least a fifth lower now</small></button>
-  <button data-st="falling" aria-pressed="false"><b>Falling</b><span>19</span><small>Share at least a quarter lower in 2015 to 2024 than in 1995 to 2004</small></button>
-  <button data-st="steady" aria-pressed="false"><b>Steady</b><span>3</span><small>None of the above</small></button>
+  <button data-st="" aria-pressed="true" style="--sc:#2C5282"><b>All topics</b><span>50</span></button>
+  <button data-st="rising" aria-pressed="false" style="--sc:#3E8E5A"><b>Rising</b><span>17</span><small>Share at least a quarter higher in 2015 to 2024 than in 1995 to 2004, and highest in the last ten years</small></button>
+  <button data-st="peaked" aria-pressed="false" style="--sc:#C98A1B"><b>Peaked earlier</b><span>11</span><small>Highest share between 1995 and 2014, at least a fifth lower now</small></button>
+  <button data-st="falling" aria-pressed="false" style="--sc:#C8483D"><b>Falling</b><span>19</span><small>Share at least a quarter lower in 2015 to 2024 than in 1995 to 2004</small></button>
+  <button data-st="steady" aria-pressed="false" style="--sc:#7A8590"><b>Steady</b><span>3</span><small>None of the above</small></button>
 </div>
 
 <section class="panel lcpanel">
@@ -78,7 +78,7 @@
 (() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
-<script src="/static/vendor/d3.min.js?v=202612111547"></script><script src="/static/charts.js?v=202612111547"></script><script src="/static/lifecycles.js?v=202612111547"></script>
-<script src="/static/nav.js?v=202612111547" defer></script>
+<script src="/static/vendor/d3.min.js?v=202612111704"></script><script src="/static/charts.js?v=202612111704"></script><script src="/static/lifecycles.js?v=202612111704"></script>
+<script src="/static/nav.js?v=202612111704" defer></script>
 </body>
 </html>

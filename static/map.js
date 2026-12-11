@@ -63,7 +63,7 @@
   // ---- controls
   if (bar) {
     bar.innerHTML = `
-      <input type="search" id="mq" placeholder="Search titles and authors" aria-label="Search titles and authors">
+      <input type="search" id="mq" placeholder="Search titles, authors or institutions" aria-label="Search titles, authors or institutions">
       <fieldset><legend>Show</legend>
         <label class="chip"><input type="checkbox" data-flag="1"> High impact</label>
         <label class="chip"><input type="checkbox" data-flag="8"> Rising topics</label>
@@ -308,9 +308,9 @@
   if (q) {
     let all = null, timer;
     q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(async () => {
-      const s = q.value.trim().toLowerCase();
+      const s = q.value.trim().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
       if (s.length < 3) { matches = null; draw(); return; }
-      if (!all) { const nch = Math.ceil(N / D.chunk); all = (await Promise.all([...Array(nch).keys()].map(chunk))).flat().map(m => (m[0] + " " + m[1]).toLowerCase()); }
+      if (!all) { const nch = Math.ceil(N / D.chunk); all = (await Promise.all([...Array(nch).keys()].map(chunk))).flat().map(m => (m[0] + " " + m[1] + " " + (m[5] || "")).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()); }
       matches = new Set(); all.forEach((t, i) => { if (s.split(/\s+/).every(w => t.includes(w))) matches.add(i); }); draw();
     }, 200); });
   }

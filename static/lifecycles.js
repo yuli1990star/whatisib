@@ -6,6 +6,7 @@
   const pct = v => (v * 100).toFixed(1) + "%";
   const T = D.topics, byId = Object.fromEntries(T.map(t => [t.id, t]));
   const STAGE = { rising: "Rising", peaked: "Peaked earlier", falling: "Falling", steady: "Steady" };
+  const SCOL = { rising: "#3E8E5A", peaked: "#C98A1B", falling: "#C8483D", steady: "#7A8590" };
   let stage = "", sel = D.initial.slice(), unit = "share", jsel = Object.keys(D.byJ);
 
   // ---- chart: lines of the selected topics, each in its area colour
@@ -35,7 +36,7 @@
     const vis = T.filter(t => !stage || t.stage === stage);
     $("lcgrid").innerHTML = vis.map(t => `<article class="lccard${sel.includes(t.id) ? " on" : ""}" style="--tc:${t.colour}" data-id="${t.id}" tabindex="0" role="button" aria-pressed="${sel.includes(t.id)}">
       <h3><a href="/themes/${t.slug}/">${esc(t.label)}</a></h3><span class="meta">${esc(t.area)}</span>
-      ${spark(t)}<p class="meta">${STAGE[t.stage]}. Highest share in ${t.peak} to ${t.peak + 4}. ${pct(t.early)} in 1995 to 2004, ${pct(t.late)} in 2015 to 2024.</p></article>`).join("");
+      ${spark(t)}<p class="meta"><span class="stg" style="--stc:${SCOL[t.stage]}">${STAGE[t.stage]}.</span> Highest share in ${t.peak} to ${t.peak + 4}. ${pct(t.early)} in 1995 to 2004, ${pct(t.late)} in 2015 to 2024.</p></article>`).join("");
   }
   const flip = id => { sel = sel.includes(id) ? sel.filter(x => x !== id) : sel.concat([id]).slice(-5); cards(); draw(); };
   $("lcgrid").addEventListener("click", e => { if (e.target.closest("a")) return; const c = e.target.closest(".lccard"); if (c) flip(c.dataset.id); });

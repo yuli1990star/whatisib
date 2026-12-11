@@ -6,7 +6,7 @@
 <title>Where IB authors work: What is international business?</title>
 <meta name="description" content="In the late 1970s most IB authors worked at North American institutions. In 2020 to 2024 the largest share work in Europe, followed by Asia and North America. Most papers are now written by teams, and a growing share by teams spread across countries.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css?v=202612111547">
+<link rel="stylesheet" href="/static/style.css?v=202612111704">
 </head>
 <body>
 <div class="shell">
@@ -68,23 +68,25 @@
   <div class="graphic">
     <div class="head"><b>Share of IB authorship by country or region, year by year</b><span class="legend" aria-hidden="true"></span></div>
     <svg role="img" aria-label="Share of IB authorship by country or region, year by year"></svg>
-    <div class="subtitle" aria-live="polite"><span class="k">1 / 4</span><p>The United States has had the largest share every year. It fell from 54% of IB authorship in 1995 to 2004 to 24% in 2015 to 2024.</p></div>
-    <div class="caption">Countries and regions that were among the ten largest in any year since 1995, ordered by their share in the latest year. Each panel has its own scale; the numbers mark the first and latest year. Hong Kong SAR, Macao SAR and Taiwan are shown separately from mainland China, as regions of China. Fractional counting by the institution printed on each paper; five-year rolling average. Switch to number of papers above the chart; hover over a panel for each year.</div>
+    <div class="subtitle" aria-live="polite"><span class="k">1 / 5</span><p>Authors from 102 countries and regions have written IB papers. These panels show the ones that were among the ten largest in any year since 1995.</p></div>
+    <div class="caption">Countries and regions that were among the ten largest in any year since 1995, ordered by their share in the latest year. Each panel has its own scale; the numbers mark the first and latest year. Hong Kong SAR, Macao SAR and Taiwan region are shown separately from mainland China, as regions of China. Fractional counting by the institution printed on each paper; five-year rolling average. Switch to number of papers above the chart; hover over a panel for each year.</div>
   </div>
   <div class="triggers">
+  <div class="trigger" data-hl='[]' data-text="Authors from 102 countries and regions have written IB papers. These panels show the ones that were among the ten largest in any year since 1995."></div>
   <div class="trigger" data-hl='["United States"]' data-text="The United States has had the largest share every year. It fell from 54% of IB authorship in 1995 to 2004 to 24% in 2015 to 2024."></div>
   <div class="trigger" data-hl='["Mainland China"]' data-text="Mainland China rose from 0.3% in 1995 to 2004 to 6% in 2015 to 2024, and now has the third largest share."></div>
   <div class="trigger" data-hl='["United Kingdom", "Germany", "Spain", "Italy", "Denmark", "Netherlands", "France", "Sweden", "Finland", "Norway"]' data-text="Most of the other large shares are European; the United Kingdom accounts for 16%."></div>
   <div class="trigger" data-hl='["Hong Kong SAR", "Sweden"]' data-text="Some early centres of IB research now have smaller shares. Hong Kong SAR had the third largest share from the late 1990s to the mid-2000s and Sweden the fifth; both are now outside the ten largest."></div>
   </div>
-  <ol class="sr-only"><li>The United States has had the largest share every year. It fell from 54% of IB authorship in 1995 to 2004 to 24% in 2015 to 2024.</li><li>Mainland China rose from 0.3% in 1995 to 2004 to 6% in 2015 to 2024, and now has the third largest share.</li><li>Most of the other large shares are European; the United Kingdom accounts for 16%.</li><li>Some early centres of IB research now have smaller shares. Hong Kong SAR had the third largest share from the late 1990s to the mid-2000s and Sweden the fifth; both are now outside the ten largest.</li></ol>
+  <ol class="sr-only"><li>Authors from 102 countries and regions have written IB papers. These panels show the ones that were among the ten largest in any year since 1995.</li><li>The United States has had the largest share every year. It fell from 54% of IB authorship in 1995 to 2004 to 24% in 2015 to 2024.</li><li>Mainland China rose from 0.3% in 1995 to 2004 to 6% in 2015 to 2024, and now has the third largest share.</li><li>Most of the other large shares are European; the United Kingdom accounts for 16%.</li><li>Some early centres of IB research now have smaller shares. Hong Kong SAR had the third largest share from the late 1990s to the mid-2000s and Sweden the fifth; both are now outside the ten largest.</li></ol>
 </section>
 
 <h2 class="secq">Which institutions?</h2>
 <section class="static"><div class="itab" id="itab">
   <p class="note secnote">Every institution printed on an IB paper. Each paper counts once, shared equally among its authors, so a
   number of 2.5 means two and a half papers' worth of authorship. The coloured bar shows the areas of the institution's IB papers on the
-  map. Sorted by number; click a column heading to sort by it, and click an institution to see its scholars with the most IB papers.</p>
+  map. Sorted by number; click a column heading to sort by it, and click an institution to see its scholars with the most IB papers. A paper counts for
+  the institution printed on it, so scholars who have since moved still appear under the institutions where they wrote.</p>
   <div class="finder ui">
     <input type="search" id="iq" placeholder="Search institutions or countries" aria-label="Search institutions or countries">
     <label>Published <select id="iper"><option value="1970-2026">at any time</option><option value="2015-2026" selected>2015 or later</option>
@@ -99,7 +101,7 @@
     <th class="r"><button data-k="s">Share of IB authorship <span class="sa"></span></button></th>
     <th class="hide-sm">Areas of its IB papers</th></tr></thead><tbody id="irows"></tbody></table>
   <div class="pager ui"><button id="iprev">Previous</button><span class="meta" id="ipg"></span><button id="inext">Next</button></div>
-</div><script src="/static/insts.js?v=202612111547" defer></script></section>
+</div><script src="/static/insts.js?v=202612111704" defer></script></section>
 
 <h2 class="secq">How do IB authors work together?</h2>
 
@@ -134,7 +136,7 @@
 (() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
-<script src="/static/vendor/d3.min.js?v=202612111547"></script><script src="/static/charts.js?v=202612111547"></script>
-<script src="/static/nav.js?v=202612111547" defer></script>
+<script src="/static/vendor/d3.min.js?v=202612111704"></script><script src="/static/charts.js?v=202612111704"></script>
+<script src="/static/nav.js?v=202612111704" defer></script>
 </body>
 </html>

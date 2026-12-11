@@ -6,7 +6,7 @@
 <title>Global disruption: an area of IB research</title>
 <meta name="description" content="An empirical map of international business research: 9,865 IB papers from 21 journals, 1970 to 2026.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css?v=202612111547">
+<link rel="stylesheet" href="/static/style.css?v=202612111704">
 </head>
 <body>
 <div class="shell">
@@ -50,7 +50,7 @@
 <tbody><tr><td><a href="/themes/covid-19-and-global-disruption/">COVID-19 and global disruption</a></td><td class="r num">87</td><td class="hide-sm"><svg viewBox="0 0 170 32" width="170" height="32" role="img" aria-label="1975 to 1979: 0.0%; 1980 to 1984: 0.0%; 1985 to 1989: 0.0%; 1990 to 1994: 0.0%; 1995 to 1999: 0.0%; 2000 to 2004: 0.0%; 2005 to 2009: 0.0%; 2010 to 2014: 0.0%; 2015 to 2019: 0.0%; 2020 to 2024: 4.3%"><title>1975 to 1979: 0.0%; 1980 to 1984: 0.0%; 1985 to 1989: 0.0%; 1990 to 1994: 0.0%; 1995 to 1999: 0.0%; 2000 to 2004: 0.0%; 2005 to 2009: 0.0%; 2010 to 2014: 0.0%; 2015 to 2019: 0.0%; 2020 to 2024: 4.3%</title><polygon points="4,28 4.0,28.0 22.0,28.0 40.0,28.0 58.0,28.0 76.0,28.0 94.0,28.0 112.0,28.0 130.0,28.0 148.0,28.0 166.0,6.0 166,28" fill="#BAB0AC" opacity=".15"/><polyline points="4.0,28.0 22.0,28.0 40.0,28.0 58.0,28.0 76.0,28.0 94.0,28.0 112.0,28.0 130.0,28.0 148.0,28.0 166.0,6.0" fill="none" stroke="#BAB0AC" stroke-width="2"/><circle cx="166.0" cy="6.0" r="3.5" fill="#BAB0AC" stroke="#fff" stroke-width="1.5"/></svg></td></tr></tbody></table>
 </section>
 <section><h2>Most active scholars</h2>
-<ul class="people"><li><a href="/scholars/A5048543797/">Peter Jennings Buckley</a> <span class="meta num">4 papers</span></li><li><a href="/scholars/A5015112456/">Heidi M. Wechtler</a> <span class="meta num">3 papers</span></li><li><a href="/scholars/A5017019326/">Pervez Nasim Ghauri</a> <span class="meta num">3 papers</span></li><li><a href="/scholars/A5060275736/">Sébastien Miroudot</a> <span class="meta num">2 papers</span></li><li><a href="/scholars/A5033014260/">Snejina Michailova</a> <span class="meta num">2 papers</span></li><li><a href="/scholars/A5035781074/">Luciano Ciravegna</a> <span class="meta num">2 papers</span></li></ul>
+<ul class="people"><li><a href="/scholars/A5048543797/">Peter Jennings Buckley</a> <span class="meta num">4 papers</span></li><li><a href="/scholars/A5015112456/">Heidi M. Wechtler</a> <span class="meta num">3 papers</span></li><li><a href="/scholars/A5017019326/">Pervez Nasim Ghauri</a> <span class="meta num">3 papers</span></li><li><a href="/scholars/A5060275736/">Sébastien Miroudot</a> <span class="meta num">2 papers</span></li><li><a href="/scholars/A5035781074/">Luciano Ciravegna</a> <span class="meta num">2 papers</span></li><li><a href="/scholars/A5033014260/">Snejina Michailova</a> <span class="meta num">2 papers</span></li></ul>
 <h2>Main journals</h2><p class="ui">JIBP <span class="meta">(15)</span>, JMS <span class="meta">(15)</span>, JIBS <span class="meta">(14)</span>, IBR <span class="meta">(11)</span>, JIM <span class="meta">(10)</span></p>
 <h2>Theories named most</h2><p class="ui">Cultural dimensions (Hofstede, GLOBE) <span class="meta">(8% of papers)</span>, Institutional theory <span class="meta">(7% of papers)</span>, Network theory and social capital <span class="meta">(5% of papers)</span>, Liability of foreignness <span class="meta">(2% of papers)</span></p>
 </section>
@@ -67,10 +67,10 @@
 (() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
-<script src="/static/vendor/d3.min.js?v=202612111547"></script><script src="/static/charts.js?v=202612111547"></script>
+<script src="/static/vendor/d3.min.js?v=202612111704"></script><script src="/static/charts.js?v=202612111704"></script>
 <script>(() => { const d = JSON.parse(document.getElementById("adata").textContent);
   const sm = d.share.map((v, i) => { const z = [i - 1, i, i + 1].filter(k => k >= 0 && k < d.share.length && d.share[k] != null); return z.length ? z.reduce((a, k) => a + d.share[k], 0) / z.length : null; });
   WIBcharts.lines(document.getElementById("atrend"), { x: d.years, series: { [d.label]: sm }, names: { [d.label]: "" }, fmt: "pct", hl: [d.label], compact: false, tickEvery: 5 }); })();</script>
-<script src="/static/nav.js?v=202612111547" defer></script>
+<script src="/static/nav.js?v=202612111704" defer></script>
 </body>
 </html>
