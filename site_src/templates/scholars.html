@@ -13,12 +13,10 @@
     <option value="">at any time</option>
     {% for p in s.periods %}<option value="{{ p[0] }}-{{ p[1] }}">{{ p[2] }}</option>{% endfor %}
   </select></label>
-  <label>in <select id="jr">
-    <option value="">any journal</option>
-    <option value="ib">the IB journals</option>
-    <option value="other">the other journals</option>
-    <optgroup label="One journal">{% for j in s.jlist %}<option value="{{ loop.index0 }}">{{ j }}</option>{% endfor %}</optgroup>
-  </select></label>
+  <details class="jfilter" id="jr"><summary>Journals: <b id="jrl">all</b></summary>
+    <div class="jpanel"><div class="jquick"><button type="button" data-q="all" aria-pressed="true">All</button><button type="button" data-q="ib">IB journals</button><button type="button" data-q="other">Other journals</button></div>
+    {% for j in s.jlist %}<label><input type="checkbox" value="{{ loop.index0 }}" checked> {{ j }}</label>{% endfor %}</div>
+  </details>
   <span class="meta" id="count" aria-live="polite"></span>
 </div>
 <table class="dir">

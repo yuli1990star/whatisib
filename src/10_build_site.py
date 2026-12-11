@@ -47,11 +47,24 @@ if (D / "scores.jsonl").exists():
         r = json.loads(l); scores[r["work_id"]] = r
 
 _BAD_INST = _re.compile(r"system|ministry|government|council|foundation|national bureau", _re.I)
+def raw_inst(raw):
+    """No institution matched by OpenAlex: take the name from the affiliation text printed on the paper,
+    preferring the part that names a university or school, and leaving out departments, streets and e-mail."""
+    if not raw: return None
+    raw = _re.sub(r"\(e-?mail[^)]*\)|\S+@\S+", "", raw, flags=_re.I)
+    segs = [s.strip(" .;") for s in _re.split(r"[,;]", raw) if s.strip(" .;")]
+    segs = [s for s in segs if not _re.search(r"\d", s) and len(s) > 2]
+    if not segs: return None
+    key = _re.compile(r"universit|school|college|institut|ecole|école|hochschule|academy|polytechnic|business school|HEC|INSEAD|bank|fund|centre|center", _re.I)
+    dep = _re.compile(r"^(department|dept|faculty|division|graduate school of|school of (?!business|management|economics))", _re.I)
+    pick = [s for s in segs if key.search(s) and not dep.search(s)] or [s for s in segs if not dep.search(s)] or segs
+    s = pick[0]
+    return s if len(s) <= 90 else None
 def printed_inst(insts, raw):
     """The institution as printed on the paper: OpenAlex can attach every affiliation a person has ever had to a
     paper, so prefer the institutions whose names appear in the paper's own affiliation text."""
     names = [i["name"] for i in insts if i.get("name")]
-    if not names: return None
+    if not names: return raw_inst(raw)
     r = (raw or "").lower()
     named = [n for n in names if n.lower() in r] if r else []
     for pool in (named, names):
@@ -85,6 +98,7 @@ if (D / "crossref_names.json").exists():
 _latin = json.load(open(D / "latin_names.json")) if (D / "latin_names.json").exists() else {}
 _name_fix.update(_latin)
 import unicodedata as _ucd
+_NOTPERSON = _re.compile(r"\b(verlag|publishing|publishers|press|gmbh|ltd|inc|editorial board|anonymous)\b", _re.I)   # publishers listed as authors
 _nonlat = lambda s: sum(1 for ch in s or "" if ch.isalpha() and not _ucd.name(ch, "").startswith("LATIN"))
 papers, allp, by_author, authorship = {}, {}, defaultdict(list), {}
 merge = json.load(open(D / "author_merge.json"))
@@ -200,7 +214,8 @@ for l in open(D / "corpus.jsonl"):
     is_ib = _is_ib(w, sc)
     # OpenAlex sometimes lists one author twice, once in Latin letters and once in another script, and a native-script
     # name with no Latin spelling on record is such a duplicate (for example 謝劍平 beside Joseph C. P. Shieh): drop it
-    _keep = [k for k, a in enumerate(w["authors"]) if not (_nonlat(a["name"]) > 1 and a.get("author_id") not in _latin)]
+    _keep = [k for k, a in enumerate(w["authors"]) if not (_nonlat(a["name"]) > 1 and a.get("author_id") not in _latin)
+             and not _NOTPERSON.search(a["name"])]
     _fill = {(w["work_id"], j): filled[(w["work_id"], k)] for j, k in enumerate(_keep) if (w["work_id"], k) in filled}
     w = dict(w, authors=[w["authors"][k] for k in _keep])
     names = [_name_fix.get(a.get("author_id"), a["name"]) for a in w["authors"]]
@@ -365,6 +380,9 @@ def display_name(aid, oa_name):
     record gives the same words in another order, the publisher's own record of one of their papers (Crossref)
     decides the order. Spelling, accents and capitals stay as OpenAlex has them."""
     if aid in _latin: return _latin[aid]
+    # names printed family name first with initials last ("Geraghty James A.") become "James A. Geraghty"
+    _t = oa_name.split()
+    if len(_t) >= 3 and _re.fullmatch(r"[A-Z]\.?", _t[-1]) and not _re.fullmatch(r"[A-Z]\.?", _t[0]): return " ".join(_t[1:] + _t[:1])
     if split_ids.get(aid) in _latin: return _latin[split_ids[aid]]
     o = verified_orcid(aid)
     on = _orc_name.get(o, "").strip() if o else ""
@@ -1078,6 +1096,26 @@ def chart_cfg(name):
         ser = {c: [round(sum(GEOJ[j]["s"][c][k] for j in JLIST), 2) for k in range(len(GEOW))] for c in CONTS}
         return {"kind": "stack", "x": GEOW, "series": ser, "normalize": True,
                 "colours": ["#4E79A7", "#59A14F", "#E15759", "#F28E2B", "#B07AA1", "#EDC948"], "byJ": GEOJ, "smooth": 1, "units": ["share", "number"]}
+    if name == "worldmap":
+        import pycountry as _pc
+        ys = list(range(1980, GR["partial_year"]))
+        win = lambda y: [z for z in range(y - 2, y + 3) if z < GR["partial_year"]]
+        tot = Counter()
+        for c, by in CTRY_Y.items():
+            for y, v in by.items(): tot[y] += v
+        CC = {"North America": "#4E79A7", "Europe": "#59A14F", "Asia": "#E15759", "Oceania": "#F28E2B", "Latin America": "#B07AA1", "Africa": "#C99A12"}
+        SMALL = {"HK": (22.32, 114.17), "MO": (22.19, 113.54), "SG": (1.35, 103.82), "BH": (26.07, 50.55), "MT": (35.9, 14.45), "MU": (-20.3, 57.6),
+                 "QA": (25.3, 51.2), "LU": (49.8, 6.1), "CY": (35.1, 33.4), "BN": (4.5, 114.7), "MV": (3.2, 73.2), "BB": (13.2, -59.5), "TT": (10.5, -61.3)}
+        rows = []
+        for c, by in CTRY_Y.items():
+            if not c or sum(by.values()) < 1: continue
+            s = [sum(by[z] for z in win(y)) / max(1e-9, sum(tot[z] for z in win(y))) for y in ys]
+            n = [sum(by[z] for z in win(y)) / len(win(y)) for y in ys]
+            rec = _pc.countries.get(alpha_2=c)
+            rows.append({"iso": c, "label": cname(c), "cont": continent(c), "colour": CC.get(continent(c), "#888"),
+                         "num": rec.numeric if rec else None, "ll": SMALL.get(c), "share": [round(v, 5) for v in s], "n": [round(v, 2) for v in n]})
+        rows.sort(key=lambda r: -max(r["share"]))
+        return {"kind": "bubblemap", "x": ys, "rows": rows, "legend": [[k, v] for k, v in CC.items()]}
     if name == "countries":
         ys = list(range(1995, GR["partial_year"]))
         tot = Counter()

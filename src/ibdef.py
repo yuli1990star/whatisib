@@ -6,7 +6,13 @@ A paper is an IB paper if it appeared in one of the seven IB journals, or if
 Rule (b) removes papers whose neighbours are IB papers only because they share a generic subject
 (for example buyer-seller trust in marketing) without any international content.
 """
-import re
+import re, json
+from pathlib import Path
+# papers added or removed by hand after reading them (each with the reason), see data/manual_ib.json
+_MF = Path(__file__).resolve().parents[1] / "data" / "manual_ib.json"
+_MAN = json.load(open(_MF)) if _MF.exists() else {"include": [], "exclude": []}
+MANUAL_IN = {r[0] for r in _MAN.get("include", [])}
+MANUAL_OUT = {r[0] for r in _MAN.get("exclude", [])}
 
 IB_GROUPS = {"ib_anchor", "ib_corpus"}
 VOTE_MIN = 0.5
@@ -24,5 +30,9 @@ def is_ib(work, score):
     """work: corpus record (needs group, title, abstract); score: scores.jsonl record or None."""
     if work["group"] in IB_GROUPS:
         return True
+    if work.get("work_id") in MANUAL_IN:
+        return True
+    if work.get("work_id") in MANUAL_OUT:
+        return False
     v = score.get("ib_vote") if score else None
     return v is not None and v >= VOTE_MIN and has_ib_term(work["title"], work.get("abstract"))
