@@ -9,7 +9,7 @@
 <div class="stats">{% for v, l in c.stats %}<div><b>{{ v }}</b><span>{{ l }}</span></div>{% endfor %}</div>
 
 <h2 class="secq">When did each event happen, and what did IB research make of it?</h2>
-<p class="note evnote">A paper counts when its title or abstract names the event and a reading of the abstract shows the event, or the change it brought, is the paper's subject or research setting; papers that only mention it are left out. The small bars show those papers by year of publication, from the event to {{ y1 }}. Papers take two to three years to be published, so the latest years are incomplete.</p>
+<p class="note evnote">A paper counts when its title or abstract names the event and a reading of the abstract shows the event, or the change it brought, is the paper's subject or research setting; papers that only mention it are left out. The small bars show those papers by year of publication, from the event to {{ y1 }}; point at a bar to see the papers. Papers take two to three years to be published, so the latest years are incomplete.</p>
 <div class="evkey">{% for cat, col in cats %}<span><i style="background:{{ col }}"></i>{{ cat }}</span>{% endfor %}</div>
 <ol class="timeline">
 {% for e in events %}
@@ -55,7 +55,35 @@
 <div class="links">{% if c.prev %}<a href="/chapters/{{ c.prev.slug }}/">Chapter {{ c.prev.n }}: {{ c.prev.q }}</a>{% endif %}<a href="/scholars/">Scholars</a><a href="/method/">About this project</a></div></div>{% endif %}
 </div>
 {% endblock %}
-{% block scripts %}<script>
+{% block scripts %}<script id="evp" type="application/json">{{ evp|safe }}</script>
+<script>
+(() => {
+  // hover or tap a bar: the papers published that year, with links to the publisher
+  const P = JSON.parse(document.getElementById("evp").textContent);
+  const box = document.createElement("div"); box.className = "evpop"; box.hidden = true; document.body.append(box);
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let hideT = null, pinned = null;
+  function show(g) {
+    clearTimeout(hideT);
+    const ids = g.dataset.ids.split(" ").filter(Boolean), y = g.dataset.y;
+    box.innerHTML = `<b>${y}: ${ids.length} paper${ids.length > 1 ? "s" : ""}</b><ul>` + ids.slice(0, 8).map(w => { const p = P[w]; if (!p) return "";
+      return `<li>${p[3] ? `<a href="${esc(p[3])}" target="_blank" rel="noopener">${esc(p[0])}</a>` : esc(p[0])}<span>${esc(p[1])}, <i>${esc(p[2])}</i></span></li>`; }).join("") +
+      (ids.length > 8 ? `<li class="more">and ${ids.length - 8} more</li>` : "") + "</ul>";
+    box.hidden = false;
+    const r = g.getBoundingClientRect(), bw = Math.min(360, innerWidth - 16);
+    box.style.width = bw + "px";
+    box.style.left = Math.max(8, Math.min(innerWidth - bw - 8, r.left + r.width / 2 - bw / 2)) + scrollX + "px";
+    box.style.top = r.bottom + scrollY + 6 + "px";
+  }
+  const hide = () => { if (!pinned) hideT = setTimeout(() => box.hidden = true, 250); };
+  document.querySelectorAll(".evy").forEach(g => {
+    g.addEventListener("mouseenter", () => show(g)); g.addEventListener("mouseleave", hide);
+    g.addEventListener("focus", () => show(g)); g.addEventListener("blur", hide);
+    g.addEventListener("click", ev => { ev.stopPropagation(); pinned = pinned === g ? null : g; show(g); });
+  });
+  box.addEventListener("mouseenter", () => clearTimeout(hideT)); box.addEventListener("mouseleave", hide);
+  document.addEventListener("click", ev => { if (!box.contains(ev.target)) { pinned = null; box.hidden = true; } });
+})();
 (() => {
   const tb = document.querySelector("#evtable tbody"), rows = [...tb.rows];
   const q = document.getElementById("evq"), cat = document.getElementById("evcat"), st = document.getElementById("evstudied"), cnt = document.getElementById("evcount");

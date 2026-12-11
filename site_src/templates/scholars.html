@@ -5,25 +5,34 @@
 <div class="prose">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">›</span>Explore</nav>
 <h1>Scholars</h1>
-<p>{{ s.n_scholars_fmt }} researchers with at least two IB papers. A paper counts as IB if it appeared in an IB journal, or if most of the papers closest to it in content are IB papers, wherever it was published.</p>
+<p>{{ s.n_scholars_fmt }} researchers with at least one IB paper. A paper counts as IB if it appeared in an IB journal, or if it appeared in one of the other journals, most of the papers closest to it in content are IB papers, and its title or abstract uses an IB term.</p>
 </div>
 <div class="finder ui">
   <input type="search" id="q" placeholder="Search by name or institution" aria-label="Search by name or institution">
-  <label><input type="checkbox" id="active" checked> Published since {{ s.active_since }}</label>
+  <label>IB papers published <select id="per">
+    <option value="">at any time</option>
+    {% for p in s.periods %}<option value="{{ p[0] }}-{{ p[1] }}">{{ p[2] }}</option>{% endfor %}
+  </select></label>
+  <label>in <select id="jr">
+    <option value="">any journal</option>
+    <option value="ib">the IB journals</option>
+    <option value="other">the other journals</option>
+    <optgroup label="One journal">{% for j in s.jlist %}<option value="{{ loop.index0 }}">{{ j }}</option>{% endfor %}</optgroup>
+  </select></label>
   <span class="meta" id="count" aria-live="polite"></span>
 </div>
 <table class="dir">
   <thead><tr>
-    <th><button data-k="n">Name</button></th>
+    <th><button data-k="n">Name <span class="sa" aria-hidden="true"></span></button></th>
     <th class="hide-sm">Affiliation</th>
-    <th class="r"><button data-k="ib">IB papers</button></th>
-    <th class="r hide-sm"><button data-k="sh">IB share</button></th>
-    <th class="r hide-sm"><button data-k="f">Active</button></th>
+    <th class="r"><button data-k="ib"><span id="ibh">IB papers</span> <span class="sa" aria-hidden="true"></span></button></th>
+    <th class="r hide-sm"><button data-k="sh">IB share <span class="sa" aria-hidden="true"></span></button></th>
+    <th class="r hide-sm"><button data-k="l">Years <span class="sa" aria-hidden="true"></span></button></th>
   </tr></thead>
   <tbody id="rows"></tbody>
 </table>
 <div class="pager ui"><button id="prev">Previous</button><span class="meta" id="pg"></span><button id="next">Next</button></div>
-<p class="note">Affiliation is the most recent one we can find: from the scholar's latest publications in any outlet (via OpenAlex), their public ORCID record, or their latest paper in our data. Names and affiliations come from OpenAlex; corrections made there flow into the next update.</p>
+<p class="note">Click a column heading to sort by it; click again to reverse. Names sort by family name, then given name. The affiliation is the one printed on the scholar's latest paper in our data, unless their public ORCID record lists a later position. To correct a record, write to <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>.</p>
 </div>
 {% endblock %}
 {% block scripts %}<script src="/static/scholars.js" defer></script>{% endblock %}

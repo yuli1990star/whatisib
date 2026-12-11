@@ -5,8 +5,11 @@ Writes data/exclude_ids.json; steps 08 onward skip these ids.
   2. comments on other papers ("...: Comment", "... Comment")
   3. listing and housekeeping items matched by title
   4. exact duplicates (same journal, title and year): keep the first
+  5. items OpenAlex files under one of our journals but that come from another journal of a similar name:
+     titles mostly in a non-Latin script (Russian, Japanese, ...), and items in Management Science (since 1990)
+     or the Journal of Marketing (since 2000) without a DOI; every genuine paper there has one
 """
-import json, re
+import json, re, unicodedata
 from collections import Counter
 from pathlib import Path
 D = Path(__file__).resolve().parents[1] / "data"
@@ -24,7 +27,11 @@ norm = lambda t: re.sub(r"\W+", " ", (t or "").lower()).strip()
 W = [json.loads(l) for l in open(D / "corpus.jsonl")]
 rep = Counter((w["journal"], norm(w["title"])) for w in W)
 seen, out, why = set(), [], Counter()
+nonlatin = lambda t: sum(1 for ch in t or "" if ch.isalpha() and not unicodedata.name(ch, "").startswith("LATIN"))
+NODOI = {"MS": 1990, "JM": 2000}
 for w in W:
+    if nonlatin(w["title"]) > 3 or (w["journal"] in NODOI and not w["doi"] and w["year"] >= NODOI[w["journal"]]):
+        out.append(w["work_id"]); why["other journal"] += 1; continue
     k = (w["journal"], norm(w["title"]))
     if HOUSE.match(w["title"] or ""): out.append(w["work_id"]); why["housekeeping"] += 1
     elif COMMENT.search(w["title"] or ""): out.append(w["work_id"]); why["comment"] += 1

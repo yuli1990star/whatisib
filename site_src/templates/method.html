@@ -23,8 +23,8 @@
 <p>Each paper has one main topic, which sets its colour and its place in the counts. About a third of papers sit almost as close to a second topic; topic pages list these under "Also close to this topic".</p>
 
 <h2>How close IB is to other fields</h2>
-<p>For each five-year window we average the vectors of all papers in the seven IB journals and compare that average with the average paper of SMJ, AER, Journal of Marketing, Journal of Finance and Journal of Applied Psychology in the same window (cosine similarity). Only the comparison journals' papers are used for this; they are not listed on the site unless they qualify as IB papers.</p>
-<p>The same comparison with JIBS alone standing in for the IB journals:</p>
+<p>Chapter 5 measures overlap with a simple test. For each five-year window and each field journal (SMJ, Academy of Management Journal, American Economic Review, Journal of Marketing, Journal of Finance, Journal of Applied Psychology), we draw equal numbers of papers from the seven IB journals and from the field journal, up to 1,500 each. For every IB paper in the pool we find the ten papers whose vectors are most similar to its own and count how many come from the field journal. The chart shows the average count. If the two sets of papers could not be told apart, it would be about five; if they had nothing in common, zero. The draw is repeated three times and averaged. Only the comparison journals' papers are used for this; they are not listed on the site unless they qualify as IB papers.</p>
+<p>A second, cruder measure compares the average vector of all IB-journal papers in a window with the average vector of the field journal's papers (cosine similarity; 1 would mean identical averages). It shows the same rise and fall for SMJ. Here it is with JIBS alone standing in for the IB journals:</p>
 </div>
 {{ jibs_table|safe }}
 <div class="prose">

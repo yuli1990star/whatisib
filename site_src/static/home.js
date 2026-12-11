@@ -69,8 +69,9 @@
     const NT0 = N + (P.ne || 0), EX = new Float64Array(NT0), EY = new Float64Array(NT0);
     const ac = {}, gx = [0, 0];
     for (let i = 0; i < N; i++) { const r = regionOf[T[i]]; (ac[r] = ac[r] || [0, 0, 0]); ac[r][0] += X[i]; ac[r][1] += Y[i]; ac[r][2]++; gx[0] += X[i]; gx[1] += Y[i]; }
-    gx[0] /= N; gx[1] /= N; const SPREAD = 1.1;
-    for (let i = 0; i < N; i++) { const a = ac[regionOf[T[i]]]; EX[i] = X[i] + SPREAD * (a[0] / a[2] - gx[0]); EY[i] = Y[i] + SPREAD * (a[1] / a[2] - gx[1]); }
+    // areas move further apart across the screen than up and down, so the map fills a wide stage (the map is turned a quarter: Y runs across)
+    gx[0] /= N; gx[1] /= N; const SPREAD = 1.1, SPREAD_ACROSS = 2.2;
+    for (let i = 0; i < N; i++) { const a = ac[regionOf[T[i]]]; EX[i] = X[i] + SPREAD * (a[0] / a[2] - gx[0]); EY[i] = Y[i] + SPREAD_ACROSS * (a[1] / a[2] - gx[1]); }
     { const sx = new Float64Array(NT0), sy = new Float64Array(NT0), sn = new Int32Array(NT0);
       for (let s = 0; s < N; s++) for (let k = CT.o[s]; k < CT.o[s + 1]; k++) { const t = CT.e[k]; if (t >= N) { sx[t] += EX[s]; sy[t] += EY[s]; sn[t]++; } }
       for (let t = N; t < NT0; t++) { EX[t] = sn[t] ? sx[t] / sn[t] : X[t]; EY[t] = sn[t] ? sy[t] / sn[t] : Y[t]; } }
@@ -80,7 +81,7 @@
       el.style.background = "rgba(255,255,255,.93)"; el.style.color = "#17212B"; el.style.border = `2px solid ${a.colour}`; body.append(el);
       return { el, k: a.k }; });
     const placePills = () => pills.forEach(({ el, k }) => { const c = ac[k]; if (!c) return;
-      const cx = c[0] / c[2] + SPREAD * (c[0] / c[2] - gx[0]), cy = c[1] / c[2] + SPREAD * (c[1] / c[2] - gx[1]);
+      const cx = c[0] / c[2] + SPREAD * (c[0] / c[2] - gx[0]), cy = c[1] / c[2] + SPREAD_ACROSS * (c[1] / c[2] - gx[1]);
       el.style.left = pd.ux(cx, cy) + "px"; el.style.top = pd.uy(cx, cy) + "px"; });
     const nudge = () => { const bs = pills.map(p => p.el.getBoundingClientRect());
       for (let a = 0; a < pills.length; a++) for (let c = 0; c < a; c++) { const A = pills[a].el.getBoundingClientRect(), C = pills[c].el.getBoundingClientRect();

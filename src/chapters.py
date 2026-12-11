@@ -28,7 +28,8 @@ CHAPTERS = [{'slug': 'what-is-ib',
                 'q': 'Where else is IB research published?',
                 'title': 'Share of each journal\'s papers that are IB papers',
                 'caption': 'Each cell is the share of a journal\'s papers in five years that count as IB papers (closest neighbours '
-                           'mostly IB papers, and IB terms used). Blank cells: fewer than 30 papers. Hover over a cell.',
+                           'mostly IB papers, and IB terms used). Blank cells: fewer than 30 papers. Switch to Number to see how many IB papers each '
+                           'journal published. Hover over a cell.',
                 'steps': [{'hl': [],
                            'text': 'IB research is not confined to the seven IB journals. Each row shows what share of a neighbouring '
                                    'journal\'s papers count as IB papers; darker cells mean more IB work.'},
@@ -46,8 +47,9 @@ CHAPTERS = [{'slug': 'what-is-ib',
                 'q': 'Which papers does the field build on?',
                 'title': 'Most cited IB papers, by decade of publication',
                 'caption': 'Citations counted only from other IB papers on the map ({n_cite_links} citation links in total), '
-                           'so the ranking reflects use within IB research. Colours show the paper\'s area on the map. Click a '
-                           'bar to open the paper.',
+                           'so the ranking reflects use within IB research. Colours show the paper\'s area on the map. The line '
+                           'on the right shows how many IB papers cited it each year, each line on its own scale. Click a row to '
+                           'open the paper.',
                 'steps': [{'hl': [],
                            'text': 'Counting only citations from other IB papers shows which work the field itself builds on.'},
                           {'hl': ['1970s'],
@@ -57,7 +59,10 @@ CHAPTERS = [{'slug': 'what-is-ib',
                                    'with {canon_1990_n}.'},
                           {'hl': ['2000s', '2010s'],
                            'text': 'Among more recent papers, {canon_2000} is cited by {canon_2000_n} IB papers and {canon_2010} by '
-                                   '{canon_2010_n}. Recent papers have had less time to collect citations.'}]}]},
+                                   '{canon_2010_n}. Recent papers have had less time to collect citations.'},
+                          {'hl': [],
+                           'text': 'The lines on the right show when each paper was used. For most of these papers, IB citations peaked '
+                                   'in the 2010s or later, long after publication, partly because the field itself has grown.'}]}]},
  {'slug': 'theories',
   'q': 'Which theories does IB use?',
   'title': 'Theories in IB papers',
@@ -77,6 +82,23 @@ CHAPTERS = [{'slug': 'what-is-ib',
                           {'hl': ['Uses a theory'],
                            'text': 'The share rose steadily to {any_theory_now} in 2020 to 2024. Two thirds of IB papers still describe '
                                    'their contribution without referring to any of these theories.'}]},
+               {'chart': 'theory_trend',
+                'q': 'How do the theories compare?',
+                'title': 'Share of IB papers that use each theory',
+                'caption': 'Three-year rolling average. Click a theory below the chart to show or hide its line; hover over a line to '
+                           'read it. Switch between share and number of papers, and choose journals, above the chart.',
+                'steps': [{'hl': ['Institutional theory', 'Internalization and transaction costs'],
+                           'text': 'In the 1990s, internalization and transaction cost theory was the most used. Institutional theory '
+                                   'overtook it in the mid-2000s and has led since.'},
+                          {'hl': ['Stakeholder theory and legitimacy', 'Dynamic capabilities'],
+                           'text': 'Stakeholder theory and legitimacy is now the second most used theory. Dynamic capabilities is used '
+                                   'by more than twice as many papers, as a share, as in the 2000s.'},
+                          {'hl': ['Knowledge-based view and learning', 'Network theory and social capital', 'Agency theory'],
+                           'text': 'The knowledge-based view, network theory and agency theory peaked in the 2010s and are used less '
+                                   'often now.'},
+                          {'hl': ['Eclectic paradigm (OLI)', 'Uppsala model and psychic distance'],
+                           'text': 'Two theories that originated in IB, the eclectic paradigm and the Uppsala model, are each used by '
+                                   'fewer than one paper in fifty.'}]},
                {'html': 'theory_cards',
                 'q': 'Which theories rose and fell?'},
                {'chart': 'theory_heat',
@@ -159,7 +181,7 @@ CHAPTERS = [{'slug': 'what-is-ib',
                 'q': 'Which continents do IB authors work in?',
                 'title': 'Share of IB authorship by continent',
                 'caption': 'Each author counts by the institution printed on the paper at the time of publication; authors of one '
-                           'paper share it equally. Five-year windows. Choose journals above the chart.',
+                           'paper share it equally. Three-year rolling average. Choose journals, or switch to number of papers, above the chart.',
                 'steps': [{'hl': ['North America'],
                            'text': 'North American institutions accounted for {na_1975} of IB authorship in the late 1970s and {na_2020} '
                                    'in 2020 to 2024.'},
@@ -169,21 +191,24 @@ CHAPTERS = [{'slug': 'what-is-ib',
                            'text': 'Australia and New Zealand account for {oc_2020}; Latin America for {la_2020} and Africa for {af_2020}.'}]},
                {'chart': 'countries',
                 'q': 'Which countries and regions?',
-                'title': 'Share of IB authorship, 1995 to 2004 and 2015 to 2024',
-                'caption': 'The 16 countries and regions with the largest share in 2015 to 2024. Hong Kong, Macau and Taiwan are shown '
-                           'separately from mainland China, as regions. Fractional counting by the institution printed on each paper.',
-                'steps': [{'hl': ['all'],
-                           'text': 'The United States had {us_early} of IB authorship in 1995 to 2004 and {us_late} in 2015 to 2024.'},
-                          {'hl': ['rise'],
-                           'text': 'Mainland China grew from {cn_early} to {cn_late}; the United Kingdom accounts for {gb_late}.'}]},
-               {'chart': 'insts',
-                'q': 'Which institutions?',
-                'title': 'Institutions with the largest share of IB authorship',
-                'caption': 'Fractional counting by the institution printed on each paper at the time of publication, so a scholar who '
-                           'moved counts for the institution they were at when each paper appeared.',
-                'steps': [{'hl': ['1995 to 2004'], 'text': 'The three institutions with the largest share of IB authorship in 1995 to 2004: {inst_early_3}.'},
-                          {'hl': ['2005 to 2014'], 'text': 'In 2005 to 2014: {inst_mid_3}.'},
-                          {'hl': ['2015 to 2024'], 'text': 'In 2015 to 2024: {inst_late_3}.'}]},
+                'title': 'Rank of each country or region by share of IB authorship, year by year',
+                'caption': 'Countries and regions that reached the top 10 in any year since 1995; a faint dashed line shows where one '
+                           'is below tenth place. Hong Kong, Macau and Taiwan are shown separately from mainland China, as regions. '
+                           'Fractional counting by the institution printed on each paper; five-year rolling average. Hover over a line '
+                           'for the share in each year.',
+                'steps': [{'hl': ['United States'],
+                           'text': 'The United States has had the largest share every year. It fell from {us_early} of IB authorship in '
+                                   '1995 to 2004 to {us_late} in 2015 to 2024.'},
+                          {'hl': ['Mainland China'],
+                           'text': 'Mainland China rose from {cn_early} in 1995 to 2004 to {cn_late} in 2015 to 2024, and is now '
+                                   'ranked {cn_rank_now}.'},
+                          {'hl': ['United Kingdom', 'Germany', 'Spain', 'Italy', 'Denmark', 'Netherlands', 'France', 'Sweden', 'Finland', 'Norway'],
+                           'text': 'European countries fill most of the places behind them; the United Kingdom accounts for {gb_late}.'},
+                          {'hl': ['Hong Kong', 'Sweden'],
+                           'text': 'Some early centres of IB research have moved down. Hong Kong was third from the late 1990s to the '
+                                   'mid-2000s and Sweden fifth; both are now outside the top ten.'}]},
+               {'html': 'inst_table',
+                'q': 'Which institutions?'},
                {'chart': 'collab',
                 'q': 'How do IB authors work together?',
                 'title': 'IB papers by type of author team',
@@ -196,34 +221,36 @@ CHAPTERS = [{'slug': 'what-is-ib',
  {'slug': 'neighbouring-fields',
   'q': 'How close is IB to its neighbouring fields?',
   'title': 'IB and its neighbouring fields',
-  'lede': 'IB papers became more similar to SMJ papers through the 1990s, in their text and in their references, and have eased slightly '
-          'away since the mid-2000s. Similarity to economics and finance has declined since the early 1980s, similarity to organizational '
-          'behaviour has increased, and the share of references to IB journals themselves has risen.',
-  'stats': [['{smj_cite_peak}', 'of IB references went to strategy journals in 2000 to 2004'],
-            ['{smj_cite_now}', 'in 2020 to 2024'],
-            ['{self_cite_now}', 'of IB references now go to IB journals'],
-            ['{fin_cite_1980}', 'of IB references went to the Journal of Finance in the early 1980s']],
+  'lede': 'IB papers grew closer in content to strategy papers through the 1990s and have moved away again since the mid-2000s. '
+          'Economics and finance papers have become steadily less like IB papers since the early 1980s, and marketing papers since '
+          'the 1990s. In their references, IB papers now cite the IB journals themselves more than any other field.',
+  'stats': [['{ov_smj_2000} of 10', 'nearest papers from SMJ, 2000 to 2004'],
+            ['{ov_smj_2020} of 10', 'in 2020 to 2024'],
+            ['{self_cite_now}', 'of IB references now go to IB journals']],
   'sections': [{'chart': 'drift',
                 'q': 'How close is IB research to its neighbouring fields?',
-                'title': "How alike IB papers and each field's flagship journal read",
-                'caption': 'Cosine similarity between the average IB-journal paper and the average paper of each journal in the same five '
-                           'years. Two random halves of one journal score about 0.998.',
-                'steps': [{'hl': ['SMJ'],
-                           'text': 'In the early 1980s, the average IB paper and the average SMJ paper scored {smj_sim_1980} on this '
-                                   'similarity measure.'},
-                          {'hl': ['SMJ'], 'text': 'By the late 1990s they had converged to {smj_sim_1995}.'},
+                'title': 'How much IB papers overlap in content with each field\'s flagship journal',
+                'caption': 'For each field and five-year window, we pool equal numbers of IB-journal papers and the field journal\'s '
+                           'papers, and for each IB paper find the ten papers whose titles and abstracts are most like it (compared '
+                           'with a language model; see the Method page). The distance from the centre shows how many of those ten '
+                           'come from the field journal. Each arc runs clockwise from 1980 to 2024; dots grow with time. Hover over a dot.',
+                'steps': [{'hl': [],
+                           'text': 'If IB papers and, say, SMJ papers could not be told apart, five of the ten papers most like an IB '
+                                   'paper would be SMJ papers. If they had nothing in common, none would. The nearer a field sits to '
+                                   'the centre, the more its papers overlap with IB.'},
                           {'hl': ['SMJ'],
-                           'text': 'Since 2010 the two have drifted slightly apart again, to {smj_sim_2020} in 2020 to 2024. The pattern '
-                                   'is the same with JIBS alone.'},
+                           'text': 'In the early 1980s, {ov_smj_1980} of the ten nearest papers came from SMJ. By 2000 to 2004 it was '
+                                   '{ov_smj_2000}, the closest any field has come.'},
+                          {'hl': ['SMJ'],
+                           'text': 'Since then strategy and IB have moved apart again, to {ov_smj_2020} in 2020 to 2024.'},
                           {'hl': ['AER', 'JF'],
-                           'text': 'Similarity to the American Economic Review fell from {aer_sim_1980} in the early 1980s to '
-                                   '{aer_sim_2020} in 2020 to 2024; similarity to the Journal of Finance followed a similar path.'},
+                           'text': 'Economics and finance were near neighbours in the early 1980s ({ov_aer_1980} and {ov_jf_1980} of '
+                                   'ten) and are now far away ({ov_aer_2020} and {ov_jf_2020}).'},
                           {'hl': ['JM'],
-                           'text': 'Similarity to the Journal of Marketing stayed close to its earlier level until the early 2000s, then '
-                                   'fell.'},
-                          {'hl': ['JAP'],
-                           'text': 'Similarity to organizational behaviour, measured by the Journal of Applied Psychology, has increased, '
-                                   'alongside research on expatriates, teams, culture and leadership.'}]},
+                           'text': 'Marketing came closest in the early 1990s ({ov_jm_1990}) and has moved away since, to {ov_jm_2020}.'},
+                          {'hl': ['JAP', 'AMJ'],
+                           'text': 'Organizational behaviour has stayed at a distance throughout, at {ov_jap_2020} of ten in 2020 to '
+                                   '2024. The Academy of Management Journal, which covers all of management, sits at {ov_amj_2020}.'}]},
                {'chart': 'cites',
                 'q': 'Which fields do IB papers cite?',
                 'title': "Where IB-journal papers' references go",
@@ -244,13 +271,15 @@ CHAPTERS = [{'slug': 'what-is-ib',
                           {'hl': ['Other management'],
                            'text': 'Management journals such as AMJ, AMR, Organization Science and JMS received between a quarter and a '
                                    'third of IB references throughout.'}]},
-               {'chart': 'smjcites',
-                'q': 'How often does SMJ cite the IB journals?',
-                'title': "Share of SMJ papers' references that go to IB journals",
-                'caption': 'References to the 21 journals in our data.',
-                'steps': [{'hl': ['SMJ citing IB journals'],
-                           'text': 'In the other direction, the share of SMJ references going to IB journals peaked at {smj_to_ib_peak} in '
-                                   '2000 to 2004 and was {smj_to_ib_now} in 2020 to 2024.'}]}]}]
+               {'chart': 'intoib',
+                'q': 'How often do the other journals cite IB journals?',
+                'title': 'Share of references that go to the IB journals, by citing journal',
+                'caption': 'References to the 21 journals in our data. Darker cells mean a larger share. Hover over a cell for the number of references.',
+                'steps': [{'text': 'In the other direction, the Journal of Management Studies sends the largest share of its references to the '
+                                   'IB journals: {into_jms_now} in 2020 to 2024.'},
+                          {'text': 'For the Strategic Management Journal the share peaked at {into_smj_peak} and was {into_smj_now} in 2020 to 2024.'},
+                          {'text': 'Economics and finance journals rarely cite the IB journals: {into_aer_now} of AER references and '
+                                   '{into_jf_now} of Journal of Finance references in 2020 to 2024.'}]}]}]
 
 CHAPTERS.append({'slug': 'world-events',
   'q': 'Which world events has IB studied?',

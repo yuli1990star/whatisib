@@ -5,8 +5,19 @@
 <div class="prose">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">›</span>Explore</nav>
 <h1>Themes</h1>
-<p>IB papers grouped into {{ n_topics }} topics by the text of their titles and abstracts, and the topics into {{ regions|length }} broader areas. The small line shows each topic's share of all IB papers in each five-year window from {{ w0 }} to {{ w1 }}.</p>
+<p>IB papers grouped into {{ n_topics }} topics by the text of their titles and abstracts, and the topics into {{ regions|length }} broader areas. Each tile is a topic, sized by its number of papers and grouped by area. Point at a tile for its history; click it to open the topic.</p>
 </div>
+<div class="tmctl ui" role="group" aria-label="Treemap options">
+  <span class="meta">Size by</span>
+  <div class="seg"><button data-size="n" aria-pressed="true">All papers</button><button data-size="recent" aria-pressed="false">Papers since 2015</button></div>
+  <span class="meta">Colour by</span>
+  <div class="seg"><button data-col="area" aria-pressed="true">Area</button><button data-col="change" aria-pressed="false">Change in share</button></div>
+  <span class="tmkey meta" id="tmkey"></span>
+</div>
+<div class="tmap" id="tmap" aria-label="Topics as tiles, grouped by area"></div>
+<script id="tmdata" type="application/json">{{ tmap|safe }}</script>
+<h2 class="secq">All topics as a list</h2>
+<p class="note">The small line shows each topic's share of all IB papers in each five-year window from {{ w0 }} to {{ w1 }}.</p>
 {% for r in regions %}
 <section class="region">
 <h2><a href="/areas/{{ r.slug }}/">{{ r.label }}</a></h2>
@@ -20,3 +31,4 @@
 {% endfor %}
 </div>
 {% endblock %}
+{% block scripts %}<script src="/static/vendor/d3.min.js"></script><script src="/static/themes.js"></script>{% endblock %}
