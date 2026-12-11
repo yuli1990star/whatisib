@@ -35,6 +35,7 @@
 (() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
+<script src="/static/suggest.js"></script>
 {% block scripts %}{% endblock %}
 <script src="/static/nav.js" defer></script>
 </body>

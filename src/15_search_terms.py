@@ -14,7 +14,8 @@ MIN_TITLES, MAX_SHARE, COH, KEY = 5, 0.01, 0.2, 1.4
 STOP = set("""a an the of in on for and or to from by with without at as into about across between among under over than
 via vs versus is are was were be been being do does did its their his her our your this that these those it they we
 new evidence case study studies analysis approach role effect effects impact impacts toward towards through some
-how why what when where which who whose does not no more less most much many using use based""".split())
+how why what when where which who whose does not no more less most much many using use based
+but well further also however thus yet still while whether there here then even very just only own same such""".split())
 # generic research words: never tags on their own, and never at either end of a phrase
 GEN = set("""two three one first all other up out can you us after during within beyond different multiple specific general relative
 low high positive negative large small long short early past future real good make taking run line function order setting changing
@@ -27,7 +28,8 @@ rates rate process processes system state states group groups individual experie
 building taking sources predicting estimation survey challenges paradox emergence explaining structural behavioral dynamics
 quality power selection success support sharing size scale options alternative action benefits constraints ability potential
 have has had results years affects affect estimate estimates link central jointly developments addressing solving motivates
-translating influencing redefining reconsidering disentangling decomposing offsetting fundamental comprehensive""".split())
+translating influencing redefining reconsidering disentangling decomposing offsetting fundamental comprehensive
+findings finding sample samples paper papers article research""".split())
 def norm(s):
     s = unicodedata.normalize("NFD", s or "")
     s = "".join(c for c in s if not unicodedata.combining(c)).lower()
@@ -51,11 +53,26 @@ def keyness(g):
     return math.log10(tf[g] / nt) - ((zipf_frequency(g, "en") or 1.0) - 9)
 def cohesive(g):
     ws = g.split()
-    if len(ws) == 1: return keyness(g) >= KEY or tf[g] >= 100
+    if len(ws) == 1: return keyness(g) >= KEY or (tf[g] >= 100 and zipf_frequency(g, "en") < 5.5)
     if any(w in ("a", "an", "the") for w in ws): return False
     return tf[g] / min(tf[w] or 1 for w in ws) >= COH
 vocab = sorted(g for g, n in tf.items() if n >= MIN_TITLES and n / nt <= MAX_SHARE and cohesive(g))
 # drop a phrase's single words when the phrase is all that makes them meaningful? keep both: readers type single words
+# places are always search terms, however rarely they appear in titles (readers search for "Kenya")
+import pycountry
+PLACES = set()
+for c in pycountry.countries:
+    for a in ("common_name", "name"):
+        v = getattr(c, a, None)
+        if v and "," not in v and "(" not in v: PLACES.add(" ".join(norm(v)))
+PLACES |= set([s.strip() for s in """american|chinese|japanese|indian|german|french|british|korean|brazilian|mexican|russian|african|european|asian|canadian|
+italian|spanish|dutch|swedish|finnish|danish|norwegian|australian|turkish|israeli|taiwanese|vietnamese|thai|indonesian|malaysian|
+singaporean|philippine|filipino|pakistani|bangladeshi|nigerian|kenyan|ghanaian|ethiopian|egyptian|saudi|iranian|polish|czech|hungarian|
+romanian|bulgarian|chilean|argentine|argentinian|colombian|peruvian|venezuelan|swiss|austrian|belgian|irish|portuguese|greek|arab|
+scandinavian|nordic|latin america|latin american|south african|sub saharan africa|middle east|southeast asia|east asia|south asia|
+central asia|central and eastern europe|eastern europe|western europe|north america|south america|caribbean|asia pacific|
+asean|european union|brics|gulf|hong kong|macao|macau|taiwan|mainland china|korea|south korea|north korea|uk|usa""".replace("\n", "").split("|")])
+vocab = sorted(set(vocab) | {g for g in PLACES if g and len(g.split()) <= 3})
 vi = {g: k for k, g in enumerate(vocab)}
 tags = {}
 for w in W:

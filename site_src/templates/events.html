@@ -94,6 +94,7 @@
     cnt.textContent = `${n} of ${rows.length} events`;
   }
   [q, cat, st].forEach(el => el.addEventListener("input", filter)); filter();
+  WIBsuggest(q, rows.map(r => [r.dataset.event, +r.dataset.n || 0]));
   let key = "year", dir = 1;
   document.querySelectorAll("#evtable th").forEach(th => th.addEventListener("click", () => {
     const k = th.dataset.k; dir = k === key ? -dir : (["n", "first", "lag", "peak", "year"].includes(k) && k !== "year" ? -1 : 1); key = k;

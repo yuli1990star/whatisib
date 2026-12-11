@@ -63,7 +63,7 @@
   // ---- controls
   if (bar) {
     bar.innerHTML = `
-      <input type="search" id="mq" placeholder="Search titles, authors or institutions" aria-label="Search titles, authors or institutions">
+      <input type="search" id="mq" placeholder="Search titles, abstracts, authors or institutions" aria-label="Search titles, abstracts, authors or institutions">
       <fieldset><legend>Show</legend>
         <label class="chip"><input type="checkbox" data-flag="1"> High impact</label>
         <label class="chip"><input type="checkbox" data-flag="8"> Rising topics</label>
@@ -305,12 +305,14 @@
   });
   const yr = root.querySelector("#yr"); if (yr) yr.addEventListener("input", () => { maxYear = +yr.value; root.querySelector("#yrv").textContent = maxYear; draw(); });
   const q = root.querySelector("#mq");
+  if (q && window.WIBsuggest) WIBsuggest(q, fetch("/static/home/terms.json").then(r => r.json()));
   if (q) {
     let all = null, timer;
     q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(async () => {
       const s = q.value.trim().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
       if (s.length < 3) { matches = null; draw(); return; }
-      if (!all) { const nch = Math.ceil(N / D.chunk); all = (await Promise.all([...Array(nch).keys()].map(chunk))).flat().map(m => (m[0] + " " + m[1] + " " + (m[5] || "")).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()); }
+      if (!all) { const nch = Math.ceil(N / D.chunk), [mm, sj] = await Promise.all([Promise.all([...Array(nch).keys()].map(chunk)), fetch("/static/home/search.json").then(r => r.json()).catch(() => null)]);
+        all = mm.flat().map((m, i) => (m[0] + " " + m[1] + " " + (m[5] || "") + (sj && sj.tg[i] ? " | " + sj.tg[i].map(k => sj.vocab[k]).join(" | ") : "")).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()); }
       matches = new Set(); all.forEach((t, i) => { if (s.split(/\s+/).every(w => t.includes(w))) matches.add(i); }); draw();
     }, 200); });
   }

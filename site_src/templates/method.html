@@ -22,13 +22,14 @@
 <p>The map layout and the 50 topics were computed on the papers admitted by the vote; papers that fail the IB-term condition were then removed from the map and from all counts.</p>
 
 <h3>Papers near the boundary</h3>
-<p>Any rule draws some lines that reasonable people would draw differently. These are the most cited papers in the other journals on each side of the line; the number is the share of the 20 nearest papers that come from the IB journals. Papers that were also read one by one (below) show the verdict.</p>
+<p>Any rule draws some lines that reasonable people would draw differently. These are the most cited papers in the other journals on each side of the line; the number is the share of the 20 nearest papers that come from the IB journals. The lists show where each paper ended up after the papers near the line were read one by one (below).</p>
 {% macro blist(rows) %}<ul class="bnd">{% for r in rows %}<li>{{ r.authors }} ({{ r.year }}). {% if r.doi %}<a href="{{ r.doi }}">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}. <i>{{ r.journal }}</i>. <span class="meta">Vote {{ "%.2f"|format(r.vote) }}{% if r.read %}; {{ r.read }}{% endif %}</span></li>{% endfor %}</ul>{% endmacro %}
 <div class="bndgrid">
 <div class="bndbox"><h4>Clearly IB</h4>{{ blist(boundary.clear_in) }}</div>
 <div class="bndbox"><h4>Just inside: vote 0.50 to 0.55, with an IB term</h4>{{ blist(boundary["in"]) }}</div>
-<div class="bndbox"><h4>Just outside: vote 0.40 to 0.49</h4>{{ blist(boundary.out_vote) }}</div>
-<div class="bndbox"><h4>Outside: IB neighbours but no IB term</h4>{{ blist(boundary.out_term) }}</div>
+<div class="bndbox"><h4>Brought in after reading</h4>{{ blist(boundary.read_in) }}</div>
+<div class="bndbox"><h4>Just outside: vote 0.40 to 0.49, not IB after reading</h4>{{ blist(boundary.out_vote) }}</div>
+<div class="bndbox"><h4>Outside: IB neighbours but no IB term, not IB after reading</h4>{{ blist(boundary.out_term) }}</div>
 </div>
 
 <h3 id="review">Papers read one by one</h3>

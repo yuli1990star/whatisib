@@ -5,7 +5,7 @@ A paper outside the IB journals also counts as IB when its nearest-neighbour vot
 (share of IB-journal papers among its 20 most similar papers from other journals) >= IB_VOTE.
 Nothing from data/ that is not meant to be public (abstracts, embeddings) is written out.
 """
-import json, shutil, datetime
+import json, shutil, datetime, re, unicodedata
 from collections import defaultdict, Counter
 from pathlib import Path
 import yaml, pycountry
@@ -869,6 +869,22 @@ def write_home_data():
         "vocab": [_st["vocab"][t] for t in _used],
         "ti": [[w["title"], (w["doi"] or "").replace("https://doi.org/", "")] for w in W],
         "tg": [[_ui[t] for t in _st["tags"].get(w["id"], [])] for w in W]}, ensure_ascii=False, separators=(",", ":")))
+    # search suggestions: each term with the number of mapped papers that use it in the title or abstract
+    def _toks(s):
+        s = "".join(c for c in unicodedata.normalize("NFD", s or "") if not unicodedata.combining(c)).lower()
+        return re.sub(r"[^a-z0-9]+", " ", s).split()
+    _vset = {g: k for k, g in enumerate(_st["vocab"])}
+    _df = Counter()
+    for w in W:
+        tk = _toks(w["title"]); have = set()
+        for n_ in (1, 2, 3):
+            for i_ in range(len(tk) - n_ + 1):
+                g = " ".join(tk[i_:i_ + n_])
+                if g in _vset: have.add(_vset[g])
+        have |= set(_st["tags"].get(w["id"], []))
+        _df.update(have)
+    (OUT / "static" / "home" / "terms.json").write_text(json.dumps(
+        sorted([[_st["vocab"][k], n] for k, n in _df.items() if n >= 2], key=lambda r: -r[1]), separators=(",", ":")))
     _GCC = {"North America": "#4E79A7", "Europe": "#59A14F", "Asia": "#E15759", "Oceania": "#F28E2B", "Latin America": "#B07AA1", "Africa": "#C99A12"}
     _geo = json.load(open(D / "inst_geo.json")) if (D / "inst_geo.json").exists() else {}
     _wi, _iname = {}, {}
@@ -1352,8 +1368,8 @@ if True:
     from chart_svg import drift_table
     jibs_table = drift_table(DR["windows"], {k: DR["similarity_jibs_only"][k] for k in ["SMJ", "AER", "JM", "JF", "JAP"]})
 # papers near the boundary, for the Method page: well-cited papers in the other journals just above and just below the vote
-from ibdef import has_ib_term as _hit, AI_REVIEW as _AIR0
-_bnd = {"in": [], "out_vote": [], "out_term": [], "clear_in": [], "clear_out": []}
+from ibdef import has_ib_term as _hit, AI_REVIEW as _AIR0, MANUAL_IN as _MIN0, is_ib as _is_ib0
+_bnd = {"in": [], "out_vote": [], "out_term": [], "clear_in": [], "clear_out": [], "read_in": []}
 for _w in _corpus:
     if _w["work_id"] in EXCLUDE or journals[_w["journal"]]["group"] in IB_GROUPS: continue
     _v = (scores.get(_w["work_id"]) or {}).get("ib_vote")
@@ -1362,10 +1378,13 @@ for _w in _corpus:
     _rec = {"title": _w["title"], "journal": journals[_w["journal"]]["name"], "year": _w["year"], "doi": _w["doi"], "vote": _v, "c": _c,
             "authors": ", ".join(_name_fix.get(a.get("author_id"), a["name"]) for a in _w["authors"][:3]) + (" et al." if len(_w["authors"]) > 3 else "")}
     _rec["read"] = {True: "read: IB", False: "read: not IB"}.get(_AIR0.get(_w["work_id"]), "")
-    if 0.5 <= _v <= 0.55 and _t: _bnd["in"].append(_rec)
-    elif 0.4 <= _v < 0.5 and _t: _bnd["out_vote"].append(_rec)
-    elif _v >= 0.6 and not _t: _bnd["out_term"].append(_rec)
-    elif _v >= 0.95 and _t: _bnd["clear_in"].append(_rec)
+    _fin = _is_ib0(_w, scores.get(_w["work_id"]))
+    if _w["work_id"] in _MIN0: _rec["read"] = "added by hand"
+    if _fin and (_w["work_id"] in _AIR0 or _w["work_id"] in _MIN0): _bnd["read_in"].append(_rec)
+    elif 0.5 <= _v <= 0.55 and _t and _fin: _bnd["in"].append(_rec)
+    elif 0.4 <= _v < 0.5 and _t and not _fin: _bnd["out_vote"].append(_rec)
+    elif _v >= 0.6 and not _t and not _fin: _bnd["out_term"].append(_rec)
+    elif _v >= 0.95 and _t and _fin: _bnd["clear_in"].append(_rec)
 for _k in _bnd: _bnd[_k] = sorted(_bnd[_k], key=lambda r: -r["c"])[:4]
 # the boundary review: every paper that was read, with the verdict and the reason (published as a CSV)
 import csv as _csv, io as _io
@@ -1448,7 +1467,7 @@ def inst_table():
         "s": [[ix[pi], _six[aid], jx[papers[wid]["journal"]], papers[wid]["year"]]
               for (wid, aid), v in authorship.items() if wid in papers and (pi := v[3]) in ix and aid in _six]},
         ensure_ascii=False, separators=(",", ":")))
-    opts = "".join(f'<option value="{k}">{_esc(journals[j]["name"])}</option>' for k, j in enumerate(jl))
+    jboxes = "".join(f'<label><input type="checkbox" value="{k}" checked> {_esc(journals[j]["name"])}</label>' for k, j in enumerate(jl))
     return (f'''<div class="itab" id="itab">
   <p class="note secnote">Every institution printed on an IB paper. Each paper counts once, shared equally among its authors, so a
   number of 2.5 means two and a half papers' worth of authorship. The coloured bar shows the areas of the institution's IB papers on the
@@ -1456,10 +1475,12 @@ def inst_table():
   the institution printed on it, so scholars who have since moved still appear under the institutions where they wrote.</p>
   <div class="finder ui">
     <input type="search" id="iq" placeholder="Search institutions or countries" aria-label="Search institutions or countries">
-    <label>Published <select id="iper"><option value="1970-2026">at any time</option><option value="2015-2026" selected>2015 or later</option>
-      <option value="2005-2014">2005 to 2014</option><option value="1995-2004">1995 to 2004</option><option value="1970-1994">before 1995</option></select></label>
-    <label>in <select id="ijr"><option value="">any journal</option><option value="ib">the IB journals</option><option value="other">the other journals</option>
-      <optgroup label="One journal">{opts}</optgroup></select></label>
+    <div class="yrange" id="iyr"><span class="yrl">Published <b id="iyrl"></b></span>
+      <span class="yrs"><input type="range" id="iy0" aria-label="From year"><input type="range" id="iy1" aria-label="To year"></span></div>
+    <details class="jfilter" id="ijr"><summary>Journals: <b id="ijrl">all</b></summary>
+      <div class="jpanel"><div class="jquick"><button type="button" data-q="all" aria-pressed="true">All</button><button type="button" data-q="ib">IB journals</button><button type="button" data-q="other">Other journals</button></div>
+      {jboxes}</div>
+    </details>
     <span class="meta" id="icount" aria-live="polite"></span>
   </div>
   <div class="legend ikey" id="ikey"></div>

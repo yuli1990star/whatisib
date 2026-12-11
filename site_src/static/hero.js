@@ -5,6 +5,10 @@
   const box = document.getElementById('sheromap'), cv = document.getElementById('sherocv'), ctx = cv.getContext('2d');
   const q = document.getElementById('sq'), res = document.getElementById('sres');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // listen from the start, so typing before the data arrive is not lost
+  const st = { ready: false, typed: false, stop: null };
+  q.addEventListener('input', () => { st.typed = true; if (st.stop) st.stop(); if (st.ready) search(q.value, true); });
+  if (window.WIBsuggest) WIBsuggest(q, fetch('/static/home/terms.json').then(r => r.json()));
   const P = await fetch('/static/map/points.json').then(r => r.json());
   const SP = fetch('/static/home/search.json').then(r => r.json());
   try { await document.fonts.load('italic 500 100px Serif'); } catch (e) {}
@@ -115,7 +119,7 @@
   document.querySelectorAll('#stry button').forEach(b => b.onclick = () => { stopDemo(); q.value = b.textContent; search(q.value, true); });
   let demo = !reduce, di = 0, timer = null;
   const stopDemo = () => { demo = false; clearTimeout(timer); };
-  const startDemo = () => { if (demo) timer = setTimeout(() => typeOut(EX[0], 1), 600); };
+  const startDemo = () => { if (demo && !st.typed) timer = setTimeout(() => typeOut(EX[0], 1), 600); };
   function typeOut(word, k) {
     if (!demo) return;
     q.value = word.slice(0, k);
@@ -124,7 +128,8 @@
   }
   function erase() { if (!demo) return; q.value = ''; search('', false); di = (di + 1) % EX.length; timer = setTimeout(() => typeOut(EX[di], 1), 500); }
   q.addEventListener('focus', () => { if (demo) { stopDemo(); q.value = ''; search('', false); } });
-  q.addEventListener('input', () => { stopDemo(); search(q.value, true); });
+  st.stop = stopDemo; st.ready = true;
+  if (st.typed) { stopDemo(); search(q.value, true); }
   // stop the examples once the reader scrolls on
   new IntersectionObserver(es => { if (!es[0].isIntersecting && demo) { stopDemo(); q.value = ''; search('', false); } }, { threshold: .15 }).observe(hero);
   layout();
