@@ -210,6 +210,7 @@ print("authorships given a person by ORCID or by name and institution:", sum(1 f
 # ---- names as printed on the papers (OpenAlex raw_author_name, data/bylines.json from 07i_bylines.py)
 _BYLINES = json.load(open(D / "bylines.json")) if (D / "bylines.json").exists() else {}
 _BYL = defaultdict(list)          # author id -> [(year, name as printed)]
+_MANUAL_NAMES = json.load(open(D / "manual_names.json")) if (D / "manual_names.json").exists() else {}   # names fixed by hand
 def _latin_ok(s):
     return all(not ch.isalpha() or unicodedata.name(ch, "").startswith("LATIN") for ch in s)
 def _clean_byline(s):
@@ -221,7 +222,10 @@ def _clean_byline(s):
         s = " ".join(t[:1].upper() + t[1:].lower() if len(t) > 2 else t.upper() for t in s.split())
     # single initials get a full stop, and run-together initials are spaced: "Peter J Buckley", "P.J. Buckley"
     out = []
-    for t in s.split():
+    _tk = s.split()
+    for j, t in enumerate(_tk):
+        if j < len(_tk) - 1 and re.fullmatch(r"[A-Z]{2,3}", t) and t not in ("II", "III", "IV"):   # "TL Hill" -> "T. L. Hill"
+            out += [c + "." for c in t]; continue
         if re.fullmatch(r"(?:[A-Z]\.)+[A-Z]", t): t = t + "."                  # "C.P" -> "C.P."
         m = re.fullmatch(r"((?:[A-Z]\.)+)([A-Z][a-z'\u00C0-\u024F-]+)", t)
         if m: out += [x + "." for x in m.group(1).split(".") if x] + [m.group(2)]
@@ -446,6 +450,7 @@ def display_name(aid, oa_name):
     """OpenAlex sometimes prints a name family name first ('Li Yu' for Yu Li). When the scholar's verified ORCID
     record gives the same words in another order, the publisher's own record of one of their papers (Crossref)
     decides the order. Spelling, accents and capitals stay as OpenAlex has them."""
+    if aid in _MANUAL_NAMES: return _MANUAL_NAMES[aid]
     _bn = byline_name(aid, oa_name)
     if _bn: return _bn
     if aid in _latin: return _latin[aid]
