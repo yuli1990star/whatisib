@@ -68,8 +68,9 @@
         <label class="chip"><input type="checkbox" data-flag="1"> High impact</label>
         <label class="chip"><input type="checkbox" data-flag="8"> Rising topics</label>
         <label class="chip"><input type="checkbox" data-flag="4"> Recent (2020+)</label></fieldset>
-      <label class="jsel">Journal <select id="mj"><option value="">All journals</option><option value="ib">The IB journals</option><option value="other">The other journals</option>
-        <optgroup label="One journal">${D.journals.map((j, k) => [j, k]).sort((a, b) => a[0].name.localeCompare(b[0].name)).map(([j, k]) => `<option value="${k}">${j.name}</option>`).join("")}</optgroup></select></label>
+      <details class="jfilter" id="mjr"><summary>Journals: <b id="mjrl">all</b></summary>
+        <div class="jpanel"><div class="jquick"><button type="button" data-q="all" aria-pressed="true">All</button><button type="button" data-q="ib">IB journals</button><button type="button" data-q="other">Other journals</button><button type="button" data-q="none">Clear all</button></div>
+        ${D.journals.map((j, k) => [j, k]).sort((a, b) => a[0].name.localeCompare(b[0].name)).map(([j, k]) => `<label><input type="checkbox" class="mjb" value="${k}" checked> ${j.name}</label>`).join("")}</div></details>
       <fieldset><legend>Citations</legend>
         <label class="chip"><input type="checkbox" id="cites" checked> Size by citations, links on hover</label></fieldset>
       <span class="count-pill" id="mcount"></span>`;
@@ -294,12 +295,21 @@
 
   // ---- control events
   const root = bar || box;
+  // journals: several at once
+  function syncMJ() {
+    const bx = [...root.querySelectorAll(".mjb")], on = bx.filter(x => x.checked).map(x => +x.value);
+    jsel = on.length === bx.length ? null : new Set(on);
+    const l = root.querySelector("#mjrl"); if (l) l.textContent = !jsel ? "all" : on.length === 0 ? "none" : on.length === 1 ? D.journals[on[0]].name : `${on.length} selected`;
+  }
+  root.querySelectorAll("#mjr .jquick button").forEach(bt => bt.addEventListener("click", () => {
+    const q = bt.dataset.q;
+    root.querySelectorAll(".mjb").forEach(x => x.checked = q !== "none" && (q === "all" || (q === "ib") === isIBj(+x.value)));
+    root.querySelectorAll("#mjr .jquick button").forEach(x => x.setAttribute("aria-pressed", x === bt)); syncMJ(); draw(); }));
   root.addEventListener("change", e => {
     const t = e.target;
     if (t.name === "col") colourBy = t.value;
     if (t.dataset.flag) flagMask = [...root.querySelectorAll("[data-flag]:checked")].reduce((a, c) => a | +c.dataset.flag, 0);
-    if (t.id === "mj") { const v = t.value, all = D.journals.map((_, k) => k);
-      jsel = v === "" ? null : new Set(v === "ib" ? all.filter(isIBj) : v === "other" ? all.filter(k => !isIBj(k)) : [+v]); }
+    if (t.classList && t.classList.contains("mjb")) { root.querySelectorAll("#mjr .jquick button").forEach(x => x.setAttribute("aria-pressed", "false")); syncMJ(); }
     if (t.id === "cites") { citeOn = t.checked; if (mlist) mlist.style.display = citeOn ? "" : "none"; }
     draw();
   });

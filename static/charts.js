@@ -752,16 +752,16 @@
     const js = Object.keys(cfg.jn);
     const d = document.createElement("details"); d.className = "jfilter";
     d.innerHTML = `<summary>Journals: <b>all</b></summary><div class="jpanel"><div class="jquick"><button data-q="all">All</button>` +
-      Object.keys(cfg.jg).map(g => `<button data-q="${g}">${g}</button>`).join("") + `<button data-q="JIBS">JIBS only</button></div>` +
+      Object.keys(cfg.jg).map(g => `<button data-q="${g}">${g}</button>`).join("") + `<button data-q="JIBS">JIBS only</button><button data-q="none">Clear all</button></div>` +
       `<div class="jlist">${js.map(j => `<label title="${cfg.jn[j]}"><input type="checkbox" value="${j}" checked> ${j}</label>`).join("")}</div></div>`;
     head.append(d);
     const boxes = [...d.querySelectorAll("input")], sum = d.querySelector("summary b");
     const fire = () => { const sel = boxes.filter(b => b.checked).map(b => b.value);
-      sum.textContent = sel.length === js.length ? "all" : sel.length === 1 ? sel[0] : `${sel.length} selected`;
+      sum.textContent = sel.length === js.length ? "all" : sel.length === 0 ? "none" : sel.length === 1 ? sel[0] : `${sel.length} selected`;
       if (sel.length) onChange(sel); };
     boxes.forEach(b => b.addEventListener("change", fire));
     d.querySelectorAll(".jquick button").forEach(bt => bt.addEventListener("click", () => {
-      const q = bt.dataset.q, set = q === "all" ? js : (cfg.jg[q] || [q]);
+      const q = bt.dataset.q, set = q === "all" ? js : q === "none" ? [] : (cfg.jg[q] || [q]);
       d.querySelectorAll(".jquick button").forEach(x => x.setAttribute("aria-pressed", x === bt));
       boxes.forEach(b => b.checked = set.includes(b.value)); fire(); }));
     d.querySelector('.jquick button[data-q="all"]').setAttribute("aria-pressed", "true");

@@ -20,7 +20,7 @@
     $("jrl").textContent = !jset ? "all" : on.length === 0 ? "none" : on.length === 1 ? boxes.find(b => b.checked).parentElement.textContent.trim() : `${on.length} selected`; };
   boxes.forEach(b => b.addEventListener("change", () => { document.querySelectorAll("#jr .jquick button").forEach(x => x.setAttribute("aria-pressed", "false")); syncJ(); page = 0; view(); }));
   document.querySelectorAll("#jr .jquick button").forEach(bt => bt.addEventListener("click", () => {
-    const q = bt.dataset.q; boxes.forEach(b => b.checked = q === "all" || (q === "ib") === IBSET.has(+b.value));
+    const q = bt.dataset.q; boxes.forEach(b => b.checked = q !== "none" && (q === "all" || (q === "ib") === IBSET.has(+b.value)));
     document.querySelectorAll("#jr .jquick button").forEach(x => x.setAttribute("aria-pressed", x === bt)); syncJ(); page = 0; view(); }));
   function count(d, per) {
     if (!per && !jset) return d.ib;
