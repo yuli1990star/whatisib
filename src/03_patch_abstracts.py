@@ -6,6 +6,7 @@ Order of sources for each OpenAlex record:
   1. OpenAlex's own abstract (if >= 40 words)
   2. Scopus CSV exports (matched by DOI, then by normalised title)
   3. Semantic Scholar batch API (by DOI), for whatever is still missing
+  4. OpenAIRE Graph (data/openaire_abstracts.json, from 03c_openaire_abstracts.py), for whatever is still missing
 
 Writes data/abstracts.jsonl: work_id, abstract, abstract_source.
 Semantic Scholar responses are cached in data/s2_cache.jsonl so re-runs
@@ -119,11 +120,15 @@ def main():
 
     s2_batch(missing_dois, cache)
 
-    n = {"openalex": 0, "scopus": 0, "s2": 0, None: 0}
+    oa_f = os.path.join(os.path.dirname(OUT), "openaire_abstracts.json")
+    oaire = json.load(open(oa_f)) if os.path.exists(oa_f) else {}
+    n = {"openalex": 0, "scopus": 0, "s2": 0, "openaire": 0, None: 0}
     with open(OUT, "w") as fh:
         for wid, doi, ab, src in records:
             if ab is None and cache.get(doi):
                 ab, src = cache[doi], "s2"
+            if ab is None and oaire.get(wid):
+                ab, src = oaire[wid], "openaire"
             n[src] += 1
             fh.write(json.dumps({"work_id": wid, "abstract": ab,
                                  "abstract_source": src}) + "\n")
