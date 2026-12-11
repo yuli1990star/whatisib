@@ -6,7 +6,7 @@
 <title>Culture and people: an area of IB research</title>
 <meta name="description" content="An empirical map of international business research: 9,868 IB papers from 21 journals, 1970 to 2026.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css?v=202612111750">
+<link rel="stylesheet" href="/static/style.css?v=202612111847">
 </head>
 <body>
 <div class="shell">
@@ -34,7 +34,7 @@
     <li><a href="/method/" >Method and data</a></li>
     </ul>
   </nav>
-  <div class="foot">Built by Yu Li. Data: <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a>, as of 10 December 2026. Titles and links only; no abstracts or full text. <a href="https://github.com/yuli1990star/whatisib" target="_blank" rel="noopener">Code</a>. Corrections: <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>. Beta.</div>
+  <div class="foot">Built by Yu Li. Data: <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a>, as of 10 December 2026. Titles and links only; no abstracts or full text. <a href="https://github.com/yuli1990star/whatisib" target="_blank" rel="noopener">Code</a>. Corrections: <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>. <a href="/method/#acknowledgements">Acknowledgements</a>. Beta.</div>
 </aside>
 <main class="main" id="main">
 
@@ -67,10 +67,10 @@
 (() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
-<script src="/static/vendor/d3.min.js?v=202612111750"></script><script src="/static/charts.js?v=202612111750"></script>
+<script src="/static/vendor/d3.min.js?v=202612111847"></script><script src="/static/charts.js?v=202612111847"></script>
 <script>(() => { const d = JSON.parse(document.getElementById("adata").textContent);
   const sm = d.share.map((v, i) => { const z = [i - 1, i, i + 1].filter(k => k >= 0 && k < d.share.length && d.share[k] != null); return z.length ? z.reduce((a, k) => a + d.share[k], 0) / z.length : null; });
   WIBcharts.lines(document.getElementById("atrend"), { x: d.years, series: { [d.label]: sm }, names: { [d.label]: "" }, fmt: "pct", hl: [d.label], compact: false, tickEvery: 5 }); })();</script>
-<script src="/static/nav.js?v=202612111750" defer></script>
+<script src="/static/nav.js?v=202612111847" defer></script>
 </body>
 </html>
