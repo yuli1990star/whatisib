@@ -15,22 +15,32 @@
 <p>IB research also appears elsewhere, so we checked {{ n_other_journals }} other journals as well: SMJ, the general flagships of IB's parent disciplines (American Economic Review, Journal of Marketing, Journal of Finance, Journal of Applied Psychology) and nine management journals. A paper from these journals counts as IB when most of the papers closest to it in content are IB-journal papers. Concretely, we take its 20 most similar papers from other journals (a journal never votes for its own papers, so house style cannot decide) and require at least half of them to come from the IB journals. {{ rob.n_vote }} papers qualify this way.</p>
 <p>Book reviews, editorials, comments, replies, errata, indexes and similar items are removed first.</p>
 
-<p>A second condition guards against papers whose neighbours are IB papers only because they share a general subject, such as buyer and seller trust in marketing: the title or abstract must also use at least one of {{ rob.n_keywords }} IB terms (international, multinational, foreign, FDI, cross-border, global, country, subsidiary, expatriate, export, emerging market, offshoring, host or home country, institutional or cultural distance, internationalization). {{ rob.vote_with_any_keyword_pct }}% of the papers admitted by the vote meet it.</p>
+<p>A second condition guards against papers whose neighbours are IB papers only because they share a general subject, such as buyer and seller trust in marketing: the title or abstract must also use at least one of {{ rob.n_keywords }} IB terms (international, multinational, foreign, FDI, cross-border, global, country, subsidiary, expatriate, export, emerging market, offshoring, host or home country, institutional or cultural distance, internationalization; and, since December 2026, geopolitics, sanctions, tariffs, trade policy, protectionism, deglobalization, reshoring, decoupling and export controls). {{ rob.vote_with_any_keyword_pct }}% of the papers admitted by the vote meet it.</p>
 
 <h3>Why not keywords alone?</h3>
 <p>Using the terms alone, with at least two of them, would admit many papers the vote does not: only {{ rob.keyword_with_vote_pct }}% of keyword-only papers are also admitted by the vote. These are mostly economics and finance studies that use cross-country data without engaging IB questions. The vote decides what a paper is about; the terms confirm that it has international content.</p>
 <p>The map layout and the 50 topics were computed on the papers admitted by the vote; papers that fail the IB-term condition were then removed from the map and from all counts.</p>
 
 <h3>Papers near the boundary</h3>
-<p>Any rule draws some lines that reasonable people would draw differently. These are the most cited papers in the other journals on each side of the line; the number is the share of the 20 nearest papers that come from the IB journals.</p>
-{% macro blist(rows) %}<ul class="bnd">{% for r in rows %}<li>{{ r.authors }} ({{ r.year }}). {% if r.doi %}<a href="{{ r.doi }}">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}. <i>{{ r.journal }}</i>. <span class="meta">Vote {{ "%.2f"|format(r.vote) }}</span></li>{% endfor %}</ul>{% endmacro %}
+<p>Any rule draws some lines that reasonable people would draw differently. These are the most cited papers in the other journals on each side of the line; the number is the share of the 20 nearest papers that come from the IB journals. Papers that were also read one by one (below) show the verdict.</p>
+{% macro blist(rows) %}<ul class="bnd">{% for r in rows %}<li>{{ r.authors }} ({{ r.year }}). {% if r.doi %}<a href="{{ r.doi }}">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}. <i>{{ r.journal }}</i>. <span class="meta">Vote {{ "%.2f"|format(r.vote) }}{% if r.read %}; {{ r.read }}{% endif %}</span></li>{% endfor %}</ul>{% endmacro %}
 <div class="bndgrid">
 <div class="bndbox"><h4>Clearly IB</h4>{{ blist(boundary.clear_in) }}</div>
 <div class="bndbox"><h4>Just inside: vote 0.50 to 0.55, with an IB term</h4>{{ blist(boundary["in"]) }}</div>
 <div class="bndbox"><h4>Just outside: vote 0.40 to 0.49</h4>{{ blist(boundary.out_vote) }}</div>
 <div class="bndbox"><h4>Outside: IB neighbours but no IB term</h4>{{ blist(boundary.out_term) }}</div>
 </div>
-<p>Papers close to the line will also be read by a language model, which will say whether the paper studies an international question; the results, and every disagreement with the rule, will be published here.</p>
+
+<h3 id="review">Papers read one by one</h3>
+<p>A rule cannot settle the papers closest to the line, so {{ "{:,}".format(review.n) }} of them were read one by one, title and abstract, by a language model (Claude Sonnet, by Anthropic) working to written criteria. For these papers the reading decides, not the rule. {{ "{:,}".format(review.yes) }} were judged to be IB papers:</p>
+<ul>{% for g in review.groups %}<li>{{ g.label[0]|upper }}{{ g.label[1:] }}: {{ g.yes }} of {{ g.n }}.</li>{% endfor %}</ul>
+<p>The criteria: a paper is an IB paper when its research question is about business across national borders, or about how differences between countries shape business. That covers:</p>
+<ul>{% for c in review.criteria %}<li>{{ c }}</li>{% endfor %}</ul>
+<p>It does not cover:</p>
+<ul>{% for c in review.criteria_out %}<li>{{ c }}</li>{% endfor %}</ul>
+<p>Every paper that was read, with the verdict and a one-sentence reason, is in <a href="/static/data/ib_boundary_review.csv" download>ib_boundary_review.csv</a>. Papers without an abstract were judged from the title alone; they count in all totals and in the scholar directory but are not placed on the map. We checked a sample of the verdicts by hand. If you think a paper is on the wrong side, write to <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>.</p>
+{% if review.manual %}<p>We also added {{ review.manual|length }} papers by hand after reading them:</p>
+<ul>{% for r in review.manual %}<li>{% if r.doi %}<a href="{{ r.doi }}">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %} ({{ r.journal }}, {{ r.year }}).</li>{% endfor %}</ul>{% endif %}
 
 <h2>How the map is drawn</h2>
 <p>The title and abstract of each paper are turned into a vector of 768 numbers by an open text-embedding model, <a href="https://huggingface.co/BAAI/bge-base-en-v1.5">BAAI/bge-base-en-v1.5</a>, run locally. Papers about similar things get similar vectors. UMAP projects the vectors onto two dimensions for the map. K-means groups the IB papers into 50 topics, and Ward clustering groups the topics into 10 broad areas. Topic names were drafted from each topic's most central papers with the help of an AI assistant and reviewed by hand; the topics and areas themselves come from the data and were not adjusted.</p>

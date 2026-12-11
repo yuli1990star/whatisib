@@ -147,7 +147,8 @@ dump("geography.json", {"windows": wins, "regions": regs,
 
 # ---- journals
 DR = json.load(open(D / "drift.json"))
-ids = json.load(open(D / "emb_ids.json")); E = np.load(D / "emb_all.npy"); row = {w: i for i, w in enumerate(ids)}
+ids = json.load(open(D / "emb_ids.json")); E = np.load(D / "emb_all.npy")
+row = {w: i for i, w in enumerate(ids)}
 yr = {w["work_id"]: w["year"] for w in corpus}
 def cen(ws):
     c = E[[row[w] for w in ws]].mean(0); return c / np.linalg.norm(c)

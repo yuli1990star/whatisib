@@ -200,7 +200,7 @@ for w in _corpus:
         # same name and same institution as someone OpenAlex knows: that person (the one with most papers if several)
         cands = set().union(*[_ni.get((_n0(a["name"]), i), set()) for i in insts] or [set()])
         if cands:
-            filled[(w["work_id"], k)] = max(cands, key=lambda c: _nauth[c]); continue
+            filled[(w["work_id"], k)] = max(sorted(cands), key=lambda c: _nauth[c]); continue
         sid = "Z" + _hl.md5((o or key).encode()).hexdigest()[:10]
         if o: _by_orcid[o] = sid
         if inst: _zni[key] = sid
@@ -1352,7 +1352,7 @@ if True:
     from chart_svg import drift_table
     jibs_table = drift_table(DR["windows"], {k: DR["similarity_jibs_only"][k] for k in ["SMJ", "AER", "JM", "JF", "JAP"]})
 # papers near the boundary, for the Method page: well-cited papers in the other journals just above and just below the vote
-from ibdef import has_ib_term as _hit
+from ibdef import has_ib_term as _hit, AI_REVIEW as _AIR0
 _bnd = {"in": [], "out_vote": [], "out_term": [], "clear_in": [], "clear_out": []}
 for _w in _corpus:
     if _w["work_id"] in EXCLUDE or journals[_w["journal"]]["group"] in IB_GROUPS: continue
@@ -1361,12 +1361,41 @@ for _w in _corpus:
     _t = _hit(_w["title"], _w.get("abstract")); _c = _w.get("cited_by_count") or 0
     _rec = {"title": _w["title"], "journal": journals[_w["journal"]]["name"], "year": _w["year"], "doi": _w["doi"], "vote": _v, "c": _c,
             "authors": ", ".join(_name_fix.get(a.get("author_id"), a["name"]) for a in _w["authors"][:3]) + (" et al." if len(_w["authors"]) > 3 else "")}
+    _rec["read"] = {True: "read: IB", False: "read: not IB"}.get(_AIR0.get(_w["work_id"]), "")
     if 0.5 <= _v <= 0.55 and _t: _bnd["in"].append(_rec)
     elif 0.4 <= _v < 0.5 and _t: _bnd["out_vote"].append(_rec)
     elif _v >= 0.6 and not _t: _bnd["out_term"].append(_rec)
     elif _v >= 0.95 and _t: _bnd["clear_in"].append(_rec)
 for _k in _bnd: _bnd[_k] = sorted(_bnd[_k], key=lambda r: -r["c"])[:4]
-render("method.html", "method/index.html", page="method", boundary=_bnd, theories=TH["patterns"], journals=jt, decades=decades, coverage=coverage,
+# the boundary review: every paper that was read, with the verdict and the reason (published as a CSV)
+import csv as _csv, io as _io
+from ibdef import AI_REVIEW as _AIR, MANUAL_IN as _MIN
+_air = json.load(open(D / "ai_review.json")) if (D / "ai_review.json").exists() else {}
+_cw = {w["work_id"]: w for w in _corpus}
+_rev = {"n": len(_air), "groups": []}
+for _g in ["vote 0.40 to 0.49 with an IB term", "vote of at least 0.5 without an IB term", "no abstract; IB term in title"]:
+    _vs = [v for v in _air.values() if v["group"] == _g]
+    _rev["groups"].append({"label": _g, "n": len(_vs), "yes": sum(v["ib"] for v in _vs)})
+_rev["yes"] = sum(v["ib"] for v in _air.values())
+_buf = _io.StringIO(); _cwr = _csv.writer(_buf)
+_cwr.writerow(["openalex_id", "journal", "year", "title", "doi", "group", "counts_as_ib", "confidence", "reason"])
+for _id, _v in sorted(_air.items(), key=lambda kv: (_cw[kv[0]]["journal"], _cw[kv[0]]["year"])):
+    _w = _cw[_id]
+    _cwr.writerow([_id, journals[_w["journal"]]["name"], _w["year"], _w["title"], _w["doi"] or "", _v["group"], "yes" if _v["ib"] else "no", _v["confidence"], _v["reason"]])
+(OUT / "static" / "data").mkdir(parents=True, exist_ok=True)
+(OUT / "static" / "data" / "ib_boundary_review.csv").write_text(_buf.getvalue())
+_crit = (D / "review" / "criteria.md").read_text() if (D / "review" / "criteria.md").exists() else ""
+_cin, _cout, _cur = [], [], None
+for _l in _crit.splitlines():
+    if _l.startswith("Count as IB"): _cur = _cin
+    elif _l.startswith("Do not count"): _cur = _cout
+    elif _l.startswith("- ") and _cur is not None: _cur.append(_l[2:].rstrip(";."))
+    elif _l.strip() and not _l.startswith("- "): _cur = None if _l.startswith(("When", "Output")) else _cur
+_rev["criteria"], _rev["criteria_out"] = _cin, _cout
+_man = json.load(open(D / "manual_ib.json")) if (D / "manual_ib.json").exists() else {"include": []}
+_rev["manual"] = [{"title": _cw[r[0]]["title"], "journal": journals[_cw[r[0]]["journal"]]["name"], "year": _cw[r[0]]["year"], "doi": _cw[r[0]]["doi"],
+                   "reason": r[1] if len(r) > 1 else ""} for r in _man.get("include", []) if r[0] in _cw]
+render("method.html", "method/index.html", page="method", boundary=_bnd, review=_rev, theories=TH["patterns"], journals=jt, decades=decades, coverage=coverage,
        rob=rob, jibs_table=jibs_table, n_other_journals=len(journals) - 7, n_search_terms=f"{len(json.load(open(OUT / "static" / "home" / "search.json"))["vocab"]):,}" if (OUT / "static" / "home" / "search.json").exists() else "several thousand")
 (OUT / "static" / "scholars.json").write_text(json.dumps(
     {"ib": [k for k, j in enumerate(SJ) if journals[j]["group"] in IB_GROUPS],

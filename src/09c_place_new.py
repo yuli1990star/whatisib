@@ -11,8 +11,10 @@ L = [json.loads(l) for l in open(D / "map_layout.jsonl")]
 have = {r["work_id"] for r in L}
 S = {json.loads(l)["work_id"]: json.loads(l) for l in open(D / "scores.jsonl")}
 ex = set(json.load(open(D / "exclude_ids.json")))
-new = [w["work_id"] for w in (json.loads(l) for l in open(D / "corpus.jsonl"))
+C = [json.loads(l) for l in open(D / "corpus.jsonl")]
+new = [w["work_id"] for w in C
        if w["work_id"] not in ex and w["work_id"] not in have and w["work_id"] in row and is_ib(w, S.get(w["work_id"]))]
+
 M = [r for r in L if r["work_id"] in row]
 ME = E[[row[r["work_id"]] for r in M]]
 xy = np.array([[r["x"], r["y"]] for r in M]); tp = np.array([r["topic"] for r in M])
