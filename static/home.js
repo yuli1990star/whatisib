@@ -70,14 +70,15 @@
     const ac = {}, gx = [0, 0];
     for (let i = 0; i < N; i++) { const r = regionOf[T[i]]; (ac[r] = ac[r] || [0, 0, 0]); ac[r][0] += X[i]; ac[r][1] += Y[i]; ac[r][2]++; gx[0] += X[i]; gx[1] += Y[i]; }
     // areas move further apart across the screen than up and down, so the map fills a wide stage (the map is turned a quarter: Y runs across)
-    gx[0] /= N; gx[1] /= N; const SPREAD = 1.1, SPREAD_ACROSS = 2.2;
+    gx[0] /= N; gx[1] /= N; const SPREAD = 1.7, SPREAD_ACROSS = 2.8;
     for (let i = 0; i < N; i++) { const a = ac[regionOf[T[i]]]; EX[i] = X[i] + SPREAD * (a[0] / a[2] - gx[0]); EY[i] = Y[i] + SPREAD_ACROSS * (a[1] / a[2] - gx[1]); }
     { const sx = new Float64Array(NT0), sy = new Float64Array(NT0), sn = new Int32Array(NT0);
       for (let s = 0; s < N; s++) for (let k = CT.o[s]; k < CT.o[s + 1]; k++) { const t = CT.e[k]; if (t >= N) { sx[t] += EX[s]; sy[t] += EY[s]; sn[t]++; } }
       for (let t = N; t < NT0; t++) { EX[t] = sn[t] ? sx[t] / sn[t] : X[t]; EY[t] = sn[t] ? sy[t] / sn[t] : Y[t]; } }
     const pw = painter(web, 0.03, true, [EX, EY], 1.5), pd = painter(dots, 0.03, true, [EX, EY], 1.5), wc = pw.ctx, dc = pd.ctx;
     // area names on the map
-    const pills = H.areas.map(a => { const el = document.createElement("div"); el.className = "pill"; el.textContent = a.label;
+    // each area name is a link to that area's page
+    const pills = H.areas.map(a => { const el = document.createElement("a"); el.className = "pill pilllink"; el.textContent = a.label; el.href = `/areas/${a.slug}/`;
       el.style.background = "rgba(255,255,255,.93)"; el.style.color = "#17212B"; el.style.border = `2px solid ${a.colour}`; body.append(el);
       return { el, k: a.k }; });
     const placePills = () => pills.forEach(({ el, k }) => { const c = ac[k]; if (!c) return;
