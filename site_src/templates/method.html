@@ -7,6 +7,9 @@
 <h1>Method</h1>
 <p class="lede">How papers were collected, what counts as international business, how the map is drawn, and where the data are thin.</p>
 
+<h2 id="why">Why this site</h2>
+<p>I am often asked what International Business is and how it differs from strategy, economics and management. Answers usually rest on impressions. This site tries to answer with evidence: it maps every research paper in the seven IB journals since 1970, and the IB papers in {{ n_other_journals }} neighbouring journals, so that anyone can see what the field studies, which theories it uses and how it relates to its neighbours. It is meant as a public good: free to use, with open code and openly licensed content, and it will be updated as new papers appear.</p>
+
 <h2>What counts as an IB paper</h2>
 <p>Every research article in seven IB journals counts: JIBS, Journal of World Business, International Business Review, Management International Review, Journal of International Management, Global Strategy Journal and Journal of International Business Policy.</p>
 <p>IB research also appears elsewhere, so we checked {{ n_other_journals }} other journals as well: SMJ, the general flagships of IB's parent disciplines (American Economic Review, Journal of Marketing, Journal of Finance, Journal of Applied Psychology) and nine management journals. A paper from these journals counts as IB when most of the papers closest to it in content are IB-journal papers. Concretely, we take its 20 most similar papers from other journals (a journal never votes for its own papers, so house style cannot decide) and require at least half of them to come from the IB journals. {{ rob.n_vote }} papers qualify this way.</p>
@@ -82,6 +85,8 @@
 <li>The journal list is a choice. Book chapters, other IB outlets and working papers are not included.</li>
 </ul>
 <p>Code: <a href="{{ s.repo_url }}">{{ s.repo_url }}</a>.</p>
+<h2 id="search">Searching the papers</h2>
+<p>The search on the home page covers titles in full. Abstracts are searched through keyword tags: a list of {{ n_search_terms }} research terms (words and short phrases that appear in the titles of at least five papers in the corpus), and for each paper the terms its abstract mentions. The abstracts themselves are not published.</p>
 <h2 id="acknowledgements">Acknowledgements</h2>
 <p>This site was inspired by Justin Frake's <a href="https://whatisstrategy.org">whatisstrategy.org</a>. Paper records come from <a href="https://openalex.org">OpenAlex</a> (CC0), with publisher records from <a href="https://www.crossref.org">Crossref</a> and researcher records from <a href="https://orcid.org">ORCID</a>. Some missing abstracts were completed from <a href="https://www.semanticscholar.org">Semantic Scholar</a> and <a href="https://www.scopus.com">Scopus</a> (Elsevier); these abstracts were used only to place and classify papers and are not shown or shared. Maps use <a href="https://www.naturalearthdata.com">Natural Earth</a> boundaries through <a href="https://github.com/topojson/world-atlas">world-atlas</a>, and charts are drawn with <a href="https://d3js.org">D3</a>. The site was built with the help of Claude (Anthropic).</p>
 </div>

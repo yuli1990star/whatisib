@@ -860,6 +860,32 @@ def continent(c):
     except Exception: return "Other"
     return {"NA": "Latin America", "SA": "Latin America", "EU": "Europe", "AS": "Asia", "OC": "Oceania", "AF": "Africa"}.get(k, "Other")
 CONTS = ["North America", "Europe", "Asia", "Oceania", "Latin America", "Africa"]
+def write_home_data():
+    """Home page: search (titles plus keyword tags from abstracts; no abstract text) and the globe of institutions."""
+    (OUT / "static" / "home").mkdir(parents=True, exist_ok=True)
+    _st = json.load(open(D / "search_terms.json")) if (D / "search_terms.json").exists() else {"vocab": [], "tags": {}}
+    _used = sorted({t for w in W for t in _st["tags"].get(w["id"], [])}); _ui = {t: k for k, t in enumerate(_used)}
+    (OUT / "static" / "home" / "search.json").write_text(json.dumps({
+        "vocab": [_st["vocab"][t] for t in _used],
+        "ti": [[w["title"], (w["doi"] or "").replace("https://doi.org/", "")] for w in W],
+        "tg": [[_ui[t] for t in _st["tags"].get(w["id"], [])] for w in W]}, ensure_ascii=False, separators=(",", ":")))
+    _GCC = {"North America": "#4E79A7", "Europe": "#59A14F", "Asia": "#E15759", "Oceania": "#F28E2B", "Latin America": "#B07AA1", "Africa": "#C99A12"}
+    _geo = json.load(open(D / "inst_geo.json")) if (D / "inst_geo.json").exists() else {}
+    _wi, _iname = {}, {}
+    for l in open(D / "corpus.jsonl"):
+        r = json.loads(l)
+        if r["work_id"] not in papers: continue
+        s = set()
+        for a in r["authors"]:
+            for i in a.get("institutions") or []:
+                if i.get("inst_id") in _geo: s.add(i["inst_id"]); _iname.setdefault(i["inst_id"], (i.get("name"), i.get("country")))
+        _wi[r["work_id"]] = s
+    _il = sorted({i for w in W for i in _wi.get(w["id"], ())}); _ix = {i: k for k, i in enumerate(_il)}
+    (OUT / "static" / "home" / "globe.json").write_text(json.dumps({
+        "cont": [[c, _GCC[c]] for c in CONTS],
+        "inst": [[_geo[i][0], _geo[i][1], _iname[i][0], CONTS.index(continent(_iname[i][1])) if _iname[i][1] and continent(_iname[i][1]) in CONTS else -1] for i in _il],
+        "pi": [sorted(_ix[i] for i in _wi.get(w["id"], ())) for w in W]}, ensure_ascii=False, separators=(",", ":")))
+if map_files: write_home_data()
 JLIST = list(journals)
 _REG_OF = {r["work_id"]: r["region"] for r in L} if map_files else {}
 GEOW = list(range(1975, GR["partial_year"]))      # yearly, shown as a three-year rolling average
@@ -1341,7 +1367,7 @@ for _w in _corpus:
     elif _v >= 0.95 and _t: _bnd["clear_in"].append(_rec)
 for _k in _bnd: _bnd[_k] = sorted(_bnd[_k], key=lambda r: -r["c"])[:4]
 render("method.html", "method/index.html", page="method", boundary=_bnd, theories=TH["patterns"], journals=jt, decades=decades, coverage=coverage,
-       rob=rob, jibs_table=jibs_table, n_other_journals=len(journals) - 7)
+       rob=rob, jibs_table=jibs_table, n_other_journals=len(journals) - 7, n_search_terms=f"{len(json.load(open(OUT / "static" / "home" / "search.json"))["vocab"]):,}" if (OUT / "static" / "home" / "search.json").exists() else "several thousand")
 (OUT / "static" / "scholars.json").write_text(json.dumps(
     {"ib": [k for k, j in enumerate(SJ) if journals[j]["group"] in IB_GROUPS],
      "rows": [[s["id"], s["name"], s["inst"] or "", s["n_ib"], s["first_year"], s["last_year"], s["ib_share"],
