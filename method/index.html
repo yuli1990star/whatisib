@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Method and coverage</title>
-<meta name="description" content="An empirical map of international business research: 10,580 IB papers from 21 journals, 1970 to 2026.">
+<meta name="description" content="An empirical map of international business research: 10,568 IB papers from 21 journals, 1970 to 2026.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css?v=202612112247">
+<link rel="stylesheet" href="/static/style.css?v=202612112341">
 </head>
 <body>
 <div class="shell">
@@ -49,7 +49,7 @@
 
 <h2>What counts as an IB paper</h2>
 <p>Every research article in seven IB journals counts: JIBS, Journal of World Business, International Business Review, Management International Review, Journal of International Management, Global Strategy Journal and Journal of International Business Policy.</p>
-<p>IB research also appears elsewhere, so we checked 14 other journals as well: SMJ, the general flagships of IB's parent disciplines (American Economic Review, Journal of Marketing, Journal of Finance, Journal of Applied Psychology) and nine management journals. A paper from these journals counts as IB when most of the papers closest to it in content are IB-journal papers. Concretely, we take its 20 most similar papers from other journals (a journal never votes for its own papers, so house style cannot decide) and require at least half of them to come from the IB journals. 2,538 papers qualify this way.</p>
+<p>IB research also appears elsewhere, so we checked 14 other journals as well: SMJ, the general flagships of IB's parent disciplines (American Economic Review, Journal of Marketing, Journal of Finance, Journal of Applied Psychology) and nine management journals. A paper from these journals counts as IB when most of the papers closest to it in content are IB-journal papers. Concretely, we take its 20 most similar papers from other journals (a journal never votes for its own papers, so house style cannot decide) and require at least half of them to come from the IB journals. 2,526 papers qualify this way.</p>
 <p>Book reviews, editorials, comments, replies, errata, indexes and similar items are removed first.</p>
 
 <p>A second condition guards against papers whose neighbours are IB papers only because they share a general subject, such as buyer and seller trust in marketing: the title or abstract must also use at least one of 15 IB terms (international, multinational, foreign, FDI, cross-border, global, country, subsidiary, expatriate, export, emerging market, offshoring, host or home country, institutional or cultural distance, internationalization; and, since December 2026, geopolitics, sanctions, tariffs, trade policy, protectionism, deglobalization, reshoring, decoupling and export controls). 81% of the papers admitted by the vote meet it.</p>
@@ -70,12 +70,12 @@
 </div>
 
 <h3 id="review">Papers read one by one</h3>
-<p>A rule cannot settle the papers closest to the line, so 1,424 of them were read one by one, title and abstract, by a language model (Claude Sonnet, by Anthropic) working to written criteria. For these papers the reading decides, not the rule. 691 were judged to be IB papers:</p>
-<ul><li>Vote 0.40 to 0.49 with an IB term: 229 of 384.</li><li>Vote 0.30 to 0.39 with an IB term: 205 of 429.</li><li>Vote of at least 0.5 without an IB term: 119 of 380.</li><li>No abstract; IB term in title: 138 of 231.</li></ul>
+<p>A rule cannot settle the papers closest to the line, so 1,424 of them were read one by one, title and abstract, by a language model (Claude Sonnet, by Anthropic) working to written criteria. For these papers the reading decides, not the rule. 679 were judged to be IB papers:</p>
+<ul><li>Vote 0.40 to 0.49 with an IB term: 225 of 384.</li><li>Vote 0.30 to 0.39 with an IB term: 199 of 429.</li><li>Vote of at least 0.5 without an IB term: 118 of 380.</li><li>No abstract; IB term in title: 137 of 231.</li></ul>
 <p>The criteria: a paper is an IB paper when its research question is about business across national borders, or about how differences between countries shape business. That covers:</p>
 <ul><li>multinational enterprises, foreign subsidiaries, headquarters and subsidiary relations, foreign ownership or foreign investors in firms</li><li>foreign direct investment, entry modes, international joint ventures and alliances, cross-border mergers and acquisitions, offshoring and global value chains</li><li>exporting and importing by firms, international trade as it affects firms or industries, trade policy, tariffs, sanctions, geopolitical risk and other cross-border shocks to business</li><li>internationalization of firms, including born globals and emerging-market multinationals</li><li>expatriates, global careers, global teams, cross-cultural management and communication</li><li>comparisons across countries where the country differences (institutions, culture, legal systems, development) are central to the question, for example comparative corporate governance or national business systems</li><li>international finance at the firm or market level when the cross-border element is central (cross-listing, foreign investors, exchange-rate exposure, international capital flows into firms)</li><li>any empirical study that uses firm-, industry- or individual-level data from two or more countries (for example firm performance after privatization in 21 developing countries, or a survey of managers in several countries), even if the question is not framed as international (rule added 2026-12-11)</li></ul>
 <p>It does not cover:</p>
-<ul><li>studies set in one country where the country is only the sample setting and the question would be the same anywhere (for example a scale validated on Chinese employees, or a US labour-market study)</li><li>purely domestic questions, general management, psychology, marketing, finance or economics without a cross-border element</li><li>macroeconomic or trade theory with no link to firms or business activity, unless it is about trade policy, sanctions, foreign investment or cross-border shocks that firms face; studies that use only country-level (macro) data from many countries do not count for that reason alone</li><li>the word &#34;global&#34; or &#34;international&#34; used only loosely (global optimum, international sample of respondents with no cross-country question)</li></ul>
+<ul><li>studies set in one country where the country is only the sample setting and the question would be the same anywhere (for example a scale validated on Chinese employees, or a US labour-market study)</li><li>purely domestic questions, general management, psychology, marketing, finance or economics without a cross-border element</li><li>macroeconomic or trade theory with no link to firms or business activity, unless it is about trade policy, sanctions, foreign investment or cross-border shocks that firms face; studies that use only country-level (macro) data from many countries do not count for that reason alone</li><li>studies whose research question has nothing to do with firms or business, even if they use firm-, industry- or individual-level data from several countries (for example the history of tax systems, household health, or voting) (rule added 2026-12-11)</li><li>the word &#34;global&#34; or &#34;international&#34; used only loosely (global optimum, international sample of respondents with no cross-country question)</li></ul>
 <p>Every paper that was read, with the verdict and a one-sentence reason, is in <a href="/static/data/ib_boundary_review.csv" download>ib_boundary_review.csv</a>. Papers without an abstract were judged from the title alone; they count in all totals and in the scholar directory but are not placed on the map. We checked a sample of the verdicts by hand. If you think a paper is on the wrong side, write to <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>.</p>
 
 <h2>How the map is drawn</h2>
@@ -117,14 +117,14 @@
 <tr><td>Global Strategy Journal</td><td>All papers</td><td class="r num">390</td><td class="r num">97%</td></tr>
 <tr><td>Journal of International Business Policy</td><td>All papers</td><td class="r num">200</td><td class="r num">90%</td></tr>
 <tr><td>Strategic Management Journal</td><td>Neighbour vote</td><td class="r num">460</td><td class="r num"></td></tr>
-<tr><td>American Economic Review</td><td>Neighbour vote</td><td class="r num">516</td><td class="r num"></td></tr>
+<tr><td>American Economic Review</td><td>Neighbour vote</td><td class="r num">508</td><td class="r num"></td></tr>
 <tr><td>Journal of Marketing</td><td>Neighbour vote</td><td class="r num">118</td><td class="r num"></td></tr>
 <tr><td>Journal of Finance</td><td>Neighbour vote</td><td class="r num">202</td><td class="r num"></td></tr>
-<tr><td>Journal of Applied Psychology</td><td>Neighbour vote</td><td class="r num">84</td><td class="r num"></td></tr>
+<tr><td>Journal of Applied Psychology</td><td>Neighbour vote</td><td class="r num">83</td><td class="r num"></td></tr>
 <tr><td>Academy of Management Journal</td><td>Neighbour vote</td><td class="r num">155</td><td class="r num"></td></tr>
 <tr><td>Administrative Science Quarterly</td><td>Neighbour vote</td><td class="r num">57</td><td class="r num"></td></tr>
-<tr><td>Organization Science</td><td>Neighbour vote</td><td class="r num">137</td><td class="r num"></td></tr>
-<tr><td>Management Science</td><td>Neighbour vote</td><td class="r num">176</td><td class="r num"></td></tr>
+<tr><td>Organization Science</td><td>Neighbour vote</td><td class="r num">136</td><td class="r num"></td></tr>
+<tr><td>Management Science</td><td>Neighbour vote</td><td class="r num">174</td><td class="r num"></td></tr>
 <tr><td>Journal of Management</td><td>Neighbour vote</td><td class="r num">140</td><td class="r num"></td></tr>
 <tr><td>Strategic Entrepreneurship Journal</td><td>Neighbour vote</td><td class="r num">44</td><td class="r num"></td></tr>
 <tr><td>Academy of Management Review</td><td>Neighbour vote</td><td class="r num">84</td><td class="r num"></td></tr>
@@ -158,7 +158,7 @@
 </ul>
 <p>Code: <a href="https://github.com/yuli1990star/whatisib" target="_blank" rel="noopener">https://github.com/yuli1990star/whatisib</a>.</p>
 <h2 id="search">Searching the papers</h2>
-<p>The search on the home page covers titles in full. Abstracts are searched through keyword tags: a list of 4,777 research terms (words and short phrases that appear in the titles of at least five papers in the corpus), and for each paper the terms its abstract mentions. The abstracts themselves are not published.</p>
+<p>The search on the home page covers titles in full. Abstracts are searched through keyword tags: a list of 4,776 research terms (words and short phrases that appear in the titles of at least five papers in the corpus), and for each paper the terms its abstract mentions. The abstracts themselves are not published.</p>
 <h2 id="acknowledgements">Acknowledgements</h2>
 <p>This site was inspired by Justin Frake's <a href="https://whatisstrategy.org" target="_blank" rel="noopener">whatisstrategy.org</a>. Paper records come from <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> (CC0), with publisher records from <a href="https://www.crossref.org" target="_blank" rel="noopener">Crossref</a> and researcher records from <a href="https://orcid.org" target="_blank" rel="noopener">ORCID</a>. Some missing abstracts were completed from <a href="https://www.semanticscholar.org" target="_blank" rel="noopener">Semantic Scholar</a> and <a href="https://www.scopus.com" target="_blank" rel="noopener">Scopus</a> (Elsevier); these abstracts were used only to place and classify papers and are not shown or shared. Maps use <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a> boundaries through <a href="https://github.com/topojson/world-atlas" target="_blank" rel="noopener">world-atlas</a>, and charts are drawn with <a href="https://d3js.org" target="_blank" rel="noopener">D3</a>. The site was built with the help of Claude (Anthropic).</p>
 </div>
@@ -171,8 +171,8 @@
 (() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
-<script src="/static/suggest.js?v=202612112247"></script>
+<script src="/static/suggest.js?v=202612112341"></script>
 
-<script src="/static/nav.js?v=202612112247" defer></script>
+<script src="/static/nav.js?v=202612112341" defer></script>
 </body>
 </html>
