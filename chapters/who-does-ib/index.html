@@ -6,7 +6,7 @@
 <title>Where IB authors work: What is international business?</title>
 <meta name="description" content="In the late 1970s most IB authors worked at North American institutions. In 2020 to 2024 the largest share work in Europe, followed by Asia and North America. Most papers are now written by teams, and a growing share by teams spread across countries.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css?v=202612111859">
+<link rel="stylesheet" href="/static/style.css?v=202612111935">
 </head>
 <body>
 <div class="shell">
@@ -119,7 +119,7 @@
     <th class="r"><button data-k="s">Share of IB authorship <span class="sa"></span></button></th>
     <th class="hide-sm">Areas of its IB papers</th></tr></thead><tbody id="irows"></tbody></table>
   <div class="pager ui"><button id="iprev">Previous</button><span class="meta" id="ipg"></span><button id="inext">Next</button></div>
-</div><script src="/static/insts.js?v=202612111859" defer></script></section>
+</div><script src="/static/insts.js?v=202612111935" defer></script></section>
 
 <h2 class="secq">How do IB authors work together?</h2>
 
@@ -136,6 +136,20 @@
   </div>
   <ol class="sr-only"><li>In the 1980s, 50% of IB papers had a single author. In 2020 to 2024, 8% did.</li><li>Teams spread across countries went from 9% of papers in the 1980s to 62% in 2020 to 2024, the most common type of team today.</li></ol>
 </section>
+
+<h2 class="secq">Which countries write IB papers together?</h2>
+<section class="static"><figure class="arcsfig" id="arcsfig">
+  <div class="arcs-top"><b>Countries and regions linked by co-authored IB papers, year by year</b>
+    <span class="arcs-ctl"><button type="button" class="btn small" id="arcplay">Play</button>
+    <input type="range" id="arcscrub" aria-label="Year"></span></div>
+  <div class="arcs-stage"><canvas id="arccv" aria-label="World map of co-authorship between countries in IB papers, by year"></canvas>
+    <div class="arcs-read"><div class="arcs-yr" id="arcyr"></div><p class="arcs-sent" id="arcsent" aria-live="polite"></p></div></div>
+  <div class="legend arcs-leg" id="arcleg"></div>
+  <figcaption class="note secnote">Each arc joins two countries or regions whose researchers wrote an IB paper together that year, by the institutions
+  printed on the paper. Arcs are coloured by the continents at their two ends; arcs from the two previous years fade out behind the current one.
+  When two countries or regions are linked for the first time, the arc is drawn brighter and their names appear. Dots are sized by the number
+  of IB papers with an author there. Hover over a dot for details.</figcaption>
+</figure><script src="/static/vendor/topojson-client.min.js?v=202612111935" defer></script><script src="/static/arcs.js?v=202612111935" defer></script></section>
 
 
 <div class="upnext">
@@ -154,7 +168,7 @@
 (() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
-<script src="/static/vendor/d3.min.js?v=202612111859"></script><script src="/static/charts.js?v=202612111859"></script>
-<script src="/static/nav.js?v=202612111859" defer></script>
+<script src="/static/vendor/d3.min.js?v=202612111935"></script><script src="/static/charts.js?v=202612111935"></script>
+<script src="/static/nav.js?v=202612111935" defer></script>
 </body>
 </html>

@@ -8,118 +8,180 @@
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="/lab/lab.css">
 <style>
-  .srch { min-height: calc(100vh - 2.6rem); display: grid; grid-template-columns: minmax(20rem, 34rem) 1fr; gap: clamp(1rem, 3vw, 3rem); padding: clamp(1.5rem, 4vw, 3rem) clamp(1.25rem, 4vw, 3.5rem); box-sizing: border-box; }
+  .srch { position: relative; min-height: calc(100vh - 2.6rem); display: grid; grid-template-columns: minmax(20rem, 33rem) 1fr; gap: clamp(1rem, 3vw, 3rem); padding: clamp(1.5rem, 4vw, 3rem) clamp(1.25rem, 4vw, 3.5rem); box-sizing: border-box; }
+  .srch > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .srch .col { position: relative; z-index: 2; transition: opacity .8s; }
+  .srch.intro .col { opacity: 0; }
   .srch h1 { font-size: clamp(2.4rem, 4.6vw, 4.2rem); }
+  .srch h1 .w { display: inline-block; transition: transform .9s cubic-bezier(.2,.7,.2,1), opacity .9s; }
+  .srch h1 .w:nth-child(2) { transition-delay: .08s; } .srch h1 .w:nth-child(3) { transition-delay: .16s; } .srch h1 .w:nth-child(4) { transition-delay: .24s; }
+  .srch.intro h1 .w { transform: translateY(.3em); opacity: 0; }
   .srch label { display: block; font: 500 .85rem/1.3 var(--sans); color: var(--graphite); margin: 1.4rem 0 .2rem; }
-  .qwrap { position: relative; }
-  .srch input { width: 100%; box-sizing: border-box; font: 400 clamp(1.5rem, 2.6vw, 2.1rem)/1.2 var(--serif); font-style: italic; color: var(--ib); background: transparent; border: 0; border-bottom: 2px solid var(--ink); padding: .3rem 0 .35rem; outline: none; }
-  .srch input:focus-visible { border-bottom-color: var(--ib); outline: none; }
+  .srch input { width: 100%; box-sizing: border-box; font: italic 400 clamp(1.5rem, 2.6vw, 2.1rem)/1.2 var(--serif); color: var(--ink); background: transparent; border: 0; border-bottom: 2px solid var(--ink); padding: .3rem 0 .35rem; outline: none; }
+  .srch input:focus-visible { border-bottom-color: var(--ib); }
   .srch input::placeholder { color: #9AA3A9; }
-  .caret { display: inline-block; width: 2px; height: 1.6rem; background: var(--ib); margin-left: 2px; vertical-align: -.25rem; animation: bl 1s steps(1) infinite; }
-  @keyframes bl { 50% { opacity: 0; } }
   .tryit { font: 400 .85rem/1.6 var(--sans); color: var(--graphite); margin: .5rem 0 0; }
   .tryit button { font: inherit; color: var(--ib); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: .18em; }
-  .res { margin-top: 1.1rem; font-family: var(--sans); }
+  .res { margin-top: 1.1rem; font-family: var(--sans); min-height: 14rem; }
   .res .count { font-size: 1rem; }
-  .res .count b { font: 600 1.6rem/1 var(--serif); color: var(--ib); margin-right: .2rem; }
-  .dec { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; height: 70px; align-items: end; margin: .9rem 0 .2rem; max-width: 22rem; }
-  .dec div { background: var(--ib); border-radius: 3px 3px 0 0; min-height: 1px; transition: height .35s; }
+  .res .count b { font: 600 1.6rem/1 var(--serif); color: var(--ink); margin-right: .2rem; }
+  .dec { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; height: 64px; align-items: end; margin: .9rem 0 .2rem; max-width: 22rem; }
+  .dec div { background: var(--ink); border-radius: 3px 3px 0 0; min-height: 1px; transition: height .35s; }
   .decl { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; max-width: 22rem; font-size: .72rem; color: var(--graphite); text-align: center; }
   .dech { font-size: .78rem; color: var(--graphite); margin-top: .8rem; }
   .res ol { list-style: none; padding: 0; margin: 1rem 0 0; font: 400 .92rem/1.4 var(--serif); }
-  .res li { margin: 0 0 .55rem; }
+  .res li { margin: 0 0 .55rem; padding-left: .9rem; position: relative; }
+  .res li i { position: absolute; left: 0; top: .45em; width: .5rem; height: .5rem; border-radius: 50%; }
   .res li .y { font: 400 .78rem var(--sans); color: var(--graphite); margin-left: .3rem; }
   .res a { color: var(--ink); text-decoration-color: var(--rule); }
-  .mapbox { position: relative; min-height: 60vh; }
-  .mapbox canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .srch .go { margin-top: 1.4rem; }
-  @media (max-width: 860px) { .srch { grid-template-columns: 1fr; } .mapbox { min-height: 70vw; } }
+  .mapbox { position: relative; min-height: 64vh; z-index: 1; }
+  .srch .go { margin-top: 1.2rem; }
+  @media (max-width: 860px) { .srch { grid-template-columns: 1fr; } .mapbox { min-height: 80vw; } }
 </style>
 </head>
 <body class="lab">
 <nav class="labbar" aria-label="Prototypes"><span>Home page prototypes</span><a href="/lab/arcs/">A: Arcs</a><a href="/lab/search/" aria-current="page">B: Search</a><a href="/lab/globe/">C: Globe</a></nav>
-<section class="srch">
-  <div>
-    <h1>What is International Business?</h1>
+<section class="srch intro" id="hero">
+  <canvas id="cv" aria-hidden="true"></canvas>
+  <div class="col">
+    <h1 aria-label="What is International Business?"><span class="w">What</span> <span class="w">is</span> <span class="w">International</span> <span class="w">Business?</span></h1>
     <p class="byline">By <a href="https://www.skema.edu/en/faculty-and-research/professors/yu-li" target="_blank" rel="noopener">Yu Li</a>, SKEMA Business School</p>
-    <p class="lede">An empirical map of IB research since 1970. Every dot on the right is an IB paper, placed by what it is about.</p>
+    <p class="lede">An empirical map of IB research since 1970. Every dot is an IB paper, placed by what it is about and coloured by its area.</p>
     <label for="q">Search the titles of 9,577 IB papers</label>
-    <div class="qwrap"><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="a topic, a country, a theory"></div>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="a topic, a country, a theory">
     <p class="tryit" id="tryit"></p>
     <div class="res" id="res" aria-live="polite"></div>
     <div class="go"><a class="pri" href="/chapters/what-is-ib/">Start reading</a><a href="/explore/map/">Open the full map</a></div>
   </div>
-  <div class="mapbox"><canvas id="cv" aria-label="Map of IB papers; papers matching the search are highlighted"></canvas></div>
+  <div class="mapbox" id="mapbox"></div>
 </section>
-<p class="note-below">Prototype B. While nobody is typing, the box cycles through example searches. Typing stops the demo. Matching is on words in the title; the bars show how many matching papers appeared in each decade, as a share of all IB papers that decade.</p>
+<p class="note-below">Prototype B, second version. On arrival the papers spell out the question, then move to their places on the map. While nobody is typing, the box cycles through example searches; typing stops the demo. Matching papers keep their area colour, and the names of the topics with the most matches light up. Matching is on words in the title for now.</p>
 <script src="/static/vendor/d3.min.js"></script>
 <script>
 (async function () {
   const [P, T] = await Promise.all([fetch('/static/map/points.json').then(r => r.json()), fetch('/lab/titles.json').then(r => r.json())]);
+  try { await document.fonts.load('italic 500 100px Serif'); } catch (e) {}
   const N = P.n, fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const TL = T.map(t => ' ' + fold(t[0]).replace(/[^a-z0-9]+/g, ' ') + ' ');
+  const TOP = P.topics, col = i => TOP[P.t[i]].colour;
   const DEC = [1970, 1980, 1990, 2000, 2010, 2020], decTot = DEC.map(d => P.yr.filter(y => y >= d && y < d + 10).length);
-  const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), q = document.getElementById('q'), res = document.getElementById('res');
+  const hero = document.getElementById('hero'), box = document.getElementById('mapbox'), cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const q = document.getElementById('q'), res = document.getElementById('res');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W, H, sx, sy, hit = null, glow = 0;
-  const regions = P.regions;
-  function size() {
-    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  const byCol = d3.group(d3.range(N), col);
+  let W, H;
+  const mx = new Float32Array(N), my = new Float32Array(N), tx = new Float32Array(N), ty = new Float32Array(N), sx0 = new Float32Array(N), sy0 = new Float32Array(N);
+  let hit = null, hitSet = null, glow = 1, phase = reduce ? 'map' : 'scatter', t0 = 0, tlab = [];
+  const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  function layout() {
+    const r = hero.getBoundingClientRect(), b = box.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
     W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const xe = d3.extent(P.x), ye = d3.extent(P.y), k = Math.min((W - 20) / (xe[1] - xe[0]), (H - 20) / (ye[1] - ye[0]));
-    const ox = (W - k * (xe[1] - xe[0])) / 2, oy = (H - k * (ye[1] - ye[0])) / 2;
-    sx = v => ox + (v - xe[0]) * k; sy = v => oy + (v - ye[0]) * k;
-    draw();
+    const bx = b.left - r.left, by = b.top - r.top, bw = b.width, bh = b.height;
+    const xe = [2664, 62871], ye = [0, 65535], k = Math.min((bw - 20) / (xe[1] - xe[0]), (bh - 20) / (ye[1] - ye[0]));
+    const ox = bx + (bw - k * (xe[1] - xe[0])) / 2, oy = by + (bh - k * (ye[1] - ye[0])) / 2;
+    for (let i = 0; i < N; i++) { mx[i] = ox + (P.x[i] - xe[0]) * k; my[i] = oy + (P.y[i] - ye[0]) * k; }
+    TOP.forEach(tp => { tp.px = ox + (tp.cx - xe[0]) * k; tp.py = oy + (tp.cy - ye[0]) * k; });
+    // the question, written in dots
+    const off = document.createElement('canvas'), ow = Math.round(W), oh = Math.round(Math.min(H, innerHeight)); off.width = ow; off.height = oh;
+    const o = off.getContext('2d');
+    const lines = ow > 900 ? ['What is International', 'Business?'] : ['What is', 'International', 'Business?'];
+    let fs = 100; o.font = `italic 500 ${fs}px Serif, Georgia, serif`;
+    fs = Math.min(fs * (ow * .86) / Math.max(...lines.map(s => o.measureText(s).width)), oh / (lines.length * 1.25));
+    o.font = `italic 500 ${fs}px Serif, Georgia, serif`; o.textBaseline = 'middle'; o.fillStyle = '#000';
+    const lh = fs * 1.05, y0 = oh / 2 - (lines.length - 1) * lh / 2, lx = (ow - o.measureText(lines[0]).width) / 2;
+    lines.forEach((s, k) => o.fillText(s, lx, y0 + k * lh));
+    const img = o.getImageData(0, 0, ow, oh).data, pts = [], st = Math.max(2, Math.round(fs / 30));
+    for (let y = 0; y < oh; y += st) for (let x = 0; x < ow; x += st) if (img[(y * ow + x) * 4 + 3] > 128) pts.push([x, y]);
+    d3.shuffle(pts);
+    for (let i = 0; i < N; i++) { const p = pts[i % pts.length]; tx[i] = p[0] + (Math.random() - .5) * st; ty[i] = p[1] + (Math.random() - .5) * st; sx0[i] = Math.random() * W; sy0[i] = Math.random() * H; }
   }
-  function draw() {
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = hit ? 'rgba(160,170,168,.35)' : 'rgba(110,122,128,.5)';
-    for (let i = 0; i < N; i++) ctx.fillRect(sx(P.x[i]) - 1, sy(P.y[i]) - 1, 2, 2);
-    if (hit) {
-      const a = Math.min(1, glow);
-      ctx.fillStyle = `rgba(31,78,121,${.18 * a})`;
-      for (const i of hit) { ctx.beginPath(); ctx.arc(sx(P.x[i]), sy(P.y[i]), 7, 0, 7); ctx.fill(); }
-      ctx.fillStyle = `rgba(31,78,121,${a})`; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
-      for (const i of hit) { ctx.beginPath(); ctx.arc(sx(P.x[i]), sy(P.y[i]), 3, 0, 7); ctx.fill(); ctx.stroke(); }
+  function dots(xf, yf, alpha, r) {
+    for (const [c, ids] of byCol) {
+      ctx.fillStyle = c; ctx.globalAlpha = alpha;
+      for (const i of ids) ctx.fillRect(xf(i) - r / 2, yf(i) - r / 2, r, r);
     }
-    ctx.font = '500 11px Sans, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-    for (const r of regions) { ctx.strokeStyle = 'rgba(246,247,244,.9)'; ctx.lineWidth = 4; ctx.strokeText(r.label, sx(r.cx), sy(r.cy) - 14); ctx.fillStyle = '#5B6670'; ctx.fillText(r.label, sx(r.cx), sy(r.cy) - 14); }
+    ctx.globalAlpha = 1;
   }
-  function anim() { if (glow < 1) { glow += .08; draw(); requestAnimationFrame(anim); } }
+  function frame(now) {
+    if (!t0) t0 = now;
+    const s = (now - t0) / 1000;
+    if (phase === 'scatter') {
+      ctx.clearRect(0, 0, W, H);
+      const e = ease(Math.min(1, s / 1.4));
+      dots(i => sx0[i] + (tx[i] - sx0[i]) * e, i => sy0[i] + (ty[i] - sy0[i]) * e, .25 + .6 * e, 2);
+      if (s > 2.7) { phase = 'fly'; t0 = now; }
+      requestAnimationFrame(frame); return;
+    }
+    if (phase === 'fly') {
+      ctx.clearRect(0, 0, W, H);
+      const sp = i => ease(Math.min(1, Math.max(0, (s - .5 * (tx[i] / W)) / 1.2)));
+      dots(i => tx[i] + (mx[i] - tx[i]) * sp(i), i => ty[i] + (my[i] - ty[i]) * sp(i), .8, 2);
+      if (s > .6 && hero.classList.contains('intro')) hero.classList.remove('intro');
+      if (s > 1.75) { phase = 'map'; startDemo(); }
+      requestAnimationFrame(frame); return;
+    }
+    drawMap();
+    if (glow < 1) { glow = Math.min(1, glow + .07); requestAnimationFrame(frame); }
+  }
+  function drawMap() {
+    ctx.clearRect(0, 0, W, H);
+    if (!hit) { dots(i => mx[i], i => my[i], .75, 2); return; }
+    ctx.fillStyle = 'rgba(150,158,156,.28)';
+    for (let i = 0; i < N; i++) if (!hitSet.has(i)) ctx.fillRect(mx[i] - 1, my[i] - 1, 2, 2);
+    const g = glow;
+    for (const i of hit) { ctx.beginPath(); ctx.arc(mx[i], my[i], 7 * g, 0, 7); ctx.fillStyle = col(i); ctx.globalAlpha = .16 * g; ctx.fill(); }
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+    for (const i of hit) { ctx.beginPath(); ctx.arc(mx[i], my[i], 3.2, 0, 7); ctx.fillStyle = col(i); ctx.globalAlpha = g; ctx.fill(); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    // names of the topics with the most matches
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.font = '600 12.5px Sans, sans-serif';
+    for (const { tp, n } of tlab) {
+      const lab = `${tp.label} (${n})`;
+      ctx.strokeStyle = `rgba(246,247,244,${.95 * g})`; ctx.lineWidth = 5; ctx.strokeText(lab, tp.px, tp.py - 12);
+      ctx.fillStyle = d3.color(tp.colour).darker(1.1).copy({ opacity: g }).toString(); ctx.fillText(lab, tp.px, tp.py - 12);
+    }
+  }
   const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function search(v) {
     const words = fold(v).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(w => w.length > 1);
-    if (!words.length) { hit = null; res.innerHTML = ''; draw(); return; }
-    hit = [];
-    for (let i = 0; i < N; i++) if (words.every(w => TL[i].includes(' ' + w))) hit.push(i);
-    glow = 0; anim();
-    const by = DEC.map((d, k) => hit.filter(i => P.yr[i] >= d && P.yr[i] < d + 10).length / Math.max(1, decTot[k]));
-    const mx = Math.max(...by, 1e-9);
+    if (!words.length) { hit = null; tlab = []; res.innerHTML = ''; if (phase === 'map') drawMap(); return; }
+    hit = []; for (let i = 0; i < N; i++) if (words.every(w => TL[i].includes(' ' + w))) hit.push(i);
+    hitSet = new Set(hit);
+    const byT = d3.rollups(hit, v => v.length, i => P.t[i]).sort((a, b) => b[1] - a[1]);
+    const lim = W > 900 ? 4 : 3, placed = [];
+    tlab = [];
+    for (const [k, n] of byT) {
+      if (tlab.length >= lim || n < Math.max(2, hit.length * .06)) break;
+      const tp = TOP[k];
+      if (placed.some(p => Math.abs(p[0] - tp.px) < 170 && Math.abs(p[1] - tp.py) < 18)) continue;
+      placed.push([tp.px, tp.py]); tlab.push({ tp, n });
+    }
+    if (phase === 'map') { glow = 0; requestAnimationFrame(frame); }
+    const by = DEC.map((d, k) => hit.filter(i => P.yr[i] >= d && P.yr[i] < d + 10).length / Math.max(1, decTot[k])), m = Math.max(...by, 1e-9);
     const recent = hit.slice().sort((a, b) => P.yr[b] - P.yr[a]).slice(0, 3);
     res.innerHTML = `<div class="count"><b>${hit.length.toLocaleString('en')}</b> ${hit.length === 1 ? 'paper' : 'papers'} with &ldquo;${esc(v.trim())}&rdquo; in the title</div>` +
-      (hit.length ? `<div class="dech">Share of IB papers in each decade</div><div class="dec">${by.map((b, k) => `<div style="height:${Math.round(100 * b / mx)}%" title="${DEC[k]}s: ${(100 * b).toFixed(1)}%"></div>`).join('')}</div><div class="decl">${DEC.map(d => `<span>${d}s</span>`).join('')}</div>
-      <ol>${recent.map(i => `<li><a href="https://doi.org/${T[i][1]}" target="_blank" rel="noopener">${esc(T[i][0])}</a><span class="y">${P.yr[i]}</span></li>`).join('')}</ol>` : '');
+      (hit.length ? `<div class="dech">Share of IB papers in each decade</div><div class="dec">${by.map((b, k) => `<div style="height:${Math.round(100 * b / m)}%" title="${DEC[k]}s: ${(100 * b).toFixed(1)}%"></div>`).join('')}</div><div class="decl">${DEC.map(d => `<span>${d}s</span>`).join('')}</div>
+      <ol>${recent.map(i => `<li><i style="background:${col(i)}"></i><a href="https://doi.org/${T[i][1]}" target="_blank" rel="noopener">${esc(T[i][0])}</a><span class="y">${P.yr[i]}</span></li>`).join('')}</ol>` : '');
   }
   const EX = ['expatriate', 'institutional voids', 'China', 'liability of foreignness', 'family firms', 'sanctions', 'born global', 'climate', 'subsidiary', 'corruption'];
   document.getElementById('tryit').innerHTML = 'Try: ' + EX.slice(0, 6).map(e => `<button type="button">${e}</button>`).join(', ');
   document.querySelectorAll('#tryit button').forEach(b => b.onclick = () => { stopDemo(); q.value = b.textContent; search(q.value); });
   let demo = !reduce, di = 0, timer = null;
   function stopDemo() { demo = false; clearTimeout(timer); }
+  function startDemo() { if (demo) timer = setTimeout(() => typeOut(EX[0], 1), 600); }
   function typeOut(word, k) {
     if (!demo) return;
-    q.value = word.slice(0, k); search(q.value);
+    q.value = word.slice(0, k);
     if (k < word.length) timer = setTimeout(() => typeOut(word, k + 1), 85);
-    else timer = setTimeout(erase, 3200);
+    else { search(word); timer = setTimeout(erase, 3600); }
   }
-  function erase() {
-    if (!demo) return;
-    q.value = ''; search('');
-    di = (di + 1) % EX.length; timer = setTimeout(() => typeOut(EX[di], 1), 500);
-  }
+  function erase() { if (!demo) return; q.value = ''; search(''); di = (di + 1) % EX.length; timer = setTimeout(() => typeOut(EX[di], 1), 500); }
   q.addEventListener('focus', () => { if (demo) { stopDemo(); q.value = ''; search(''); } });
   q.addEventListener('input', () => { stopDemo(); search(q.value); });
-  size(); addEventListener('resize', size);
-  if (demo) timer = setTimeout(() => typeOut(EX[0], 1), 700); else { q.value = EX[0]; search(EX[0]); }
+  layout();
+  addEventListener('resize', () => { layout(); if (phase === 'map') drawMap(); });
+  if (reduce) { hero.classList.remove('intro'); q.value = EX[0]; search(EX[0]); drawMap(); }
+  else requestAnimationFrame(frame);
 })();
 </script>
 </body>
