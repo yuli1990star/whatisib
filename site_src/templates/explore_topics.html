@@ -4,19 +4,34 @@
 <div class="wrap">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">›</span>Explore</nav>
 <h1>Topic lifecycles</h1>
-<p class="lede">How each of the 50 topics has risen or faded, as a share of all IB papers in each five-year window. Pick up to three topics to compare.</p>
-<div class="panel">
-  <div class="picker" id="picker"></div>
-  <svg id="lc" role="img" aria-label="Topic shares over time"></svg>
-  <p class="caption note">Share of IB papers in each five-year window, {{ w0 }} to {{ w1 }}. Windows with fewer than 50 IB papers are left out.</p>
+<p class="lede">How each of the 50 topics has risen or faded, as a share of all IB papers in each five-year window from {{ w0 }} to {{ w1 }}. Click topics to compare them in the chart; choose journals, or switch to number of papers, above it.</p>
+
+<div class="stagebar ui" role="group" aria-label="Filter topics by how their share has changed">
+  <button data-st="" aria-pressed="true"><b>All topics</b><span>50</span></button>
+  <button data-st="rising" aria-pressed="false"><b>Rising</b><span>{{ stages.rising }}</span><small>Share at least a quarter higher in 2015 to 2024 than in 1995 to 2004, and highest in the last ten years</small></button>
+  <button data-st="peaked" aria-pressed="false"><b>Peaked earlier</b><span>{{ stages.peaked }}</span><small>Highest share between 1995 and 2014, at least a fifth lower now</small></button>
+  <button data-st="falling" aria-pressed="false"><b>Falling</b><span>{{ stages.falling }}</span><small>Share at least a quarter lower in 2015 to 2024 than in 1995 to 2004</small></button>
+  <button data-st="steady" aria-pressed="false"><b>Steady</b><span>{{ stages.steady }}</span><small>None of the above</small></button>
 </div>
-<h2>Largest changes</h2>
-<p class="prose">Change in share between 1995 to 2004 and 2015 to 2024.</p>
-<table class="ui">
-<thead><tr><th>Topic</th><th class="r">1995 to 2004</th><th class="r">2015 to 2024</th><th class="r">Change</th></tr></thead>
-<tbody>{% for t in table %}<tr><td><a href="/themes/{{ t.slug }}/">{{ t.label }}</a></td><td class="r num">{{ t.early }}</td><td class="r num">{{ t.late }}</td><td class="r num">{{ t.change }}</td></tr>{% endfor %}</tbody>
+
+<section class="panel lcpanel">
+  <div class="head ui"><b>Share of IB papers in each five-year window</b></div>
+  <svg id="lc" role="img" aria-label="Topic shares over time"></svg>
+  <p class="caption note">Windows with fewer than 50 IB papers are left out. Click a topic card below to add it to the chart or take it out (up to five at a time).</p>
+</section>
+
+<div class="lckey ui" id="lckey"></div>
+<div class="lcgrid" id="lcgrid"></div>
+
+<h2>Change in share, 1995 to 2004 compared with 2015 to 2024</h2>
+<p class="note">All 50 topics. Click a column heading to sort by it.</p>
+<table class="ui lctable" id="lctable">
+<thead><tr><th><button data-k="label">Topic <span class="sa"></span></button></th><th class="hide-sm"><button data-k="area">Area <span class="sa"></span></button></th>
+<th class="r"><button data-k="early">1995 to 2004 <span class="sa"></span></button></th><th class="r"><button data-k="late">2015 to 2024 <span class="sa"></span></button></th>
+<th class="r"><button data-k="change">Change <span class="sa"></span></button></th></tr></thead>
+<tbody></tbody>
 </table>
 </div>
 <script type="application/json" id="lcdata">{{ lcdata|safe }}</script>
 {% endblock %}
-{% block scripts %}<script src="/static/vendor/d3.min.js"></script><script src="/static/charts.js"></script><script src="/static/explore.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/vendor/d3.min.js"></script><script src="/static/charts.js"></script><script src="/static/lifecycles.js"></script>{% endblock %}

@@ -47,7 +47,8 @@ CHAPTERS = [{'slug': 'what-is-ib',
                 'q': 'Which papers does the field build on?',
                 'title': 'Most cited IB papers, by decade of publication',
                 'caption': 'Citations counted only from other IB papers on the map ({n_cite_links} citation links in total), '
-                           'so the ranking reflects use within IB research. Colours show the paper\'s area on the map. The line '
+                           'so the ranking reflects use within IB research. The lighter bars show how often all other works in OpenAlex cite '
+                           'the same paper. Colours show the paper\'s area on the map. The line '
                            'on the right shows how many IB papers cited it each year, each line on its own scale. Click a row to '
                            'open the paper.',
                 'steps': [{'hl': [],
@@ -142,9 +143,9 @@ CHAPTERS = [{'slug': 'what-is-ib',
                {'chart': 'chord',
                 'q': 'How do the areas of IB cite each other?',
                 'title': 'Citations between the ten areas of IB research',
-                'caption': 'Each ribbon is the number of times papers in one area cite papers in another; a ribbon that returns to '
-                           'its own arc is citation within the area. Only citations between IB papers on the map are counted. '
-                           'Hover over an area or a ribbon.',
+                'caption': 'Areas on the left cite areas on the right; the width of each band is the number of citations, and the '
+                           'height of each bar the area\'s total. A band to the same area on the right is citation within the area. Only '
+                           'citations between IB papers on the map are counted. Hover over an area or a band.',
                 'steps': [{'hl': [],
                            'text': 'IB research is not a set of separate islands: {ch_cross} of all citations between IB papers go '
                                    'from one area to another.'},
@@ -160,7 +161,8 @@ CHAPTERS = [{'slug': 'what-is-ib',
                 'q': 'Which topics grew, and which shrank?',
                 'title': 'Change in share of IB papers, 1995 to 2004 compared with 2015 to 2024',
                 'caption': 'The ten largest declines and the ten largest gains among the 50 topics, in percentage points of all IB '
-                           'papers. Colours show the area. Click a bar to open the topic.',
+                           'papers. Choose any two periods above the chart, or show all 50 topics; the text describes the default '
+                           'comparison. Colours show the area. Click a bar to open the topic.',
                 'steps': [{'hl': ['fall'],
                            'text': 'International joint ventures, cross-cultural management and global strategy were among the largest '
                                    'topics in 1995 to 2004. Their shares in 2015 to 2024 are much smaller.'},
@@ -191,22 +193,23 @@ CHAPTERS = [{'slug': 'what-is-ib',
                            'text': 'Australia and New Zealand account for {oc_2020}; Latin America for {la_2020} and Africa for {af_2020}.'}]},
                {'chart': 'countries',
                 'q': 'Which countries and regions?',
-                'title': 'Rank of each country or region by share of IB authorship, year by year',
-                'caption': 'Countries and regions that reached the top 10 in any year since 1995; a faint dashed line shows where one '
-                           'is below tenth place. Hong Kong, Macau and Taiwan are shown separately from mainland China, as regions. '
-                           'Fractional counting by the institution printed on each paper; five-year rolling average. Hover over a line '
-                           'for the share in each year.',
+                'title': 'Share of IB authorship by country or region, year by year',
+                'caption': 'Countries and regions that were among the ten largest in any year since 1995, ordered by their share in '
+                           'the latest year. Each panel has its own scale; the numbers mark the first and latest year. Hong Kong SAR, '
+                           'Macao SAR and Taiwan are shown separately from mainland China, as regions of China. Fractional counting by the '
+                           'institution printed on each paper; five-year rolling average. Switch to number of papers above the chart; '
+                           'hover over a panel for each year.',
                 'steps': [{'hl': ['United States'],
                            'text': 'The United States has had the largest share every year. It fell from {us_early} of IB authorship in '
                                    '1995 to 2004 to {us_late} in 2015 to 2024.'},
                           {'hl': ['Mainland China'],
-                           'text': 'Mainland China rose from {cn_early} in 1995 to 2004 to {cn_late} in 2015 to 2024, and is now '
-                                   'ranked {cn_rank_now}.'},
+                           'text': 'Mainland China rose from {cn_early} in 1995 to 2004 to {cn_late} in 2015 to 2024, and now has the '
+                                   '{cn_rank_now} largest share.'},
                           {'hl': ['United Kingdom', 'Germany', 'Spain', 'Italy', 'Denmark', 'Netherlands', 'France', 'Sweden', 'Finland', 'Norway'],
-                           'text': 'European countries fill most of the places behind them; the United Kingdom accounts for {gb_late}.'},
-                          {'hl': ['Hong Kong', 'Sweden'],
-                           'text': 'Some early centres of IB research have moved down. Hong Kong was third from the late 1990s to the '
-                                   'mid-2000s and Sweden fifth; both are now outside the top ten.'}]},
+                           'text': 'Most of the other large shares are European; the United Kingdom accounts for {gb_late}.'},
+                          {'hl': ['Hong Kong SAR', 'Sweden'],
+                           'text': 'Some early centres of IB research now have smaller shares. Hong Kong SAR had the third largest share from '
+                                   'the late 1990s to the mid-2000s and Sweden the fifth; both are now outside the ten largest.'}]},
                {'html': 'inst_table',
                 'q': 'Which institutions?'},
                {'chart': 'collab',
@@ -255,10 +258,10 @@ CHAPTERS = [{'slug': 'what-is-ib',
                 'q': 'Which fields do IB papers cite?',
                 'title': "Where IB-journal papers' references go",
                 'caption': 'Share of references to the 21 journals in our data. About 40% of all references point to these journals.',
-                'steps': [{'hl': ['Strategy (SMJ, Strategy Science)'],
+                'steps': [{'hl': ['Strategy'],
                            'text': 'In the early 1980s, almost no references in IB-journal papers went to SMJ. By 2000 to 2004, '
                                    '{smj_cite_peak} did.'},
-                          {'hl': ['Strategy (SMJ, Strategy Science)'], 'text': 'Since then the share has fallen back to {smj_cite_now}.'},
+                          {'hl': ['Strategy'], 'text': 'Since then the share has fallen back to {smj_cite_now}.'},
                           {'hl': ['IB journals'],
                            'text': 'Over the same period the share of references to IB journals rose from {self_cite_1990} in the early '
                                    '1990s to {self_cite_now} in 2020 to 2024.'},
@@ -268,7 +271,7 @@ CHAPTERS = [{'slug': 'what-is-ib',
                           {'hl': ['Marketing'],
                            'text': 'References to the Journal of Marketing peaked at {jm_cite_peak} in the late 1980s and were '
                                    '{jm_cite_now} in 2020 to 2024.'},
-                          {'hl': ['Other management'],
+                          {'hl': ['Management'],
                            'text': 'Management journals such as AMJ, AMR, Organization Science and JMS received between a quarter and a '
                                    'third of IB references throughout.'}]},
                {'chart': 'intoib',

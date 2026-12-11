@@ -8,6 +8,20 @@
   let sortK = "n", dir = -1, page = 0;
   $("ikey").innerHTML = D.a.map(([n, c]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join("") + `<span><i style="background:#C9CECB"></i>Not on the map</span>`;
   const tip = document.getElementById("tipbox");
+  // scholars by institution, for the list that opens under a row
+  const SB = new Map(); for (const r of D.s) { let a = SB.get(r[0]); if (!a) SB.set(r[0], a = []); a.push(r); }
+  let open = -1;
+  function leaders(i, y0, y1, jr) {
+    const c = new Map();
+    for (const [, s, j, y] of SB.get(i) || []) {
+      if (y < y0 || y > y1) continue;
+      if (jr === "ib" && !IB.has(j)) continue;
+      if (jr === "other" && IB.has(j)) continue;
+      if (jr !== "" && jr !== "ib" && jr !== "other" && j !== +jr) continue;
+      c.set(s, (c.get(s) || 0) + 1);
+    }
+    return [...c].sort((a, b) => b[1] - a[1] || D.sn[a[0]][1].localeCompare(D.sn[b[0]][1])).slice(0, 8);
+  }
 
   function view() {
     const [y0, y1] = $("iper").value.split("-").map(Number), jr = $("ijr").value;
@@ -31,8 +45,11 @@
     $("irows").innerHTML = v.slice(page * PER, page * PER + PER).map(i => {
       const mm = mix.get(i), s = n[i];
       const bar = [...mm].map((x, a) => x > 0 ? `<i style="width:${(x / s * 100).toFixed(1)}%;background:${a < NA ? D.a[a][1] : "#C9CECB"}" data-a="${a}" data-v="${(x / s * 100).toFixed(0)}"></i>` : "").join("");
-      return `<tr><td><b>${esc(D.i[i][0])}</b><span class="meta">${esc(D.i[i][1])}</span></td><td class="r num">${s < 10 ? s.toFixed(1) : Math.round(s).toLocaleString("en")}</td>` +
-        `<td class="r num">${(s / tot * 100).toFixed(s / tot < 0.001 ? 3 : 2)}%</td><td class="hide-sm"><span class="mixbar">${bar}</span></td></tr>`;
+      const lead = open === i ? leaders(i, y0, y1, jr) : null;
+      const sub = lead ? `<tr class="isub"><td colspan="4"><span class="meta">Most IB papers here${lead.length ? "" : ": none in the directory"}</span> ` +
+        lead.map(([s, n]) => `<a href="/scholars/${D.sn[s][0]}/">${esc(D.sn[s][1])}</a> <span class="meta">(${n})</span>`).join(", ") + `</td></tr>` : "";
+      return `<tr class="irow${open === i ? " on" : ""}" data-i="${i}" tabindex="0" aria-expanded="${open === i}"><td><b>${esc(D.i[i][0])}</b><span class="meta">${esc(D.i[i][1])}</span></td><td class="r num">${s < 10 ? s.toFixed(1) : Math.round(s).toLocaleString("en")}</td>` +
+        `<td class="r num">${(s / tot * 100).toFixed(s / tot < 0.001 ? 3 : 2)}%</td><td class="hide-sm"><span class="mixbar">${bar}</span></td></tr>` + sub;
     }).join("");
     $("icount").textContent = `${v.length.toLocaleString("en")} institutions`;
     $("ipg").textContent = `Page ${page + 1} of ${pages}`;
@@ -57,5 +74,8 @@
     tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px";
   });
   $("irows").addEventListener("mouseleave", () => { if (tip) tip.style.display = "none"; });
+  const toggle = e => { const tr = e.target.closest("tr.irow"); if (!tr || e.target.closest("a")) return; const i = +tr.dataset.i; open = open === i ? -1 : i; view(); };
+  $("irows").addEventListener("click", toggle);
+  $("irows").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(e); } });
   view();
 })();

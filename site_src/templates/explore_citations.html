@@ -1,16 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Citation flows{% endblock %}
+{% block title %}Citation network{% endblock %}
 {% block main %}
 <div class="wrap">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">›</span>Explore</nav>
-<h1>Citation flows</h1>
-<p class="lede">Where the references in IB-journal papers point, among the 21 journals in our data, and how that has changed since the late 1970s.</p>
-<div class="multiples" id="cmult"></div>
-<p class="note">Each panel shows the share of IB-journal papers' references to the 21 journals that go to one group, by five-year window. About {{ cover }} of all references in IB-journal papers point to one of these journals; the rest go to books, other journals and working papers.</p>
-<h2>And the other direction</h2>
-<div class="panel"><svg id="csmj" role="img" aria-label="Share of SMJ references going to IB journals"></svg>
-<p class="note">Share of SMJ papers' references to the 21 journals that go to the seven IB journals.</p></div>
+<h1>Citation network</h1>
+<p class="lede">How the 50 topics of IB research cite each other. Each circle is a topic, placed where its papers sit on the map and sized by how often other IB papers cite it; each line is the citations between two topics.</p>
+<section class="panel cnpanel">
+  <div class="head ui cnctl">
+    <label>Show links with at least <input type="range" id="cmin" min="10" max="400" step="10" value="60"> <b id="cminv">60</b> citations</label>
+    <div class="utoggle" role="group" aria-label="Direction"><span>Lines</span><button data-d="both" aria-pressed="true">Both directions</button><button data-d="net" aria-pressed="false">Net flow</button></div>
+    <span class="meta" id="cnstat" aria-live="polite"></span>
+  </div>
+  <svg id="cnet" role="img" aria-label="Network of citations between the 50 topics"></svg>
+  <p class="caption note">{{ total }} citations between IB papers on the map. Hover over a topic to see the topics it cites and is cited by; click it to keep that view, and click its name in the box to open the topic. With net flow, each line points from the topic that cites more to the topic it cites.</p>
+</section>
+<div class="lckey ui" id="cnkey"></div>
+<div class="cnside" id="cnside" aria-live="polite"></div>
 </div>
 <script type="application/json" id="cdata">{{ cdata|safe }}</script>
 {% endblock %}
-{% block scripts %}<script src="/static/vendor/d3.min.js"></script><script src="/static/charts.js"></script><script src="/static/explore.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/vendor/d3.min.js"></script><script src="/static/citenet.js"></script>{% endblock %}

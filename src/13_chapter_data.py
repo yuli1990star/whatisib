@@ -70,11 +70,11 @@ dump("areas.json", {"windows": wins, "areas": [labels["regions"][str(a)] for a i
 # ---- citations
 def bucket(j):
     if j in IBJ: return "IB journals"
-    if j == "SMJ" or j == "StratSci": return "Strategy (SMJ, Strategy Science)"
+    if j == "SMJ" or j == "StratSci": return "Strategy"
     if j in DISC: return DISC[j]
-    if j in MGMT: return "Other management"
+    if j in MGMT: return "Management"
     return None
-cats = ["IB journals", "Strategy (SMJ, Strategy Science)", "Other management", "Economics", "Finance", "Marketing", "Org. behaviour"]
+cats = ["IB journals", "Strategy", "Management", "Economics", "Finance", "Marketing", "Org. behaviour"]
 cit = {c: [0] * len(wins) for c in cats}; covered = [0] * len(wins); allrefs = [0] * len(wins)
 for w in IB:
     k = wi(w["year"])

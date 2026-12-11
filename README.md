@@ -53,7 +53,7 @@ python src/07c_fetch_openalex_authors.py
 python src/07d_fetch_orcid_works.py  # ORCID works lists, to check profile merges
 python src/07e_fetch_orcid_names.py  # ORCID names
 python src/07f_crossref_name_order.py  # given and family name order from the publisher's record
-python src/07g_latin_names.py        # Latin spelling for names OpenAlex prints in another script
+python src/07g_latin_names.py        # Latin spelling for names OpenAlex prints in another script (Crossref, then OpenAlex)
 python src/08_score.py               # anchor scores
 python src/08b_calibrate.py          # diagnostics for the IB threshold
 python src/08c_ib_vote.py            # nearest-neighbour IB vote

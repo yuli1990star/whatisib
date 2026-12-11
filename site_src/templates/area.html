@@ -5,7 +5,7 @@
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/themes/">Themes</a><span aria-hidden="true">›</span>{{ g.label }}</nav>
 <h1>{{ g.label }}</h1>
 <p class="lede">{{ g.n }} IB papers on the map, in {{ g.topics|length }} topics. {{ g.share_now }} of IB papers in 2020 to 2024 belong to this area.</p>
-<div class="panel"><div class="head ui"><b>Share of IB papers each year</b></div><svg id="atrend" role="img" aria-label="Share of IB papers in this area each year"></svg>
+<div class="panel"><div class="head ui"><b>Share of IB papers each year (three-year rolling average)</b></div><svg id="atrend" role="img" aria-label="Share of IB papers in this area each year"></svg>
 <p class="note">Hover over the line for each year's value. Years with fewer than 30 IB papers are left out.</p></div>
 <div class="cols2">
 <section><h2>Topics</h2>
@@ -25,4 +25,5 @@
 {% endblock %}
 {% block scripts %}<script src="/static/vendor/d3.min.js"></script><script src="/static/charts.js"></script>
 <script>(() => { const d = JSON.parse(document.getElementById("adata").textContent);
-  WIBcharts.lines(document.getElementById("atrend"), { x: d.years, series: { [d.label]: d.share }, names: { [d.label]: "" }, fmt: "pct", hl: [d.label], compact: false }); })();</script>{% endblock %}
+  const sm = d.share.map((v, i) => { const z = [i - 1, i, i + 1].filter(k => k >= 0 && k < d.share.length && d.share[k] != null); return z.length ? z.reduce((a, k) => a + d.share[k], 0) / z.length : null; });
+  WIBcharts.lines(document.getElementById("atrend"), { x: d.years, series: { [d.label]: sm }, names: { [d.label]: "" }, fmt: "pct", hl: [d.label], compact: false, tickEvery: 5 }); })();</script>{% endblock %}

@@ -84,6 +84,8 @@ if (D / "crossref_names.json").exists():
 # names OpenAlex prints in another script (Cyrillic, Greek, Chinese, Japanese): the publisher's Latin spelling (see 07g)
 _latin = json.load(open(D / "latin_names.json")) if (D / "latin_names.json").exists() else {}
 _name_fix.update(_latin)
+import unicodedata as _ucd
+_nonlat = lambda s: sum(1 for ch in s or "" if ch.isalpha() and not _ucd.name(ch, "").startswith("LATIN"))
 papers, allp, by_author, authorship = {}, {}, defaultdict(list), {}
 merge = json.load(open(D / "author_merge.json"))
 # ---- keep a merge of two OpenAlex profiles only when the papers support it:
@@ -154,12 +156,36 @@ for w in _corpus:
         if len(fit) == 1:
             filled[(w["work_id"], k)] = fit[0]
 print("authorships without an OpenAlex person, attached by name plus shared co-author or institution:", len(filled))
+# authorships OpenAlex has not yet linked to any person (mostly very recent papers): link by ORCID to a known person,
+# otherwise give them a person of their own, one per name and institution
+import hashlib as _hl
+_by_orcid = {}
+for l in open(D / "authors.jsonl"):
+    r = json.loads(l)
+    if r.get("orcid"): _by_orcid.setdefault(r["orcid"].rsplit("/", 1)[-1], merge.get(r["author_id"], r["author_id"]))
+SYN = {}
+for w in _corpus:
+    for k, a in enumerate(w["authors"]):
+        if a.get("author_id") or (w["work_id"], k) in filled: continue
+        o = (a.get("orcid") or "").rsplit("/", 1)[-1]
+        if o and o in _by_orcid: filled[(w["work_id"], k)] = _by_orcid[o]; continue
+        inst = next((i["name"] for i in a.get("institutions") or [] if i.get("name")), "")
+        sid = "Z" + _hl.md5(((o or "") or (_n0(a["name"]) + "|" + inst)).encode()).hexdigest()[:10]
+        if o: _by_orcid[o] = sid
+        filled[(w["work_id"], k)] = sid
+        SYN.setdefault(sid, {"author_id": sid, "name": a["name"], "orcid": ("https://orcid.org/" + o) if o else None})
+print("authorships given a person by ORCID or by name and institution:", sum(1 for v in filled.values() if v.startswith("Z")), "new people:", len(SYN))
 for l in open(D / "corpus.jsonl"):
     w = json.loads(l)
     if w["work_id"] in EXCLUDE:
         continue
     sc = scores.get(w["work_id"])
     is_ib = _is_ib(w, sc)
+    # OpenAlex sometimes lists one author twice, once in Latin letters and once in another script, and a native-script
+    # name with no Latin spelling on record is such a duplicate (for example 謝劍平 beside Joseph C. P. Shieh): drop it
+    _keep = [k for k, a in enumerate(w["authors"]) if not (_nonlat(a["name"]) > 1 and a.get("author_id") not in _latin)]
+    _fill = {(w["work_id"], j): filled[(w["work_id"], k)] for j, k in enumerate(_keep) if (w["work_id"], k) in filled}
+    w = dict(w, authors=[w["authors"][k] for k in _keep])
     names = [_name_fix.get(a.get("author_id"), a["name"]) for a in w["authors"]]
     rec = {"title": w["title"], "doi": w["doi"], "year": w["year"], "journal": w["journal"],
            "authors": ", ".join(names[:6]) + (" et al." if len(names) > 6 else ""),
@@ -168,7 +194,7 @@ for l in open(D / "corpus.jsonl"):
     if is_ib:
         papers[w["work_id"]] = rec          # charts, map and themes use IB papers only
     seen = set()
-    ids_here = [merge.get(a.get("author_id"), a.get("author_id")) or filled.get((w["work_id"], k)) for k, a in enumerate(w["authors"])]
+    ids_here = [merge.get(a.get("author_id"), a.get("author_id")) or _fill.get((w["work_id"], k)) for k, a in enumerate(w["authors"])]
     rec["aids"] = ids_here[:6]
     for k, a in enumerate(w["authors"]):
         aid = ids_here[k]
@@ -338,6 +364,7 @@ split_ids_base_ok = lambda aid: aid not in orcid_wrong
 # ---- scholars: listed with >= 1 IB paper; their other papers in the 21 journals are shown too
 checks = {json.loads(l)["author_id"]: json.loads(l) for l in open(D / "author_checks.jsonl")}
 authors = {json.loads(l)["author_id"]: json.loads(l) for l in open(D / "authors.jsonl")}
+authors.update(SYN)
 topic_of = {}
 if (D / "map_layout.jsonl").exists():
     for l in open(D / "map_layout.jsonl"):
@@ -529,6 +556,7 @@ NAV = {"chapters": [{"n": i + 1, "slug": c["slug"], "q": c["q"]} for i, c in enu
        "explore": [{"id": "map", "label": "Semantic map", "href": "/explore/map/"},
                    {"id": "themes", "label": "Theme browser", "href": "/themes/"},
                    {"id": "topics", "label": "Topic lifecycles", "href": "/explore/topics/"},
+                   {"id": "citations", "label": "Citation network", "href": "/explore/citations/"},
                    {"id": "scholars", "label": "Scholars", "href": "/scholars/"},
                    {"id": "method", "label": "Method and data", "href": "/method/"}]}
 env.globals["nav"] = NAV
@@ -585,6 +613,16 @@ if map_files and td_f.exists():
         if axis:
             out[0] = out[0].replace(f'viewBox="0 0 {w} {h}"', f'viewBox="0 -4 {w} {h + 20}"').replace(f'height="{h}"', f'height="{h + 20}"')
         return "".join(out)
+    def cspark(vals, w, h, col, pk):
+        """Small line in the area's colour, with the peak window marked."""
+        top = max(vals) or 1
+        pts = [(4 + i * (w - 8) / (len(vals) - 1), h - 4 - v / top * (h - 10)) for i, v in enumerate(vals)]
+        line = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+        tip = "; ".join(f"{wins[k]} to {wins[k] + 4}: {100 * v:.1f}%" for k, v in zip(ks, vals))
+        return (f'<svg viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{tip}"><title>{tip}</title>'
+                f'<polygon points="4,{h - 4} {line} {w - 4},{h - 4}" fill="{col}" opacity=".15"/>'
+                f'<polyline points="{line}" fill="none" stroke="{col}" stroke-width="2"/>'
+                f'<circle cx="{pts[pk][0]:.1f}" cy="{pts[pk][1]:.1f}" r="3.5" fill="{col}" stroke="#fff" stroke-width="1.5"/></svg>')
     slug = lambda x: _re.sub(r"[^a-z0-9]+", "-", x.lower()).strip("-")
     dir_ids = {sc["id"] for sc in scholars}
     jcount = defaultdict(_C)
@@ -596,8 +634,10 @@ if map_files and td_f.exists():
         tl = []
         for t in sorted((int(t) for t, d in TD["topics"].items() if d["region"] == k), key=lambda t: -TD["topics"][str(t)]["n"]):
             d = TD["topics"][str(t)]; lab = topics_out[t]["label"]
-            tl.append({"label": lab, "slug": slug(lab), "n": d["n"], "spark": svg(series(d), 132, 30), "t": t})
-        regions_pg.append({"label": reg["label"], "slug": slug(reg["label"]), "k": k, "topics": tl})
+            sv = series(d); pk = max(range(len(sv)), key=lambda i: sv[i])
+            tl.append({"label": lab, "slug": slug(lab), "n": d["n"], "spark": cspark(sv, 170, 32, topics_out[t]["colour"], pk), "t": t,
+                       "peak": f"{wins[ks[pk]]} to {wins[ks[pk]] + 4}", "peak_share": f"{100 * sv[pk]:.1f}%"})
+        regions_pg.append({"label": reg["label"], "slug": slug(reg["label"]), "k": k, "topics": tl, "colour": topics_out[tl[0]["t"]]["colour"] if tl else "#888"})
     regions_pg.sort(key=lambda r: -sum(t["n"] for t in r["topics"]))
     authors_all = authors
     for r in regions_pg:
@@ -647,7 +687,7 @@ N = {
  "fin_trade_2020": P(ash("International finance and investment", 2020) + ash("Trade and development", 2020)),
  "inst_1990": P(ash("Institutions, politics and governance", 1990)), "inst_2020": P(ash("Institutions, politics and governance", 2020)),
  "sus_2020": P(ash("Sustainability and CSR", 2020), 1),
- "smj_cite_peak": P(max(v for v in cs["Strategy (SMJ, Strategy Science)"] if v)), "smj_cite_now": P(cs["Strategy (SMJ, Strategy Science)"][wix(2020)]),
+ "smj_cite_peak": P(max(v for v in cs["Strategy"] if v)), "smj_cite_now": P(cs["Strategy"][wix(2020)]),
  "self_cite_1990": P(cs["IB journals"][wix(1990)]), "self_cite_now": P(cs["IB journals"][wix(2020)]),
  "smj_sim_1980": f"{dsim('SMJ', 1980):.3f}", "smj_sim_1995": f"{dsim('SMJ', 1995):.3f}", "smj_sim_2020": f"{dsim('SMJ', 2020):.3f}",
  "aer_sim_1980": f"{dsim('AER', 1980):.3f}", "aer_sim_2020": f"{dsim('AER', 2020):.3f}",
@@ -699,7 +739,8 @@ N.update({"into_jms_now": P(INTO["JMS"][-1], 1), "into_smj_now": P(INTO["SMJ"][-
 _peak = lambda j: max((v, k) for k, v in zip(OUTW, OUTS[j]) if v is not None)
 _ind = Counter(map_files["cites"]["e"]) if map_files else Counter()
 CANON = []
-_cy0 = 1975; _cyrs = list(range(_cy0, GR["partial_year"] + 1))
+_cbc = {w["work_id"]: w.get("cited_by_count") or 0 for w in _corpus}   # all citations OpenAlex counts, from any source
+_cy0 = 1975; _cyrs = list(range(_cy0, GR["partial_year"]))
 _cits_by = defaultdict(Counter)        # map index of a cited paper -> year of each citing IB paper
 if map_files:
     _o, _e = map_files["cites"]["o"], map_files["cites"]["e"]
@@ -714,7 +755,7 @@ for _d0 in (1970, 1980, 1990, 2000, 2010):
         _au = _sn(_a[0]) if len(_a) == 1 else (f"{_sn(_a[0])} and {_sn(_a[1])}" if len(_a) == 2 else f"{_sn(_a[0])} et al.")
         CANON.append({"decade": f"{_d0}s", "label": cite_label(W[k]), "title": W[k]["title"], "journal": W[k]["journal"],
                       "n": _ind[k], "doi": W[k]["doi"], "area": topics_out[L[k]["topic"]]["region"], "year": W[k]["year"],
-                      "by": [_cits_by[k][y] for y in _cyrs]})
+                      "by": [_cits_by[k][y] for y in _cyrs], "total": _cbc.get(W[k]["id"], 0)})
 REGION_COL = (labels.get("region_colours") or REGION_PALETTE) if map_files else []
 REGION_NAME = [(labels.get("regions") or {}).get(str(k)) for k in range(len(REGION_COL))]
 def CANON_LABEL(k):
@@ -749,7 +790,7 @@ N.update({"ch_cross": P(C_CROSS), "ch_top": _rn(_kmax_in), "ch_top_share": P(C_I
           "ch_self_min": P(min(C_SELF)), "ch_self_max": P(max(C_SELF))})
 # ---- per-journal counts for charts that can be filtered by journal; geography at the time of publication
 import pycountry_convert as _pcc, pycountry as _pyc
-_CNAME = {"KR": "South Korea", "TW": "Taiwan", "HK": "Hong Kong", "MO": "Macau", "CN": "Mainland China", "GB": "United Kingdom",
+_CNAME = {"KR": "South Korea", "TW": "Taiwan", "HK": "Hong Kong SAR", "MO": "Macao SAR", "CN": "Mainland China", "GB": "United Kingdom",
           "US": "United States", "RU": "Russia", "IR": "Iran", "VN": "Vietnam", "CZ": "Czech Republic", "TR": "Turkey"}
 def cname(c):
     if c in _CNAME: return _CNAME[c]
@@ -938,7 +979,8 @@ def chart_cfg(name):
         cols_k = [a["k"] for a in areas_h]
         return {"kind": "heat", "rows": keep, "cols": [REGION_NAME[k] for k in cols_k],
                 "values": [[round(atc[t][k] / at[k], 4) if at[k] else None for k in cols_k] for t in keep],
-                "n": [at[k] for k in cols_k], "colLinks": [f"/areas/{slug(REGION_NAME[k])}/" for k in cols_k]}
+                "n": [at[k] for k in cols_k], "colLinks": [f"/areas/{slug(REGION_NAME[k])}/" for k in cols_k],
+                "colColours": [REGION_COL[k] for k in cols_k]}
     if name == "theory_any_old":
         return {"kind": "bars", "x": [str(w) for w in TH["windows"]], "series": {"Names a theory": TH["any"]}, "colour": "#6a4ce2"}
     if name == "theories_old":
@@ -956,7 +998,7 @@ def chart_cfg(name):
             for t in e[o[s]:o[s + 1]]:
                 if t < n_map: M[k_reg[s]][k_reg[t]] += 1
         order = [a["k"] for a in areas_h]
-        return {"kind": "chord", "names": [REGION_NAME[k] for k in order], "colours": [REGION_COL[k] for k in order],
+        return {"kind": "bipartite", "names": [REGION_NAME[k] for k in order], "colours": [REGION_COL[k] for k in order],
                 "matrix": [[M[a][b_] for b_ in order] for a in order]}
     if name == "topicstack":
         import colorsys
@@ -986,7 +1028,12 @@ def chart_cfg(name):
                  "colour": REGION_COL[t_by_label[d["label"]]["region"]], "area": REGION_NAME[t_by_label[d["label"]]["region"]],
                  "link": f"/themes/{t_by_label[d['label']]['slug']}/"} for d in pick]
         used = sorted({t_by_label[d["label"]]["region"] for d in pick})
-        return {"kind": "diverge", "rows": rows, "p0": "1995 to 2004", "p1": "2015 to 2024", "legend": [[REGION_NAME[k], REGION_COL[k]] for k in used]}
+        ys = list(range(1975, 2025))
+        by_year = {"years": ys, "tot": [yr_tot[y] for y in ys],
+                   "topics": [{"label": t["label"], "colour": REGION_COL[t["region"]], "area": REGION_NAME[t["region"]], "link": f"/themes/{t['slug']}/",
+                               "c": [yr_top[k][y] for y in ys]} for k, t in enumerate(topics_out)]}
+        return {"kind": "diverge", "rows": rows, "p0": "1995 to 2004", "p1": "2015 to 2024", "legend": [[REGION_NAME[k], REGION_COL[k]] for k in range(len(REGION_COL))],
+                "byYear": by_year, "a": [1995, 2004], "b": [2015, 2024]}
     if name == "outside":
         rows = sorted(OUTJ, key=lambda j: -(OUTS[j][-1] or 0))
         return {"kind": "heat", "rows": [journals[j]["name"] for j in rows], "cols": [f"{w} to {w + 4}" for w in OUTW],
@@ -1018,7 +1065,7 @@ def chart_cfg(name):
         CC = {"North America": "#4E79A7", "Europe": "#59A14F", "Asia": "#E15759", "Oceania": "#F28E2B", "Latin America": "#B07AA1", "Africa": "#C99A12"}
         rows = [{"label": cname(c), "cont": continent(c), "colour": CC.get(continent(c), "#888"), "rank": rank[c],
                  "share": [round(v, 4) for v in share[c]], "n": [round(v, 1) for v in num[c]]} for c in keep]
-        return {"kind": "bump", "x": ys, "rows": rows, "top": TOP, "legend": [[k, v] for k, v in CC.items() if k != "Africa"]}
+        return {"kind": "multiples", "x": ys, "rows": rows, "units": ["share", "number"], "legend": [[k, v] for k, v in CC.items() if k != "Africa"]}
     if name == "insts":
         per = {}
         for p in PER:
@@ -1032,12 +1079,35 @@ def chart_cfg(name):
 
 # ---- explore pages
 render("explore_map.html", "explore/map/index.html", page="map")
-lc_items = sorted(LC["topics"].values(), key=lambda d: -abs(d["change"]))[:16]
-render("explore_topics.html", "explore/topics/index.html", page="topics", w0=LC["windows"][0], w1=LC["windows"][-1] + 4,
-       lcdata=json.dumps({"windows": LC["windows"], "topics": {t: {"label": d["label"], "share": d["share"]} for t, d in LC["topics"].items()},
-                          "initial": [t for t, d in LC["topics"].items() if d["label"] in ("International joint ventures", "Nonmarket and political strategy")]}),
-       table=[{"label": d["label"], "slug": slug(d["label"]), "early": P(d["early"], 1), "late": P(d["late"], 1),
-               "change": ("+" if d["change"] > 0 else "") + f"{100 * d['change']:.1f} pts"} for d in lc_items])
+# topic lifecycles: stage of each topic, its share in each five-year window, and counts by journal for the journal filter
+_LW = LC["windows"]; _tl = {t["label"]: k for k, t in enumerate(topics_out)}
+def _stage(d):
+    s, e, l = d["share"], d["early"], d["late"]; pk = max(range(len(s)), key=lambda i: s[i])
+    if l >= 1.25 * e and _LW[pk] >= 2015: return "rising"
+    if l <= 0.75 * e: return "falling"
+    if _LW[pk] <= 2010 and s[-1] <= 0.8 * s[pk]: return "peaked"
+    return "steady"
+_lcj = {}
+for r in L:
+    p = papers[r["work_id"]]; y = p["year"]
+    if y < _LW[0] or y > _LW[-1] + 4: continue
+    k = (y - _LW[0]) // 5
+    jd = _lcj.setdefault(p["journal"], {"tot": [0] * len(_LW), "s": {str(t): [0] * len(_LW) for t in range(len(topics_out))}})
+    jd["tot"][k] += 1; jd["s"][str(r["topic"])][k] += 1
+lc_topics = []
+for t, d in LC["topics"].items():
+    k = _tl[d["label"]]; s = d["share"]; pk = max(range(len(s)), key=lambda i: s[i])
+    lc_topics.append({"id": str(k), "label": d["label"], "slug": slug(d["label"]), "colour": topics_out[k]["colour"],
+                      "area": REGION_NAME[topics_out[k]["region"]], "region": topics_out[k]["region"], "share": s, "n": d.get("n"),
+                      "early": d["early"], "late": d["late"], "change": d["change"], "stage": _stage(d), "peak": _LW[pk]})
+_rn = Counter(r["region"] for r in L); _ro = sorted(_rn, key=lambda k: -_rn[k])
+lc_topics.sort(key=lambda x: (_ro.index(x["region"]), -x["late"]))
+render("explore_topics.html", "explore/topics/index.html", page="topics", w0=_LW[0], w1=_LW[-1] + 4,
+       lcdata=json.dumps({"windows": _LW, "topics": lc_topics, "byJ": _lcj, "jn": {j: journals[j]["name"] for j in journals},
+                          "jg": JGROUPS, "areas": [[REGION_NAME[k], REGION_COL[k]] for k in _ro],
+                          "initial": [x["id"] for x in lc_topics if x["label"] in ("International joint ventures", "Nonmarket and political strategy")]},
+                         ensure_ascii=False, separators=(",", ":")),
+       stages=Counter(x["stage"] for x in lc_topics))
 IBJ = ["JIBS", "JWB", "IBR", "MIR", "JIM", "GSJ", "JIBP"]
 mx = max(max(JO["journals"][j]["mix"]) for j in IBJ)
 def cell(v):
@@ -1045,6 +1115,19 @@ def cell(v):
     return {"bg": bg, "fg": "#fff" if t > 0.5 else "#17212B", "txt": P(v)}
 heat = [{"area": a, "cells": [cell(JO["journals"][j]["mix"][i]) for j in IBJ]} for i, a in enumerate(JO["areas"])]
 heat.sort(key=lambda r: -sum(float(c["txt"][:-1]) for c in r["cells"]))
+# citation network between the 50 topics, placed where the topics sit on the map
+if map_files:
+    _tk = [r["topic"] for r in L]; _nt = len(topics_out); TM = [[0] * _nt for _ in range(_nt)]
+    _o, _e = map_files["cites"]["o"], map_files["cites"]["e"]
+    _tyr = [[defaultdict(int) for _ in range(_nt)] for _ in range(_nt)]
+    for _s in range(n_map):
+        for _t in _e[_o[_s]:_o[_s + 1]]:
+            if _t < n_map: TM[_tk[_s]][_tk[_t]] += 1
+    render("explore_citations.html", "explore/citations/index.html", page="citations",
+           cdata=json.dumps({"topics": [{"label": t["label"], "slug": t["slug"], "x": t["cx"], "y": t["cy"], "colour": t["colour"],
+                                         "area": REGION_NAME[t["region"]], "n": sum(1 for r in L if r["topic"] == k)} for k, t in enumerate(topics_out)],
+                             "m": TM, "areas": [[REGION_NAME[k], REGION_COL[k]] for k in range(len(REGION_COL))]}, ensure_ascii=False, separators=(",", ":")),
+           total=f"{sum(map(sum, TM)):,}")
 # journal comparison and citation flow pages were retired: their content is in the chapters
 if False:
     render("explore_journals.html", "explore/journals/index.html", page="journals", jcols=IBJ, heat=heat,
@@ -1197,18 +1280,24 @@ def theory_cards():
             'same scale on every card) and the three papers using it that other IB papers cite most.</p><div class="tcards">' + "".join(out) + "</div>")
 def inst_table():
     """All institutions, with fractional IB authorship; filtered in the browser by period and journal."""
+    _six = {s["id"]: k for k, s in enumerate(scholars)}
     names = sorted({r[0] for r in INST_ROWS}); ix = {n: k for k, n in enumerate(names)}
     jl = list(journals); jx = {j: k for k, j in enumerate(jl)}
     (OUT / "static" / "insts.json").write_text(json.dumps({
         "j": [journals[j]["name"] for j in jl], "ib": [k for k, j in enumerate(jl) if journals[j]["group"] in IB_GROUPS],
         "a": [[REGION_NAME[k], REGION_COL[k]] for k in range(len(REGION_COL))],
         "i": [[n, cname(INST_CTRY[n].most_common(1)[0][0])] for n in names],
-        "r": [[ix[n], jx[j], y, a, round(wt, 3)] for n, j, y, a, wt in INST_ROWS]}, ensure_ascii=False, separators=(",", ":")))
+        "r": [[ix[n], jx[j], y, a, round(wt, 3)] for n, j, y, a, wt in INST_ROWS],
+        # who wrote the institution's IB papers: [institution, scholar, journal, year] for each authorship
+        "sn": [[s["id"], s["name"]] for s in scholars],
+        "s": [[ix[pi], _six[aid], jx[papers[wid]["journal"]], papers[wid]["year"]]
+              for (wid, aid), v in authorship.items() if wid in papers and (pi := v[3]) in ix and aid in _six]},
+        ensure_ascii=False, separators=(",", ":")))
     opts = "".join(f'<option value="{k}">{_esc(journals[j]["name"])}</option>' for k, j in enumerate(jl))
     return (f'''<div class="itab" id="itab">
   <p class="note secnote">Every institution printed on an IB paper. Each paper counts once, shared equally among its authors, so a
   number of 2.5 means two and a half papers' worth of authorship. The coloured bar shows the areas of the institution's IB papers on the
-  map. Sorted by number; click a column heading to sort by it.</p>
+  map. Sorted by number; click a column heading to sort by it, and click an institution to see its scholars with the most IB papers.</p>
   <div class="finder ui">
     <input type="search" id="iq" placeholder="Search institutions or countries" aria-label="Search institutions or countries">
     <label>Published <select id="iper"><option value="1970-2026">at any time</option><option value="2015-2026" selected>2015 or later</option>

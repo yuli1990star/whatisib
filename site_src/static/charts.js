@@ -18,7 +18,7 @@
 
   // ---------- multi-line with highlight and direct end labels ----------
   function lines(svgEl, cfg) {
-    const W = cfg.compact ? 360 : cfg.pick ? 860 : 760, H = cfg.compact ? 220 : 380, m = { t: 14, r: cfg.compact ? 16 : cfg.pick ? 260 : 190, b: 30, l: 48 };
+    const wide = cfg.pick || cfg.wideLabels, W = cfg.compact ? 360 : wide ? 880 : 760, H = cfg.compact ? 220 : 380, m = { t: 14, r: cfg.compact ? 16 : wide ? 280 : 190, b: 30, l: 48 };
     const w = W - m.l - m.r, h = H - m.t - m.b;
     const svg = d3.select(svgEl), g = frame(svg, W, H, m);
     const keys = Object.keys(cfg.series), xs = cfg.x;
@@ -262,26 +262,32 @@
   function ranked(svgEl, cfg, legendEl) {
     if (legendEl && cfg.legend) legendEl.innerHTML = cfg.legend.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
     // each decade is a block with its own heading band; each paper has a bar (all IB citations) and a line (IB citations per year)
-    const rows = cfg.rows, W = 1080, rowH = 26, head = 40, m = { t: 28, r: 74, b: 24, l: 300 };
+    const rows = cfg.rows, W = 1000, rowH = 27, head = 36, m = { t: 30, r: 70, b: 26, l: 280 };
     const groups = [...new Set(rows.map(r => r.decade))];
-    const SPW = 230, gapS = 40, w = W - m.l - m.r, bw = w - SPW - gapS - 50;
+    // three columns: citations from IB papers, citations from everything else, and IB citations per year
+    const SPW = 170, gapS = 22, w = W - m.l - m.r, colW = (w - SPW - gapS * 2 - 100) / 2, bw = colW;
+    const ox = colW + 50 + gapS;
     let yy = 0; const pos = [], gpos = {};
     rows.forEach((r, i) => { if (i === 0 || r.decade !== rows[i - 1].decade) { yy += i ? 14 : 0; gpos[r.decade] = yy; yy += head; } pos.push(yy); yy += rowH; });
     const H = m.t + m.b + yy, svg = d3.select(svgEl), g = frame(svg, W, H, m);
     svgEl.classList.add("tall");
     const x = d3.scaleLinear().domain([0, d3.max(rows, r => r.n)]).range([0, bw]);
-    const sx0 = bw + 50 + gapS, yrs = d3.range(cfg.y0, cfg.y1 + 1);
+    const sx0 = ox + colW + 50 + gapS, yrs = d3.range(cfg.y0, cfg.y1 + 1);
     const sx = d3.scaleLinear().domain([cfg.y0, cfg.y1]).range([sx0, sx0 + SPW]);
-    g.append("text").attr("class", "lab").attr("x", 0).attr("y", -12).text("Cited by this many IB papers");
-    g.append("text").attr("class", "lab").attr("x", sx0).attr("y", -12).text(`IB citations per year, ${cfg.y0} to ${cfg.y1}`);
+    const xo = d3.scaleLinear().domain([0, d3.max(rows, r => Math.max(0, r.total - r.n)) || 1]).range([0, colW]);
+    g.append("text").attr("class", "lab").attr("x", 0).attr("y", -14).attr("font-weight", 600).style("font-size", "13px").text("Cited by IB papers");
+    g.append("text").attr("class", "lab").attr("x", ox).attr("y", -14).attr("font-weight", 600).style("font-size", "13px").text("Cited by other works");
+    g.append("text").attr("class", "lab").attr("x", sx0).attr("y", -14).attr("font-weight", 600).style("font-size", "13px").text("IB citations per year");
     const GH = g.append("g").selectAll("g").data(groups).join("g").attr("transform", d => `translate(0,${gpos[d]})`);
     GH.append("rect").attr("x", -m.l).attr("width", W - m.r).attr("y", 4).attr("height", head - 10).attr("fill", "#EEF1EF").attr("rx", 3);
-    GH.append("text").attr("x", -m.l + 12).attr("y", head / 2 + 4).attr("class", "grp").attr("font-size", 15).attr("font-weight", 700).attr("fill", "#17212B").text(d => `Published in the ${d}`);
+    GH.append("text").attr("x", -m.l + 12).attr("y", head / 2 + 4).attr("class", "grp").style("font-size", "16px").attr("font-weight", 700).attr("fill", "#17212B").text(d => `Published in the ${d}`);
     const G = g.append("g").selectAll("g").data(rows).join("g").attr("transform", (r, i) => `translate(0,${pos[i]})`).style("cursor", "pointer");
     G.append("rect").attr("x", -m.l).attr("width", W - m.r).attr("height", rowH).attr("fill", "transparent");
-    G.append("text").attr("class", "lab").attr("x", -10).attr("y", rowH / 2 + 4).attr("text-anchor", "end").text(r => `${r.label}, ${r.journal}`);
-    G.append("rect").attr("y", 5).attr("height", rowH - 10).attr("rx", 3).attr("width", r => x(r.n)).attr("fill", r => r.colour);
-    G.append("text").attr("class", "lab num").attr("x", r => x(r.n) + 6).attr("y", rowH / 2 + 4).text(r => r.n.toLocaleString("en"));
+    G.append("text").attr("class", "lab").attr("x", -10).attr("y", rowH / 2 + 5).attr("text-anchor", "end").style("font-size", "14px").text(r => `${r.label}, ${r.journal}`);
+    G.append("rect").attr("y", 6).attr("height", rowH - 12).attr("rx", 3).attr("width", r => x(r.n)).attr("fill", r => r.colour);
+    G.append("text").attr("class", "lab num").attr("x", r => x(r.n) + 6).attr("y", rowH / 2 + 5).style("font-size", "13px").text(r => r.n.toLocaleString("en"));
+    G.append("rect").attr("x", ox).attr("y", 6).attr("height", rowH - 12).attr("rx", 3).attr("width", r => xo(Math.max(0, r.total - r.n))).attr("fill", r => r.colour).attr("opacity", .35);
+    G.append("text").attr("class", "lab num").attr("x", r => ox + xo(Math.max(0, r.total - r.n)) + 6).attr("y", rowH / 2 + 5).style("font-size", "13px").text(r => Math.max(0, r.total - r.n).toLocaleString("en"));
     G.append("line").attr("x1", sx0).attr("x2", sx0 + SPW).attr("y1", rowH - 3.5).attr("y2", rowH - 3.5).attr("stroke", "#D5DAD7");
     G.each(function (r) {
       // three-year rolling average, from the year of publication
@@ -292,13 +298,13 @@
       sel.append("path").attr("d", d3.area().x(d => sx(d[0])).y0(rowH - 4).y1(d => sy(d[1])).curve(d3.curveMonotoneX)(pts)).attr("fill", r.colour).attr("opacity", .22);
       sel.append("path").attr("d", d3.line().x(d => sx(d[0])).y(d => sy(d[1])).curve(d3.curveMonotoneX)(pts)).attr("fill", "none").attr("stroke", r.colour).attr("stroke-width", 1.6);
       const pk = pts.reduce((a, b) => b[1] > a[1] ? b : a, pts[0] || [0, 0]);
-      sel.append("text").attr("class", "lab num").attr("x", sx0 + SPW + 8).attr("y", rowH / 2 + 4).attr("font-size", 11).attr("fill", "#5B6670").text(pk[1] ? `peak ${pk[0]}` : "");
+      sel.append("text").attr("class", "lab num").attr("x", sx0 + SPW + 8).attr("y", rowH / 2 + 4).style("font-size", "12px").attr("fill", "#5B6670").text(pk[1] ? `peak ${pk[0]}` : "");
     });
     G.on("mousemove", (e, r) => {
         const xv = d3.pointer(e, g.node())[0];
         let extra = "";
         if (xv >= sx0 - 4 && xv <= sx0 + SPW + 4) { const yv = Math.round(sx.invert(Math.max(sx0, Math.min(sx0 + SPW, xv)))); extra = `<br>${yv}: cited by ${r.by[yv - cfg.y0] || 0} IB papers`; }
-        showTip(e, `<b>${r.title}</b><br>${r.label}, ${r.journal}<br>Cited by ${r.n.toLocaleString("en")} IB papers on the map${extra}<br><span style="opacity:.75">Click to open the paper</span>`); })
+        showTip(e, `<b>${r.title}</b><br>${r.label}, ${r.journal}<br>Cited by ${r.n.toLocaleString("en")} IB papers on the map and ${Math.max(0, r.total - r.n).toLocaleString("en")} other works${extra}<br><span style="opacity:.75">Click to open the paper</span>`); })
       .on("mouseleave", hideTip).on("click", (e, r) => { if (r.doi) window.open(r.doi, "_blank", "noopener"); });
     g.append("g").attr("class", "ax").attr("transform", `translate(0,${yy + 4})`).call(d3.axisBottom(sx).tickValues([cfg.y0, 1990, 2005, cfg.y1]).tickFormat(d3.format("d")).tickSize(3));
     function update(hl) {
@@ -311,7 +317,35 @@
   }
 
   // ---------- diverging bars: change in share between two periods, coloured by area ----------
+  // readers choose the two periods; the chart shows the topics whose share changed most between them, or all topics
   function diverge(svgEl, cfg, legendEl) {
+    if (cfg.byYear && !svgEl._dv) {
+      const st = svgEl._dv = { a: cfg.a.slice(), b: cfg.b.slice(), all: false };
+      const head = (svgEl.closest(".graphic") || svgEl.closest("section")).querySelector(".head") || svgEl.parentElement;
+      const opts = [];
+      for (let y = 1975; y <= 2015; y += 5) opts.push([y, y + 9]);
+      for (let y = 1975; y <= 2020; y += 5) opts.push([y, y + 4]);
+      opts.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+      const sel = (id, v) => `<select id="${id}">${opts.map(o => `<option value="${o[0]}-${o[1]}"${o[0] === v[0] && o[1] === v[1] ? " selected" : ""}>${o[0]} to ${o[1]}</option>`).join("")}</select>`;
+      const d = document.createElement("div"); d.className = "dvctl";
+      d.innerHTML = `<label>Compare ${sel("dva", st.a)}</label><label>with ${sel("dvb", st.b)}</label>` +
+        `<div class="utoggle"><span>Show</span><button data-v="top" aria-pressed="true">Largest changes</button><button data-v="all" aria-pressed="false">All topics</button></div>`;
+      head.append(d);
+      const redraw = () => { svgEl.innerHTML = ""; diverge(svgEl, cfg, legendEl); };
+      d.querySelector("#dva").onchange = e => { st.a = e.target.value.split("-").map(Number); redraw(); };
+      d.querySelector("#dvb").onchange = e => { st.b = e.target.value.split("-").map(Number); redraw(); };
+      d.querySelectorAll("button").forEach(bt => bt.onclick = () => { st.all = bt.dataset.v === "all"; d.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === bt)); redraw(); });
+    }
+    if (cfg.byYear) {
+      const st = svgEl._dv, B = cfg.byYear, idx = p => B.years.map((y, i) => y >= p[0] && y <= p[1] ? i : -1).filter(i => i >= 0);
+      const ia = idx(st.a), ib = idx(st.b), ta = d3.sum(ia, i => B.tot[i]), tb = d3.sum(ib, i => B.tot[i]);
+      let rs = B.topics.map(t => { const e = d3.sum(ia, i => t.c[i]) / (ta || 1), l = d3.sum(ib, i => t.c[i]) / (tb || 1); return Object.assign({}, t, { early: e, late: l, change: l - e }); });
+      rs.sort((p, q) => p.change - q.change);
+      if (!st.all) rs = rs.slice(0, 10).concat(rs.slice(-10));
+      cfg = Object.assign({}, cfg, { rows: rs, p0: `${st.a[0]} to ${st.a[1]}`, p1: `${st.b[0]} to ${st.b[1]}` });
+      const t = (svgEl.closest(".graphic") || svgEl.closest("section")); const hb = t && t.querySelector(".head b");
+      if (hb) hb.textContent = `Change in share of IB papers, ${cfg.p0} compared with ${cfg.p1}`;
+    }
     const rows = cfg.rows, W = 980, rowH = 24, m = { t: 30, r: 70, b: 10, l: 330 };
     const H = m.t + m.b + rows.length * rowH, w = W - m.l - m.r, svg = d3.select(svgEl), g = frame(svg, W, H, m);
     svgEl.classList.add("tall");
@@ -327,11 +361,13 @@
       .on("mouseleave", hideTip).on("click", (e, r) => { location.href = r.link; });
     if (legendEl && cfg.legend) legendEl.innerHTML = cfg.legend.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
     function update(hl) {
-      const which = (hl || ["all"])[0] || "all";
+      if (hl !== undefined) svgEl._dvHl = hl;
+      const which = (svgEl._dvHl || ["all"])[0] || "all";
       G.transition().duration(350).attr("opacity", r => which === "all" || (which === "rise") === (r.change > 0) ? 1 : 0.2);
     }
-    update(cfg.hl);
-    return { update };
+    svgEl._dvUpdate = update;
+    update(svgEl._dvHl === undefined ? cfg.hl : undefined);
+    return { update: hl => svgEl._dvUpdate(hl) };
   }
 
   // ---------- chord: citations between areas; hover an area to see only its flows ----------
@@ -401,15 +437,21 @@
     const vfmt = v => num ? Math.round(v).toLocaleString("en") : (v * 100).toFixed(v < 0.1 ? 1 : 0) + "%";
     const mx = d3.max(vals.flat().filter(v => v != null));
     const col = d3.scaleSequential(t => d3.interpolateRgb("#EEF3F8", "#1F4E79")(t)).domain([0, mx]);
-    g.selectAll("text.c").data(cols).join("text").attr("class", "lab").attr("transform", (c, j) => `translate(${j * cw + cw / 2},-8) rotate(-40)`)
+    g.selectAll("text.c").data(cols).join("text").attr("class", "lab").attr("transform", (c, j) => `translate(${j * cw + cw / 2},${cfg.colColours ? -12 : -8}) rotate(-40)`)
       .text(c => c).style("cursor", cfg.colLinks ? "pointer" : null).on("click", (e, c) => { if (cfg.colLinks) location.href = cfg.colLinks[cols.indexOf(c)]; });
+    // a coloured bar above each column when the columns are areas or other coloured groups
+    if (cfg.colColours) g.selectAll("rect.cc").data(cols).join("rect").attr("x", (c, j) => j * cw).attr("y", -6).attr("width", cw - 2).attr("height", 5).attr("rx", 1.5)
+      .attr("fill", (c, j) => cfg.colColours[j]);
     const R = g.append("g").selectAll("g").data(rows).join("g").attr("transform", (r, i) => `translate(0,${i * ch})`);
     R.append("text").attr("class", "lab").attr("x", -10).attr("y", ch / 2 + 4).attr("text-anchor", "end").text(r => r);
     R.each(function (r, i) {
       const cells = d3.select(this).selectAll("g").data(vals[i]).join("g").attr("transform", (v, j) => `translate(${j * cw},0)`);
-      cells.append("rect").attr("width", cw - 2).attr("height", ch - 2).attr("rx", 3).attr("fill", v => v == null ? "#F3F4F2" : col(v));
+      // with coloured columns, each column shades from white to its own colour
+      const cf = (v, j) => v == null ? "#F3F4F2" : cfg.colColours ? d3.interpolateRgb("#F7F8F7", d3.color(cfg.colColours[j]).darker(0.6))(Math.sqrt(v / mx)) : col(v);
+      const lum = c => { const r = d3.rgb(c); return 0.299 * r.r + 0.587 * r.g + 0.114 * r.b; };
+      cells.append("rect").attr("width", cw - 2).attr("height", ch - 2).attr("rx", 3).attr("fill", (v, j) => cf(v, j));
       cells.append("text").attr("class", "lab num").attr("x", cw / 2 - 1).attr("y", ch / 2 + 4).attr("text-anchor", "middle")
-        .style("fill", v => v != null && v > mx * 0.55 ? "#fff" : "#17212B").text(v => v == null ? "" : vfmt(v));
+        .style("fill", (v, j) => v != null && lum(cf(v, j)) < 140 ? "#fff" : "#17212B").text(v => v == null ? "" : vfmt(v));
       cells.on("mousemove", function (e, v) { const j = cells.nodes().indexOf(this);
           const sv = cfg.values[i][j];
           if (cfg.counts) showTip(e, `<b>${r}</b><br>${sv == null ? `${cols[j]}: too few to show` : cfg.tip.replace("{v}", (sv * 100).toFixed(1) + "%").replace("{n}", cfg.counts[i][j].toLocaleString("en")).replace("{col}", cols[j])}`);
@@ -462,6 +504,89 @@
     function focus(hl) { G.interrupt().transition().duration(250).attr("opacity", d => !hl.length || hl.includes(d.key) ? 1 : 0.15); }
     let current = cfg.hl;
     function update(hl) { current = hl; focus((hl || []).filter(k => k !== "all")); }
+    update(cfg.hl);
+    return { update };
+  }
+
+  // ---------- bipartite: citing areas on the left, cited areas on the right; each band is citations from one to the other ----------
+  function bipartite(svgEl, cfg, legendEl) {
+    const n = cfg.names.length, M = cfg.matrix, W = 1000, H = 640, m = { t: 44, b: 16 }, nodeW = 16, gap = 10;
+    const L = 270, Rx = W - 270 - nodeW, svg = d3.select(svgEl);
+    svg.attr("viewBox", `0 0 ${W} ${H}`).attr("class", "chart"); svgEl.classList.add("tall");
+    const out = M.map(r => d3.sum(r)), inn = cfg.names.map((_, j) => d3.sum(M, r => r[j])), tot = d3.sum(out);
+    const k = (H - m.t - m.b - gap * (n - 1)) / tot;
+    const ly = [], ry = []; let a = m.t, b = m.t;
+    for (let i = 0; i < n; i++) { ly.push(a); a += out[i] * k + gap; ry.push(b); b += inn[i] * k + gap; }
+    svg.append("text").attr("x", L + nodeW).attr("y", 22).attr("text-anchor", "end").style("font", "600 13px var(--sans)").attr("fill", "#17212B").text("Papers in this area cite");
+    svg.append("text").attr("x", Rx).attr("y", 22).style("font", "600 13px var(--sans)").attr("fill", "#17212B").text("papers in this area");
+    // band positions: within a left node, bands ordered by target; within a right node, by source
+    const lo = ly.slice(), ro = ry.slice(), links = [];
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (M[i][j]) links.push({ i, j, v: M[i][j], w: M[i][j] * k });
+    links.sort((p, q) => p.i - q.i || p.j - q.j).forEach(l => { l.y0 = lo[l.i] + l.w / 2; lo[l.i] += l.w; });
+    links.slice().sort((p, q) => p.j - q.j || p.i - q.i).forEach(l => { l.y1 = ro[l.j] + l.w / 2; ro[l.j] += l.w; });
+    const x0 = L + nodeW, x1 = Rx, mx = (x0 + x1) / 2;
+    const P = svg.append("g").selectAll("path").data(links).join("path")
+      .attr("d", l => `M${x0},${l.y0}C${mx},${l.y0} ${mx},${l.y1} ${x1},${l.y1}`).attr("fill", "none")
+      .attr("stroke", l => cfg.colours[l.i]).attr("stroke-width", l => Math.max(0.6, l.w)).attr("stroke-opacity", .42).style("mix-blend-mode", "multiply")
+      .on("mousemove", (e, l) => showTip(e, `<b>${cfg.names[l.i]}</b> cites <b>${cfg.names[l.j]}</b><br>${l.v.toLocaleString("en")} citations, ${(l.v / out[l.i] * 100).toFixed(1)}% of the citations made by ${cfg.names[l.i]}`))
+      .on("mouseleave", () => { hideTip(); focus(current); });
+    const node = (xs, ys, vals, side) => {
+      const G = svg.append("g").selectAll("g").data(cfg.names).join("g").style("cursor", "pointer");
+      G.append("rect").attr("x", xs).attr("y", (d, i) => ys[i]).attr("width", nodeW).attr("height", (d, i) => Math.max(1, vals[i] * k)).attr("rx", 2).attr("fill", (d, i) => cfg.colours[i]);
+      G.append("text").attr("x", side === "l" ? xs - 8 : xs + nodeW + 8).attr("y", (d, i) => ys[i] + vals[i] * k / 2).attr("dy", ".35em")
+        .attr("text-anchor", side === "l" ? "end" : "start").style("font", "500 13px var(--sans)").attr("fill", "#17212B").text(d => d);
+      G.on("mouseenter", (e, d) => { const i = cfg.names.indexOf(d); P.attr("stroke-opacity", l => (side === "l" ? l.i : l.j) === i ? .75 : .05);
+          showTip(e, side === "l" ? `<b>${d}</b> makes ${out[i].toLocaleString("en")} citations; ${(M[i][i] / out[i] * 100).toFixed(0)}% stay within the area` :
+            `<b>${d}</b> receives ${inn[i].toLocaleString("en")} citations, ${(inn[i] / tot * 100).toFixed(1)}% of all`); })
+        .on("mouseleave", () => { hideTip(); focus(current); });
+    };
+    node(L, ly, out, "l"); node(Rx, ry, inn, "r");
+    let current = cfg.hl;
+    function focus(hl) {
+      hl = (hl || []).filter(x => x && x !== "all"); const ix = hl.map(h => cfg.names.indexOf(h)).filter(i => i >= 0);
+      P.interrupt().transition().duration(300).attr("stroke-opacity", l => !ix.length ? .42 : (ix.includes(l.i) || ix.includes(l.j)) ? .75 : .05);
+    }
+    function update(hl) { current = hl; focus(hl); }
+    update(cfg.hl);
+    return { update };
+  }
+
+  // ---------- multiples: one small panel per country or region, each on its own scale ----------
+  function multiples(svgEl, cfg, legendEl) {
+    if (legendEl && cfg.legend) legendEl.innerHTML = cfg.legend.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
+    const num = cfg.unit === "number", rows = cfg.rows, NC = 4, pw = 236, ph = 118, gx = 22, gy = 30, W = NC * pw + (NC - 1) * gx + 20;
+    const nr = Math.ceil(rows.length / NC), H = nr * (ph + gy) + 10, svg = d3.select(svgEl);
+    svg.attr("viewBox", `0 0 ${W} ${H}`).attr("class", "chart"); svgEl.classList.add("tall");
+    const xs = cfg.x, x = d3.scaleLinear().domain([xs[0], xs[xs.length - 1]]).range([0, pw - 70]);
+    const val = r => num ? r.n : r.share, fmt = v => num ? (v < 10 ? v.toFixed(1) : Math.round(v)) : (v * 100).toFixed(1) + "%";
+    const P = svg.append("g").attr("transform", "translate(10,4)").selectAll("g").data(rows).join("g")
+      .attr("transform", (r, i) => `translate(${(i % NC) * (pw + gx)},${Math.floor(i / NC) * (ph + gy)})`);
+    P.append("rect").attr("width", pw).attr("height", ph + 18).attr("rx", 6).attr("fill", "#fff").attr("stroke", "#E1E5E3");
+    P.append("rect").attr("width", 5).attr("height", ph + 18).attr("rx", 2).attr("fill", r => r.colour);
+    P.append("text").attr("x", 14).attr("y", 20).style("font", "600 14px var(--sans)").attr("fill", "#17212B").text(r => r.label);
+    P.each(function (r) {
+      const v = val(r), mx = d3.max(v) || 1, y = d3.scaleLinear().domain([0, mx]).range([ph - 6, 40]), sel = d3.select(this).append("g").attr("transform", "translate(14,0)");
+      sel.append("path").attr("d", d3.area().x((d, i) => x(xs[i])).y0(ph - 6).y1(d => y(d)).curve(d3.curveMonotoneX)(v)).attr("fill", r.colour).attr("opacity", .18);
+      sel.append("path").attr("d", d3.line().x((d, i) => x(xs[i])).y(d => y(d)).curve(d3.curveMonotoneX)(v)).attr("fill", "none").attr("stroke", r.colour).attr("stroke-width", 2);
+      sel.append("line").attr("x1", 0).attr("x2", pw - 70).attr("y1", ph - 6).attr("y2", ph - 6).attr("stroke", "#C9CECB");
+      const last = v[v.length - 1], first = v[0];
+      sel.append("circle").attr("cx", x(xs[xs.length - 1])).attr("cy", y(last)).attr("r", 3).attr("fill", r.colour);
+      sel.append("text").attr("x", x(xs[xs.length - 1]) + 6).attr("y", y(last) + 4).style("font", "600 12px var(--sans)").attr("fill", "#17212B").text(fmt(last));
+      sel.append("text").attr("x", 0).attr("y", ph + 10).style("font", "11px var(--sans)").attr("fill", "#5B6670").text(xs[0]);
+      sel.append("text").attr("x", pw - 70).attr("y", ph + 10).attr("text-anchor", "end").style("font", "11px var(--sans)").attr("fill", "#5B6670").text(xs[xs.length - 1]);
+      sel.append("text").attr("x", 2).attr("y", y(first) < 52 ? y(first) + 14 : y(first) - 5).style("font", "11px var(--sans)").attr("fill", "#5B6670").text(fmt(first));
+      // hover: value in each year
+      const hv = sel.append("g").style("display", "none");
+      hv.append("line").attr("y1", 30).attr("y2", ph - 6).attr("stroke", "#17212B").attr("stroke-dasharray", "2,2");
+      sel.append("rect").attr("width", pw - 70).attr("y", 26).attr("height", ph - 28).attr("fill", "transparent")
+        .on("mousemove", e => { const xv = d3.pointer(e)[0], i = d3.minIndex(xs, q => Math.abs(x(q) - xv));
+          hv.style("display", null).attr("transform", `translate(${x(xs[i])},0)`);
+          showTip(e, `<b>${r.label}</b> (${r.cont})<br>${xs[i]}: ${(r.share[i] * 100).toFixed(1)}% of IB authorship, about ${r.n[i] < 10 ? r.n[i].toFixed(1) : Math.round(r.n[i])} papers a year`); })
+        .on("mouseleave", () => { hv.style("display", "none"); hideTip(); });
+    });
+    let current = cfg.hl;
+    function update(hl) { current = hl; hl = (hl || []).filter(k => k !== "all");
+      P.interrupt().transition().duration(300).attr("opacity", r => !hl.length || hl.includes(r.label) ? 1 : 0.3); }
     update(cfg.hl);
     return { update };
   }
@@ -569,12 +694,14 @@
     boxes.forEach(b => b.addEventListener("change", fire));
     d.querySelectorAll(".jquick button").forEach(bt => bt.addEventListener("click", () => {
       const q = bt.dataset.q, set = q === "all" ? js : (cfg.jg[q] || [q]);
+      d.querySelectorAll(".jquick button").forEach(x => x.setAttribute("aria-pressed", x === bt));
       boxes.forEach(b => b.checked = set.includes(b.value)); fire(); }));
+    d.querySelector('.jquick button[data-q="all"]').setAttribute("aria-pressed", "true");
   }
   // ---------- share or number: one control, the chart is redrawn in the chosen unit ----------
   function unitCfg(cfg, u) {
     if (cfg.kind === "stack") return Object.assign({}, cfg, { normalize: u === "share", pct: false, unit: u });
-    if (cfg.kind === "heat") return Object.assign({}, cfg, { unit: u });
+    if (cfg.kind === "heat" || cfg.kind === "multiples") return Object.assign({}, cfg, { unit: u });
     if (cfg.kind === "lines") return Object.assign({}, cfg, { share: u === "share", smooth: cfg.roll || 0, avg: true, fmt: u === "share" ? "pct" : "int", unit: u });
     return cfg;
   }
@@ -588,7 +715,7 @@
     bs.forEach(b => b.setAttribute("aria-pressed", b.dataset.u === (cfg.unit || "share")));
   }
   window.WIBunits = { unitCfg, unitToggle, aggregate, journalFilter };
-  const R = { orbit, bump, lines, stack, dumbbell, bars, events, ranked, diverge, chord: chordChart, heat, rankbars };
+  const R = { bipartite, multiples, orbit, bump, lines, stack, dumbbell, bars, events, ranked, diverge, chord: chordChart, heat, rankbars };
   window.WIBcharts = R;
 
   // ---------- wire up scroll-driven sections ----------

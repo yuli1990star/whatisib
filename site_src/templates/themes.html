@@ -17,14 +17,14 @@
 <div class="tmap" id="tmap" aria-label="Topics as tiles, grouped by area"></div>
 <script id="tmdata" type="application/json">{{ tmap|safe }}</script>
 <h2 class="secq">All topics as a list</h2>
-<p class="note">The small line shows each topic's share of all IB papers in each five-year window from {{ w0 }} to {{ w1 }}.</p>
+<p class="note">The small line shows each topic's share of all IB papers in each five-year window from {{ w0 }} to {{ w1 }}; the dot and the last column mark the window with the highest share.</p>
 {% for r in regions %}
-<section class="region">
+<section class="region" style="--ac:{{ r.colour }}">
 <h2><a href="/areas/{{ r.slug }}/">{{ r.label }}</a></h2>
 <table class="themes ui">
-<thead><tr><th>Topic</th><th class="r">Papers</th><th class="hide-sm">Share of IB papers, {{ w0 }} to {{ w1 }}</th></tr></thead>
+<thead><tr><th>Topic</th><th class="r">Papers</th><th class="hide-sm">Share of IB papers, {{ w0 }} to {{ w1 }}</th><th class="hide-sm">Highest share</th></tr></thead>
 <tbody>
-{% for t in r.topics %}<tr><td><a href="/themes/{{ t.slug }}/">{{ t.label }}</a></td><td class="r num">{{ t.n }}</td><td class="hide-sm">{{ t.spark|safe }}</td></tr>
+{% for t in r.topics %}<tr><td><a href="/themes/{{ t.slug }}/">{{ t.label }}</a></td><td class="r num">{{ t.n }}</td><td class="hide-sm">{{ t.spark|safe }}</td><td class="hide-sm num">{{ t.peak }}<span class="meta">, {{ t.peak_share }}</span></td></tr>
 {% endfor %}
 </tbody></table>
 </section>

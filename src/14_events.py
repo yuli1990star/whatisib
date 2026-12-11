@@ -31,6 +31,7 @@ EVENTS = [
  (2013, "Belt and Road Initiative", r"belt and road|one belt|\bBRI\b"),
  (2013, "Rana Plaza collapse", r"rana plaza|bangladesh accord|accord on fire and building safety|bangladesh.{0,60}(garment|apparel|factory|factories|collapse)|(garment|apparel).{0,60}bangladesh"),
  (2016, "THAAD dispute between South Korea and China", r"\bTHAAD\b|terminal high altitude|missile defen[cs]e.{0,80}(korea|china)|(korea|korean).{0,80}(boycott|retaliat|sanction).{0,40}china|\blotte\b"),
+ (1997, "Sanctions on Burma (Myanmar)", r"myanmar|burma"),
  (2021, "Myanmar military coup", r"myanmar|burma"),
  (2014, "Annexation of Crimea and sanctions", r"crimea|2014 russia.?ukraine|sanctions? (on|against) russia|russia.{0,30}sanction"),
  (2015, "Paris climate agreement", r"paris (climate )?(agreement|accord)|\bCOP ?(2[1-9]|3[0-9])\b|glasgow climate|conference of the parties|\bUNFCCC\b|nationally determined contribution|net[- ]zero (target|pledge|commitment|transition)"),
@@ -63,7 +64,7 @@ CAT = {"Economic and financial crises": ["Collapse of Bretton Woods", "First oil
                                            "Sarbanes-Oxley and the Enron-era scandals", "Mandatory IFRS adoption", "Belt and Road Initiative",
                                            "Paris climate agreement", "OECD tax reform (BEPS and global minimum tax)"],
        "Politics and conflict": ["Second World War", "Fall of the Berlin Wall", "Dissolution of the Soviet Union", "September 11 attacks and terrorism",
-                                 "Arab Spring", "China-Japan island dispute and boycotts", "THAAD dispute between South Korea and China", "Myanmar military coup", "Annexation of Crimea and sanctions", "Brexit",
+                                 "Arab Spring", "China-Japan island dispute and boycotts", "THAAD dispute between South Korea and China", "Myanmar military coup", "Sanctions on Burma (Myanmar)", "Annexation of Crimea and sanctions", "Brexit",
                                  "Rise of populism and deglobalization", "Trump election and America First", "US-China trade war",
                                  "US-China tech decoupling and export controls", "Russia-Ukraine War"],
        "Disasters and pandemics": ["Sichuan (Wenchuan) earthquake", "Fukushima and the Japan earthquake", "Rana Plaza collapse", "COVID-19 pandemic"],
@@ -75,7 +76,8 @@ out = []
 EVENTS.sort(key=lambda e: e[0])
 for year, name, pat in EVENTS:
     rx = re.compile(pat, re.I)
-    found = [w for w in IB if rx.search((w["title"] or "") + ". " + (w["abstract"] or ""))]
+    # papers matched by their title or abstract, plus papers added by hand in the review file (an abstract may not name the event)
+    found = [w for w in IB if rx.search((w["title"] or "") + ". " + (w["abstract"] or "")) or (name, w["work_id"]) in STUDIED]
     unreviewed = [w["title"] for w in found if (name, w["work_id"]) not in STUDIED | MENTIONED]
     if unreviewed: print("  not yet reviewed:", name, unreviewed[:5])
     hits = [w for w in found if (name, w["work_id"]) in STUDIED and w["year"] >= year]
