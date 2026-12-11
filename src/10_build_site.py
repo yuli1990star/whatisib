@@ -601,6 +601,10 @@ site = {
 if OUT.exists():
     shutil.rmtree(OUT)
 shutil.copytree(SRC / "static", OUT / "static")
+# home-page prototypes (unlinked): pages from site_src/lab, data from lab/ (files starting with _ stay local)
+if (SRC / "lab").exists():
+    shutil.copytree(SRC / "lab", OUT / "lab")
+    for f in (ROOT / "lab").glob("[!_]*.json"): shutil.copy(f, OUT / "lab" / f.name)
 (OUT / "CNAME").write_text("whatisib.org\n")      # GitHub Pages custom domain
 (OUT / ".nojekyll").write_text("")
 env = Environment(loader=FileSystemLoader(SRC / "templates"), autoescape=select_autoescape())
