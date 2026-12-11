@@ -9,15 +9,23 @@
   let sortK = "ib", dir = -1, page = 0, userSorted = false;
   const byName = (a, b) => a.sk.localeCompare(b.sk);
 
-  function count(d, per, jr) {
-    if (!per && jr === "") return d.ib;
+  // journals chosen in the panel (several at once); null means all
+  const boxes = [...document.querySelectorAll("#jr input[type=checkbox]")];
+  let jset = null;
+  const syncJ = () => { const on = boxes.filter(b => b.checked).map(b => +b.value);
+    jset = on.length === boxes.length ? null : new Set(on);
+    $("jrl").textContent = !jset ? "all" : on.length === 0 ? "none" : on.length === 1 ? boxes.find(b => b.checked).parentElement.textContent.trim() : `${on.length} selected`; };
+  boxes.forEach(b => b.addEventListener("change", () => { document.querySelectorAll("#jr .jquick button").forEach(x => x.setAttribute("aria-pressed", "false")); syncJ(); page = 0; view(); }));
+  document.querySelectorAll("#jr .jquick button").forEach(bt => bt.addEventListener("click", () => {
+    const q = bt.dataset.q; boxes.forEach(b => b.checked = q === "all" || (q === "ib") === IBSET.has(+b.value));
+    document.querySelectorAll("#jr .jquick button").forEach(x => x.setAttribute("aria-pressed", x === bt)); syncJ(); page = 0; view(); }));
+  function count(d, per) {
+    if (!per && !jset) return d.ib;
     let n = 0;
     for (const c of d.ps) {
       const j = Math.floor(c / 10000), y = c % 10000;
       if (per && (y < per[0] || y > per[1])) continue;
-      if (jr === "ib" && !IBSET.has(j)) continue;
-      if (jr === "other" && IBSET.has(j)) continue;
-      if (jr !== "" && jr !== "ib" && jr !== "other" && j !== +jr) continue;
+      if (jset && !jset.has(j)) continue;
       n++;
     }
     return n;
@@ -27,13 +35,13 @@
     const q = fold($("q").value.trim());
     // each search word must match the start of a word in the name or affiliation ("li" finds Li and Liu, not Ahlström)
     const res = q ? q.split(/\s+/).map(t => new RegExp("(^|[\\s\\-'(.,])" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))) : [];
-    const per = $("per").value ? $("per").value.split("-").map(Number) : null, jr = $("jr").value;
-    const filtered = !!per || jr !== "";
+    const per = $("per").value ? $("per").value.split("-").map(Number) : null;
+    const filtered = !!per || !!jset;
     $("ibh").textContent = filtered ? "IB papers in selection" : "IB papers";
     let v = [];
     for (const d of data) {
       if (res.length && !res.every(r => r.test(d.key))) continue;
-      const c = count(d, per, jr);
+      const c = count(d, per);
       if (!c) continue;
       v.push(Object.assign(d, { c }));
     }
@@ -62,7 +70,7 @@
     if (!userSorted) { if ($("q").value.trim()) { sortK = "n"; dir = 1; } else { sortK = "ib"; dir = -1; } }
     view();
   });
-  ["per", "jr"].forEach(id => $(id).addEventListener("change", () => { page = 0; view(); }));
+  $("per").addEventListener("change", () => { page = 0; view(); });
   $("prev").onclick = () => { page--; view(); };
   $("next").onclick = () => { page++; view(); };
   document.querySelectorAll("th button").forEach(b => b.onclick = () => {

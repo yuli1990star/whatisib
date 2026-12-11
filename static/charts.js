@@ -521,6 +521,59 @@
     return { update };
   }
 
+  // ---------- bubble map: one circle per country or region, sized by its share, with a year slider ----------
+  function loadScript(src) { return new Promise(r => { if (window.topojson) return r(); const e = document.createElement("script"); e.src = src; e.onload = r; document.head.append(e); }); }
+  function bubblemap(svgEl, cfg, legendEl) {
+    if (legendEl && cfg.legend) legendEl.innerHTML = cfg.legend.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
+    const W = 1000, H = 520, svg = d3.select(svgEl), xs = cfg.x, num = cfg.unit === "number";
+    svg.attr("viewBox", `0 0 ${W} ${H}`).attr("class", "chart"); svgEl.classList.add("tall");
+    const proj = d3.geoNaturalEarth1().scale(200).translate([W / 2 - 10, H / 2 + 50]), path = d3.geoPath(proj);
+    const gLand = svg.append("g"), gB = svg.append("g"), gL = svg.append("g");
+    let yi = xs.length - 1, current = cfg.hl, B = null, timer = null;
+    // the year control sits in the chart's heading
+    const head = (svgEl.closest(".graphic") || svgEl.parentElement).querySelector(".head");
+    let ctl = head.querySelector(".bmctl");
+    if (!ctl) { ctl = document.createElement("div"); ctl.className = "bmctl"; head.append(ctl); }
+    ctl.innerHTML = `<button type="button" class="bmplay">Play</button><input type="range" min="0" max="${xs.length - 1}" value="${yi}" aria-label="Year"><b class="bmyear">${xs[yi]}</b>`;
+    const range = ctl.querySelector("input"), yb = ctl.querySelector(".bmyear"), pb = ctl.querySelector(".bmplay");
+    const mx = d3.max(cfg.rows, r => d3.max(num ? r.n : r.share));
+    const rad = d3.scaleSqrt().domain([0, mx]).range([0, 48]);
+    loadScript("/static/vendor/topojson-client.min.js").then(() => d3.json("/static/vendor/countries-110m.json")).then(topo => {
+      const feats = topojson.feature(topo, topo.objects.countries).features;
+      gLand.selectAll("path").data(feats.filter(f => f.id !== "010")).join("path").attr("d", path).attr("fill", "#E7EAE8").attr("stroke", "#fff").attr("stroke-width", .5);
+      // a country's circle sits on its largest piece of land (so France is not pulled into the Atlantic by French Guiana)
+      const byId = new Map(feats.map(f => [String(f.id), f]));
+      const centre = f => { if (f.geometry.type !== "MultiPolygon") return d3.geoCentroid(f);
+        const parts = f.geometry.coordinates.map(c => ({ type: "Polygon", coordinates: c })); const big = parts.reduce((a, p) => d3.geoArea(p) > d3.geoArea(a) ? p : a); return d3.geoCentroid(big); };
+      B = cfg.rows.map(r => { const f = r.num && byId.get(String(+r.num).padStart(3, "0")) || (r.num && byId.get(r.num));
+        const ll = r.ll ? [r.ll[1], r.ll[0]] : f ? centre(f) : null; return ll ? Object.assign({}, r, { p: proj(ll) }) : null; }).filter(Boolean);
+      draw();
+    });
+    function draw() {
+      if (!B) return;
+      const val = r => (num ? r.n : r.share)[yi];
+      const data = B.filter(r => val(r) > 0).sort((a, b) => val(b) - val(a));
+      const hl = (current || []).filter(k => k !== "all");
+      gB.selectAll("circle").data(data, r => r.iso).join(en => en.append("circle").attr("cx", r => r.p[0]).attr("cy", r => r.p[1]).attr("r", 0))
+        .attr("fill", r => r.colour).attr("fill-opacity", r => !hl.length || hl.includes(r.label) ? .72 : .15)
+        .attr("stroke", "#fff").attr("stroke-width", 1).style("cursor", "pointer")
+        .on("mousemove", (e, r) => showTip(e, `<b>${r.label}</b> (${r.cont})<br>${xs[yi]}: ${(r.share[yi] * 100).toFixed(1)}% of IB authorship, about ${r.n[yi] < 10 ? r.n[yi].toFixed(1) : Math.round(r.n[yi])} papers a year`))
+        .on("mouseleave", hideTip)
+        .transition().duration(timer ? 180 : 400).attr("r", r => Math.max(1.5, rad(val(r))));
+      const lab = data.filter(r => hl.length ? hl.includes(r.label) : true).slice(0, hl.length ? 12 : 8);
+      gL.selectAll("text").data(lab, r => r.iso).join("text").attr("text-anchor", "middle").style("font", "600 12px var(--sans)").style("paint-order", "stroke")
+        .attr("stroke", "#fff").attr("stroke-width", 3).attr("fill", "#17212B").style("pointer-events", "none")
+        .attr("x", r => r.p[0]).attr("y", r => r.p[1] + 4).text(r => `${r.label} ${num ? Math.round(r.n[yi]) : (r.share[yi] * 100).toFixed(0) + "%"}`);
+      yb.textContent = xs[yi]; range.value = yi;
+    }
+    range.addEventListener("input", () => { yi = +range.value; stop(); draw(); });
+    const stop = () => { if (timer) { clearInterval(timer); timer = null; pb.textContent = "Play"; } };
+    pb.addEventListener("click", () => { if (timer) return stop(); if (yi >= xs.length - 1) yi = 0; pb.textContent = "Pause";
+      timer = setInterval(() => { yi++; draw(); if (yi >= xs.length - 1) stop(); }, 260); });
+    function update(hl) { current = hl; draw(); }
+    return { update };
+  }
+
   // ---------- bipartite: citing areas on the left, cited areas on the right; each band is citations from one to the other ----------
   function bipartite(svgEl, cfg, legendEl) {
     const n = cfg.names.length, M = cfg.matrix, W = 1000, H = 640, m = { t: 44, b: 16 }, nodeW = 16, gap = 10;
@@ -716,7 +769,7 @@
   // ---------- share or number: one control, the chart is redrawn in the chosen unit ----------
   function unitCfg(cfg, u) {
     if (cfg.kind === "stack") return Object.assign({}, cfg, { normalize: u === "share", pct: false, unit: u });
-    if (cfg.kind === "heat" || cfg.kind === "multiples") return Object.assign({}, cfg, { unit: u });
+    if (cfg.kind === "heat" || cfg.kind === "multiples" || cfg.kind === "bubblemap") return Object.assign({}, cfg, { unit: u });
     if (cfg.kind === "lines") return Object.assign({}, cfg, { share: u === "share", smooth: cfg.roll || 0, avg: true, fmt: u === "share" ? "pct" : "int", unit: u });
     return cfg;
   }
@@ -730,7 +783,7 @@
     bs.forEach(b => b.setAttribute("aria-pressed", b.dataset.u === (cfg.unit || "share")));
   }
   window.WIBunits = { unitCfg, unitToggle, aggregate, journalFilter };
-  const R = { bipartite, multiples, orbit, bump, lines, stack, dumbbell, bars, events, ranked, diverge, chord: chordChart, heat, rankbars };
+  const R = { bubblemap, bipartite, multiples, orbit, bump, lines, stack, dumbbell, bars, events, ranked, diverge, chord: chordChart, heat, rankbars };
   window.WIBcharts = R;
 
   // ---------- wire up scroll-driven sections ----------
