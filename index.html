@@ -6,7 +6,7 @@
 <title>What is international business?</title>
 <meta name="description" content="An empirical map of international business research: 9,868 IB papers from 21 journals, 1970 to 2026.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css?v=202612111935">
+<link rel="stylesheet" href="/static/style.css?v=202612111958">
 </head>
 <body>
 <div class="shell bare">
@@ -38,25 +38,39 @@
 </aside>
 <main class="main" id="main">
 
-<section class="hero">
-  <canvas id="herodots" aria-hidden="true"></canvas>
-  <div class="inner">
-    <p class="kicker">An empirical field map</p>
-    <h1>&ldquo;What is International Business?&rdquo;</h1>
+<section class="shero intro" id="shero">
+  <canvas id="sherocv" aria-hidden="true"></canvas>
+  <div class="col">
+    <h1 aria-label="What is International Business?"><span class="w">What</span> <span class="w">is</span> <span class="w">International</span> <span class="w">Business?</span></h1>
     <p class="byline">By <a href="https://www.skema.edu/en/faculty-and-research/professors/yu-li" target="_blank" rel="noopener">Yu Li</a>, SKEMA Business School</p>
-    <p class="lede">What does IB study, and how has that changed? Which theories does it use? Is it being absorbed into strategy, and has it left economics behind? Every research paper in the seven IB journals since 1970, and every IB paper in fourteen neighbouring journals, was placed on a map by what it is about.</p>
-    <div class="stats">
-      <div><b>9,868</b><span>IB papers</span></div>
-      <div><b>21</b><span>journals</span></div>
-      <div><b>57</b><span>years</span></div>
-      <div><b>10</b><span>areas</span></div>
-      <div><b>50</b><span>topics</span></div>
-    </div>
+    <p class="lede">What does IB study, which theories does it use, and how does it relate to strategy and economics? Every dot is one of 9,577 IB papers since 1970, placed by what it is about and coloured by its area.</p>
+    <p class="why">Built as a public good for anyone who has wondered what IB is and how it differs from its neighbours.</p>
+    <label for="sq">Search the IB papers</label>
+    <input id="sq" type="search" autocomplete="off" spellcheck="false" placeholder="a topic, a country, a theory">
+    <p class="tryit" id="stry"></p>
+    <div class="res" id="sres" aria-live="polite"></div>
+    <div class="go"><a class="btn pri" href="#story">Read the story</a><a class="btn ghost" href="/explore/map/">Open the full map</a></div>
   </div>
-  <span class="cue" aria-hidden="true">Scroll</span>
+  <div class="mapbox" id="sheromap" role="img" aria-label="Map of 9,577 IB papers; papers matching the search are highlighted"></div>
 </section>
 
-<section class="band band-wide">
+<section class="band band-wide globesec" id="globesec">
+  <div class="gtext">
+    <h2>Where is IB research written?</h2>
+    <p class="sub">Each point is a university or other institution printed on an IB paper, coloured by continent. It appears in the year of its first IB paper and grows with the number of papers. Drag the globe to turn it; hover over a point for its name.</p>
+    <div class="ticker">
+      <div class="big num" id="gbig">0</div>
+      <p id="gsent"></p>
+      <div class="new" id="gnew"></div>
+      <div class="ctl"><button class="btn small" id="gplay" type="button">Play</button><input id="gscrub" type="range" aria-label="Year"></div>
+      <p class="gmode note" id="gmode"></p>
+      <div class="legend gleg" id="gleg"></div>
+    </div>
+  </div>
+  <div class="gbox"><canvas id="globecv" aria-label="Turning globe of institutions that have published IB papers, by year"></canvas></div>
+</section>
+
+<section class="band band-wide" id="story">
   <h2>How has the field grown, and what does it build on?</h2>
   <p class="sub">Every coloured dot is an IB paper, placed by what it is about; its size shows how often IB papers cite it. Hollow circles are books and papers elsewhere that IB papers cite often. Lines are citations.</p>
   <div class="story" id="mapstory">
@@ -108,7 +122,7 @@
 (() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
-<script src="/static/vendor/d3.min.js?v=202612111935"></script><script src="/static/charts.js?v=202612111935"></script><script src="/static/home.js?v=202612111935"></script>
-<script src="/static/nav.js?v=202612111935" defer></script>
+<script src="/static/vendor/d3.min.js?v=202612111958"></script><script src="/static/charts.js?v=202612111958"></script><script src="/static/vendor/topojson-client.min.js?v=202612111958"></script><script src="/static/hero.js?v=202612111958"></script><script src="/static/globe.js?v=202612111958"></script><script src="/static/home.js?v=202612111958"></script>
+<script src="/static/nav.js?v=202612111958" defer></script>
 </body>
 </html>

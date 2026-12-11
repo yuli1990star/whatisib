@@ -6,7 +6,7 @@
 <title>Method and coverage</title>
 <meta name="description" content="An empirical map of international business research: 9,868 IB papers from 21 journals, 1970 to 2026.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css?v=202612111935">
+<link rel="stylesheet" href="/static/style.css?v=202612111958">
 </head>
 <body>
 <div class="shell">
@@ -43,6 +43,9 @@
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">›</span>Explore</nav>
 <h1>Method</h1>
 <p class="lede">How papers were collected, what counts as international business, how the map is drawn, and where the data are thin.</p>
+
+<h2 id="why">Why this site</h2>
+<p>I am often asked what International Business is and how it differs from strategy, economics and management. Answers usually rest on impressions. This site tries to answer with evidence: it maps every research paper in the seven IB journals since 1970, and the IB papers in 14 neighbouring journals, so that anyone can see what the field studies, which theories it uses and how it relates to its neighbours. It is meant as a public good: free to use, with open code and openly licensed content, and it will be updated as new papers appear.</p>
 
 <h2>What counts as an IB paper</h2>
 <p>Every research article in seven IB journals counts: JIBS, Journal of World Business, International Business Review, Management International Review, Journal of International Management, Global Strategy Journal and Journal of International Business Policy.</p>
@@ -145,6 +148,8 @@
 <li>The journal list is a choice. Book chapters, other IB outlets and working papers are not included.</li>
 </ul>
 <p>Code: <a href="https://github.com/yuli1990star/whatisib" target="_blank" rel="noopener">https://github.com/yuli1990star/whatisib</a>.</p>
+<h2 id="search">Searching the papers</h2>
+<p>The search on the home page covers titles in full. Abstracts are searched through keyword tags: a list of 4,577 research terms (words and short phrases that appear in the titles of at least five papers in the corpus), and for each paper the terms its abstract mentions. The abstracts themselves are not published.</p>
 <h2 id="acknowledgements">Acknowledgements</h2>
 <p>This site was inspired by Justin Frake's <a href="https://whatisstrategy.org" target="_blank" rel="noopener">whatisstrategy.org</a>. Paper records come from <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> (CC0), with publisher records from <a href="https://www.crossref.org" target="_blank" rel="noopener">Crossref</a> and researcher records from <a href="https://orcid.org" target="_blank" rel="noopener">ORCID</a>. Some missing abstracts were completed from <a href="https://www.semanticscholar.org" target="_blank" rel="noopener">Semantic Scholar</a> and <a href="https://www.scopus.com" target="_blank" rel="noopener">Scopus</a> (Elsevier); these abstracts were used only to place and classify papers and are not shown or shared. Maps use <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a> boundaries through <a href="https://github.com/topojson/world-atlas" target="_blank" rel="noopener">world-atlas</a>, and charts are drawn with <a href="https://d3js.org" target="_blank" rel="noopener">D3</a>. The site was built with the help of Claude (Anthropic).</p>
 </div>
@@ -158,6 +163,6 @@
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
 
-<script src="/static/nav.js?v=202612111935" defer></script>
+<script src="/static/nav.js?v=202612111958" defer></script>
 </body>
 </html>
