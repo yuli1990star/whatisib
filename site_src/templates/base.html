@@ -24,7 +24,7 @@
     {% for e in nav.explore %}<li><a href="{{ e.href }}" {% if page == e.id %}aria-current="page"{% endif %}>{{ e.label }}</a></li>
     {% endfor %}</ul>
   </nav>
-  <div class="foot">Built by Yu Li. Data: <a href="https://openalex.org">OpenAlex</a>, as of {{ s.data_date }}. Titles and links only; no abstracts or full text. <a href="{{ s.repo_url }}">Code</a>. Corrections: <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>. Beta.</div>
+  <div class="foot">Built by Yu Li. Data: <a href="https://openalex.org">OpenAlex</a>, as of {{ s.data_date }}. Titles and links only; no abstracts or full text. <a href="{{ s.repo_url }}">Code</a>. Corrections: <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>. <a href="/method/#acknowledgements">Acknowledgements</a>. Beta.</div>
 </aside>
 <main class="main" id="main">
 {% block main %}{% endblock %}

@@ -100,6 +100,7 @@ _name_fix.update(_latin)
 import unicodedata as _ucd
 _NOTPERSON = _re.compile(r"\b(verlag|publishing|publishers|press|gmbh|ltd|inc|editorial board|anonymous)\b", _re.I)   # publishers listed as authors
 _nonlat = lambda s: sum(1 for ch in s or "" if ch.isalpha() and not _ucd.name(ch, "").startswith("LATIN"))
+_HMERGE = {i: g["ids"][0] for g in (json.load(open(D / "manual_merge_people.json")) if (D / "manual_merge_people.json").exists() else []) for i in g["ids"][1:]}
 papers, allp, by_author, authorship = {}, {}, defaultdict(list), {}
 merge = json.load(open(D / "author_merge.json"))
 # ---- keep a merge of two OpenAlex profiles only when the papers support it:
@@ -227,6 +228,7 @@ for l in open(D / "corpus.jsonl"):
         papers[w["work_id"]] = rec          # charts, map and themes use IB papers only
     seen = set()
     ids_here = [merge.get(a.get("author_id"), a.get("author_id")) or _fill.get((w["work_id"], k)) for k, a in enumerate(w["authors"])]
+    ids_here = [_HMERGE.get(x, x) for x in ids_here]
     rec["aids"] = ids_here[:6]
     for k, a in enumerate(w["authors"]):
         aid = ids_here[k]
@@ -290,6 +292,7 @@ _doi = lambda w: (allp[w].get("doi") or "").lower().replace("https://doi.org/", 
 def in_orcid(w, ow):
     return _doi(w) in ow[0] or (allp[w]["title"] or "").lower().strip() in ow[1]
 keep_whole = json.load(open(D / "manual_keep_whole.json")) if (D / "manual_keep_whole.json").exists() else {}
+keep_whole.update({i: "merged by hand after review" for i in set(_HMERGE.values())})
 split_candidates, orcid_kept, orcid_wrong = set(), 0, set()
 for aid in list(by_author):
     wids = by_author[aid]
@@ -332,6 +335,9 @@ print("profiles split into several people:", len({v for v in split_ids.values()}
 json.dump(sorted(split_candidates), open(D / "split_profiles.json", "w"))
 
 _corr = json.load(open(D / "manual_affiliations.json")) if (D / "manual_affiliations.json").exists() else {}
+# profiles of one person, merged by hand after review (with the person's current institution where known)
+for _g in (json.load(open(D / "manual_merge_people.json")) if (D / "manual_merge_people.json").exists() else []):
+    if _g.get("inst"): _corr[_g["ids"][0]] = {"inst": _g["inst"], "year": 2026, "source": _g["source"]}
 _orc_emp = {}
 for l in open(D / "orcid_cache.jsonl"):
     r = json.loads(l); _orc_emp[r["orcid"]] = r.get("employments") or []
