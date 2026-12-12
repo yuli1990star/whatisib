@@ -1081,10 +1081,9 @@ MD = json.load(open(ROOT / "data" / "site" / "methods.json"))
 _d = MD["design"]["series"]; _tot = [sum(_d[k][i] for k in _d) for i in range(len(MD["design"]["x"]))]
 _sh = lambda k, i: _d[k][i] / max(1, _tot[i])
 N.update({"m_n": f"{MD['n_papers']:,}", "m_noabs": f"{MD['n_noabs']:,}", "m_nc": f"{MD['multi']['n']:,}",
-          "m_quant_now": P(_sh("Quantitative", -1)), "m_qual_90": P(_sh("Qualitative", 2)), "m_qual_now": P(_sh("Qualitative", -1)),
+          "m_quant_now": P(_sh("Quantitative", -1)), "m_causal_now": P(MD["ident"]["any"][-1] / MD["ident"]["tot"][-1]), "m_causal_90": P(MD["ident"]["any"][0] / MD["ident"]["tot"][0]), "m_ncausal": f"{sum(MD['ident']['tot']):,}", "m_qual_90": P(_sh("Qualitative", 2)), "m_qual_now": P(_sh("Qualitative", -1)),
           "m_conc_90": P(_sh("Conceptual", 2)), "m_conc_now": P(_sh("Conceptual", -1)),
-          "m_multi_now": P(MD["multi"]["multi"][-1]), "m_multi_90": P(MD["multi"]["multi"][2]), "m_china_now": P(MD["multi"]["china"][-1]), "m_china_90": P(MD["multi"]["china"][2]),
-          "m_theory_now": P(MD["theory"]["any"][-1]), "m_theory_90": P(MD["theory"]["any"][2])})
+          "m_multi_now": P(MD["multi"]["multi"][-1]), "m_multi_90": P(MD["multi"]["multi"][2]), "m_china_now": P(MD["multi"]["china"][-1]), "m_china_90": P(MD["multi"]["china"][2])})
 fill = lambda t: t.format(**N)
 win_ok = lambda arr, ws: arr
 def chart_cfg(name):
@@ -1294,19 +1293,24 @@ def chart_cfg(name):
     if name == "meth_data":
         return {"kind": "lines", "x": MD["data"]["x"], "series": MD["data"]["series"], "names": {}, "fmt": "pct", "tickEvery": 5, "labelAll": False}
     if name == "meth_where":
-        W_ = MD["where"]
-        mk = lambda v, n: [{"label": cname(c), "v": round(x, 5), "n": round(x * n)} for c, x in zip(W_["codes"], v)]
-        return {"kind": "rankbars", "periods": {"Where the authors are": mk(W_["auth"], W_["na"]), "Where the data come from": mk(W_["data"], W_["nd"])},
-                "order": ["Where the authors are", "Where the data come from"]}
+        W_ = MD["where"]; ser = {cname(c): W_["series"][c] for c in W_["codes"]}; ser["Other countries"] = W_["series"]["_other"]
+        return {"kind": "stack", "x": W_["x"], "series": ser, "normalize": True, "tall": True,
+                "colours": ["#4E79A7", "#E15759", "#F28E2B", "#76B7B2", "#59A14F", "#EDC948", "#B07AA1", "#FF9DA7", "#9C755F", "#2F6DB5", "#86BCB6", "#D37295", "#C9CECB"]}
     if name == "meth_multi":
         M_ = MD["multi"]
         return {"kind": "lines", "x": M_["x"], "series": {"One country": M_["single"], "Two or more countries": M_["multi"], "China only": M_["china"]},
                 "names": {}, "fmt": "pct", "tickEvery": 5}
-    if name == "meth_theory":
-        T_ = MD["theory"]
-        return {"kind": "lines", "x": T_["x"], "series": {k.capitalize(): v for k, v in T_["series"].items()}, "names": {}, "fmt": "pct", "tickEvery": 5, "labelAll": False}
     if name == "meth_ident":
-        return {"kind": "lines", "x": MD["ident"]["x"], "series": MD["ident"]["series"], "names": {}, "fmt": "pct", "tickEvery": 5, "labelAll": False}
+        I_ = MD["ident"]; order = sorted(range(len(I_["names"])), key=lambda j: -I_["share"][j][-1])
+        return {"kind": "heat", "rows": [I_["names"][j] for j in order], "cols": I_["windows"],
+                "values": [[round(v, 4) for v in I_["share"][j]] for j in order], "counts": [I_["counts"][j] for j in order], "units": ["share", "number"],
+                "tip": "{v} of quantitative papers in {col} name this method ({n} papers)"}
+    if name == "meth_ident_area":
+        I_ = MD["ident"]; A_ = MD["ident_area"]; ks = [k for k in range(len(REGION_COL)) if str(k) in A_ and A_[str(k)]["n"] >= 30]
+        order = sorted(range(len(I_["names"])), key=lambda j: -sum(A_[str(k)]["c"][j] for k in ks))
+        return {"kind": "heat", "rows": [I_["names"][j] for j in order], "cols": [REGION_NAME[k] for k in ks],
+                "values": [[round(A_[str(k)]["c"][j] / A_[str(k)]["n"], 4) for k in ks] for j in order], "n": [A_[str(k)]["n"] for k in ks],
+                "colLinks": [f"/areas/{slug(REGION_NAME[k])}/" for k in ks], "colColours": [REGION_COL[k] for k in ks]}
     if name == "collab":
         ser = {c: [sum(COLJ[j]["s"][c][k] for j in JLIST) for k in range(len(YRS))] for c in COLT}
         return {"kind": "stack", "x": YRS, "series": ser, "normalize": True, "colours": ["#BAB0AC", "#76B7B2", "#4E79A7", "#F28E2B"],
