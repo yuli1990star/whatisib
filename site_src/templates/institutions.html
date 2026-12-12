@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Institutions in international business research{% endblock %}
+{% block main %}
+<div class="wrap">
+<div class="prose">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">›</span>Explore</nav>
+<h1>Institutions</h1>
+<p>Universities and other institutions printed on IB papers, with the number of IB papers their researchers wrote. A paper counts as IB if it appeared in an IB journal, or if it appeared in one of the other journals, most of the papers closest to it in content are IB papers, and its title or abstract uses an IB term.</p>
+</div>
+{{ table|safe }}
+</div>
+{% endblock %}

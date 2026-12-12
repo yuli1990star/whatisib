@@ -694,6 +694,7 @@ NAV = {"chapters": [{"n": i + 1, "slug": c["slug"], "q": c["q"]} for i, c in enu
                    {"id": "topics", "label": "Topic lifecycles", "href": "/explore/topics/"},
                    {"id": "citations", "label": "Citation network", "href": "/explore/citations/"},
                    {"id": "scholars", "label": "Scholars", "href": "/scholars/"},
+                   {"id": "institutions", "label": "Institutions", "href": "/institutions/"},
                    {"id": "method", "label": "About", "href": "/about/"}]}
 env.globals["nav"] = NAV
 VER = datetime.datetime.now().strftime("%Y%m%d%H%M")
@@ -1630,7 +1631,10 @@ def coauthor_arcs():
   When two countries or regions are linked for the first time, the arc is drawn brighter and their names appear. Dots are sized by the number
   of IB papers with an author there. Hover over a dot for details.</figcaption>
 </figure><script src="/static/vendor/topojson-client.min.js" defer></script><script src="/static/arcs.js" defer></script>'''
-HTML_SECTIONS = {"theory_cards": theory_cards, "inst_table": inst_table, "coauthor_arcs": coauthor_arcs}
+_ITAB = inst_table()
+render("institutions.html", "institutions/index.html", page="institutions", table=_ITAB)
+HTML_SECTIONS = {"theory_cards": theory_cards, "coauthor_arcs": coauthor_arcs,
+                 "inst_table": lambda: _ITAB.replace('</div><script src="/static/insts.js"', '<p class="note"><a href="/institutions/">Open the full list of institutions on its own page</a></p></div><script src="/static/insts.js"', 1)}
 # chapters are rendered last: some charts use the home page series
 for i, c in enumerate(CHAPTERS):
     cc = {"n": i + 1, "title": c["title"], "lede": fill(c["lede"]), "lede_plain": _re.sub("<[^>]+>", "", fill(c["lede"])),
