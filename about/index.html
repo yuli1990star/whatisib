@@ -6,7 +6,7 @@
 <title>About this project and its method</title>
 <meta name="description" content="An empirical map of international business research: 10,583 IB papers from 21 journals, 1970 to 2026.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css?v=202612120905">
+<link rel="stylesheet" href="/static/style.css?v=202612120937">
 </head>
 <body>
 <div class="shell">
@@ -20,9 +20,9 @@
     <li><a href="/chapters/what-is-ib/" ><span class="n">1</span><span>What is IB, and how has the field evolved?</span></a></li>
     <li><a href="/chapters/theories/" ><span class="n">2</span><span>Which theories does IB use?</span></a></li>
     <li><a href="/chapters/rising-and-fading/" ><span class="n">3</span><span>Which topics are rising, and which are fading?</span></a></li>
-    <li><a href="/chapters/who-does-ib/" ><span class="n">4</span><span>Who does IB?</span></a></li>
-    <li><a href="/chapters/neighbouring-fields/" ><span class="n">5</span><span>How close is IB to its neighbouring fields?</span></a></li>
-    <li><a href="/chapters/methods-and-data/" ><span class="n">6</span><span>How is IB research done, and with which data?</span></a></li>
+    <li><a href="/chapters/methods-and-data/" ><span class="n">4</span><span>How is IB research done, and with which data?</span></a></li>
+    <li><a href="/chapters/who-does-ib/" ><span class="n">5</span><span>Who does IB?</span></a></li>
+    <li><a href="/chapters/neighbouring-fields/" ><span class="n">6</span><span>How close is IB to its neighbouring fields?</span></a></li>
     <li><a href="/chapters/world-events/" ><span class="n">7</span><span>Which world events has IB studied?</span></a></li>
     </ol>
     <h2>Explore</h2>
@@ -84,7 +84,7 @@
 <p>Each paper has one main topic, which sets its colour and its place in the counts. About a third of papers sit almost as close to a second topic; topic pages list these under "Also close to this topic".</p>
 
 <h2>How close IB is to other fields</h2>
-<p>Chapter 5 measures overlap with a simple test. For each five-year window and each field journal (SMJ, Academy of Management Journal, American Economic Review, Journal of Marketing, Journal of Finance, Journal of Applied Psychology), we draw equal numbers of papers from the seven IB journals and from the field journal, up to 1,500 each. For every IB paper in the pool we find the ten papers whose vectors are most similar to its own and count how many come from the field journal. The chart shows the average count. If the two sets of papers could not be told apart, it would be about five; if they had nothing in common, zero. The draw is repeated three times and averaged. Only the comparison journals' papers are used for this; they are not listed on the site unless they qualify as IB papers.</p>
+<p>Chapter 6 measures overlap with a simple test. For each five-year window and each field journal (SMJ, Academy of Management Journal, American Economic Review, Journal of Marketing, Journal of Finance, Journal of Applied Psychology), we draw equal numbers of papers from the seven IB journals and from the field journal, up to 1,500 each. For every IB paper in the pool we find the ten papers whose vectors are most similar to its own and count how many come from the field journal. The chart shows the average count. If the two sets of papers could not be told apart, it would be about five; if they had nothing in common, zero. The draw is repeated three times and averaged. Only the comparison journals' papers are used for this; they are not listed on the site unless they qualify as IB papers.</p>
 <p>A second, cruder measure compares the average vector of all IB-journal papers in a window with the average vector of the field journal's papers (cosine similarity; 1 would mean identical averages). It shows the same rise and fall for SMJ. Here it is with JIBS alone standing in for the IB journals:</p>
 </div>
 <table class="ui small"><thead><tr><th>Field</th><th class="r">1980-1984</th><th class="r">1985-1989</th><th class="r">1990-1994</th><th class="r">1995-1999</th><th class="r">2000-2004</th><th class="r">2005-2009</th><th class="r">2010-2014</th><th class="r">2015-2019</th><th class="r">2020-2024</th></tr></thead><tbody><tr><td>Strategy (SMJ)</td><td class="r num">0.945</td><td class="r num">0.944</td><td class="r num">0.962</td><td class="r num">0.968</td><td class="r num">0.971</td><td class="r num">0.972</td><td class="r num">0.969</td><td class="r num">0.969</td><td class="r num">0.963</td></tr><tr><td>Economics (AER)</td><td class="r num">0.923</td><td class="r num">0.918</td><td class="r num">0.911</td><td class="r num">0.914</td><td class="r num">0.911</td><td class="r num">0.919</td><td class="r num">0.917</td><td class="r num">0.921</td><td class="r num">0.914</td></tr><tr><td>Marketing (JM)</td><td class="r num">0.931</td><td class="r num">0.930</td><td class="r num">0.937</td><td class="r num">0.939</td><td class="r num">0.942</td><td class="r num">0.936</td><td class="r num">0.932</td><td class="r num">0.931</td><td class="r num">0.920</td></tr><tr><td>Finance (JF)</td><td class="r num">0.907</td><td class="r num">0.902</td><td class="r num">0.888</td><td class="r num">0.902</td><td class="r num">0.892</td><td class="r num">0.911</td><td class="r num">0.903</td><td class="r num">0.905</td><td class="r num">0.898</td></tr><tr><td>Org. behaviour (JAP)</td><td class="r num">0.871</td><td class="r num">0.866</td><td class="r num">0.894</td><td class="r num">0.889</td><td class="r num">0.888</td><td class="r num">0.898</td><td class="r num">0.905</td><td class="r num">0.893</td><td class="r num">0.893</td></tr></tbody></table>
@@ -172,8 +172,8 @@
 (() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
-<script src="/static/suggest.js?v=202612120905"></script>
+<script src="/static/suggest.js?v=202612120937"></script>
 
-<script src="/static/nav.js?v=202612120905" defer></script>
+<script src="/static/nav.js?v=202612120937" defer></script>
 </body>
 </html>
