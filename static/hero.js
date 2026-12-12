@@ -114,7 +114,7 @@
   }
   // tell the globe below what the reader searched for (not the automatic examples)
   const emit = (h, v) => dispatchEvent(new CustomEvent('wib:search', { detail: { hit: h, q: v } }));
-  const EX = ['expatriate', 'institutional voids', 'China', 'liability of foreignness', 'family firms', 'sanctions', 'born global', 'climate', 'subsidiary', 'corruption'];
+  const EX = ['geopolitics', 'cross-border', 'host country', 'global value chain', 'liability of foreignness', 'institutional voids', 'expatriate', 'sanctions', 'born global', 'subsidiary', 'China', 'corruption'];
   document.getElementById('stry').innerHTML = 'Try: ' + EX.slice(0, 6).map(e => `<button type="button">${e}</button>`).join(', ');
   document.querySelectorAll('#stry button').forEach(b => b.onclick = () => { stopDemo(); q.value = b.textContent; search(q.value, true); });
   let demo = !reduce, di = 0, timer = null;

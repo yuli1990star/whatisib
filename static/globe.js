@@ -24,7 +24,7 @@
     scrub.min = Y0; scrub.max = Y1;
   }
   const cum = (k, y) => { let s = 0; for (const [yy, n] of byYear[k]) if (yy <= y) s += n; return s; };
-  let W, H, proj, path, rot = [-10, -22], t, playing = false, last = null, dragging = false, visible = false, started = false, shown = -1;
+  let hov = false, lastMove = 0, W, H, proj, path, rot = [-10, -22], t, playing = false, last = null, dragging = false, visible = false, started = false, shown = -1;
   function size() {
     const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
     W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -62,7 +62,7 @@
     if (last == null) last = now; const dt = Math.min(64, now - last); last = now;
     if (visible) {
       if (playing) { t = Math.min(Y1 + .999, t + dt / (label ? 380 : 520)); if (t >= Y1 + .999) { playing = false; btn.textContent = 'Replay'; } }
-      if (!dragging && !reduce) rot[0] += dt * .006;
+      if (!dragging && !reduce && !(hov && performance.now() - lastMove > 120)) rot[0] += dt * .006;
       update(); draw();
     }
     requestAnimationFrame(frame);
@@ -77,7 +77,9 @@
   scrub.oninput = () => { t = +scrub.value; playing = false; btn.textContent = 'Play'; };
   d3.select(cv).call(d3.drag().on('start', () => { dragging = true; }).on('drag', e => { const k = 75 / proj.scale(); rot = [rot[0] + e.dx * k * 1.6, Math.max(-70, Math.min(70, rot[1] - e.dy * k * 1.6))]; }).on('end', () => { dragging = false; }));
   const tip = document.createElement('div'); tip.className = 'tip arcs-tip'; document.body.appendChild(tip);
+  cv.addEventListener('mouseenter', () => { hov = true; lastMove = performance.now(); });
   cv.addEventListener('mousemove', e => {
+    hov = true; lastMove = performance.now();
     if (dragging) return;
     const b = cv.getBoundingClientRect(), x = e.clientX - b.left, yy = e.clientY - b.top, y = Math.min(Y1, Math.floor(t)), c = [-rot[0], -rot[1]];
     let best = -1, bd = 8;
@@ -87,7 +89,7 @@
     tip.innerHTML = `<b>${I[best][2]}</b>${n} ${label ? 'matching ' : 'IB '}${n === 1 ? 'paper' : 'papers'} by ${y}; first in ${first[best]}`;
     tip.style.display = 'block'; tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 10) + 'px';
   });
-  cv.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+  cv.addEventListener('mouseleave', () => { hov = false; tip.style.display = 'none'; });
   addEventListener('wib:search', e => { const h = e.detail.hit; if (!h || !h.length) restart(d3.range(N), ''); else restart(h, e.detail.q); });
   new IntersectionObserver(es => {
     visible = es[0].isIntersecting;

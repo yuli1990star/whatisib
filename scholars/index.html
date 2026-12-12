@@ -6,7 +6,7 @@
 <title>Scholars of international business</title>
 <meta name="description" content="An empirical map of international business research: 10,583 IB papers from 21 journals, 1970 to 2026.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css?v=202612120833">
+<link rel="stylesheet" href="/static/style.css?v=202612120905">
 </head>
 <body>
 <div class="shell">
@@ -22,7 +22,8 @@
     <li><a href="/chapters/rising-and-fading/" ><span class="n">3</span><span>Which topics are rising, and which are fading?</span></a></li>
     <li><a href="/chapters/who-does-ib/" ><span class="n">4</span><span>Who does IB?</span></a></li>
     <li><a href="/chapters/neighbouring-fields/" ><span class="n">5</span><span>How close is IB to its neighbouring fields?</span></a></li>
-    <li><a href="/chapters/world-events/" ><span class="n">6</span><span>Which world events has IB studied?</span></a></li>
+    <li><a href="/chapters/methods-and-data/" ><span class="n">6</span><span>How is IB research done, and with which data?</span></a></li>
+    <li><a href="/chapters/world-events/" ><span class="n">7</span><span>Which world events has IB studied?</span></a></li>
     </ol>
     <h2>Explore</h2>
     <ul>
@@ -31,10 +32,10 @@
     <li><a href="/explore/topics/" >Topic lifecycles</a></li>
     <li><a href="/explore/citations/" >Citation network</a></li>
     <li><a href="/scholars/" aria-current="page">Scholars</a></li>
-    <li><a href="/method/" >Method and data</a></li>
+    <li><a href="/about/" >About</a></li>
     </ul>
   </nav>
-  <div class="foot">Built by Yu Li. Data: <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a>, as of 10 December 2026. Titles and links only; no abstracts or full text. <a href="https://github.com/yuli1990star/whatisib" target="_blank" rel="noopener">Code</a>. Corrections: <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>. <a href="/method/#acknowledgements">Acknowledgements</a>. Beta.</div>
+  <div class="foot">Built by Yu Li. Data: <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a>, as of 10 December 2026. Titles and links only; no abstracts or full text. <a href="https://github.com/yuli1990star/whatisib" target="_blank" rel="noopener">Code</a>. Corrections: <a href="mailto:corrections@whatisib.org">corrections@whatisib.org</a>. <a href="/about/#acknowledgements">Acknowledgements</a>. Beta.</div>
 </aside>
 <main class="main" id="main">
 
@@ -46,10 +47,8 @@
 </div>
 <div class="finder ui">
   <input type="search" id="q" placeholder="Search by name or institution" aria-label="Search by name or institution">
-  <label>IB papers published <select id="per">
-    <option value="">at any time</option>
-    <option value="2020-2026">2020 or later</option><option value="2010-2019">2010 to 2019</option><option value="2000-2009">2000 to 2009</option><option value="1990-1999">1990 to 1999</option><option value="1960-1989">before 1990</option>
-  </select></label>
+  <div class="yrange" id="pyr"><span class="yrl">IB papers published <b id="pyrl">at any time</b></span>
+    <span class="yrs"><input type="range" id="py0" aria-label="From year"><input type="range" id="py1" aria-label="To year"></span></div>
   <details class="jfilter" id="jr"><summary>Journals: <b id="jrl">all</b></summary>
     <div class="jpanel"><div class="jquick"><button type="button" data-q="all" aria-pressed="true">All</button><button type="button" data-q="ib">IB journals</button><button type="button" data-q="other">Other journals</button><button type="button" data-q="none">Clear all</button></div>
     <label><input type="checkbox" value="0" checked> Journal of International Business Studies</label><label><input type="checkbox" value="1" checked> Journal of World Business</label><label><input type="checkbox" value="2" checked> International Business Review</label><label><input type="checkbox" value="3" checked> Management International Review</label><label><input type="checkbox" value="4" checked> Journal of International Management</label><label><input type="checkbox" value="5" checked> Global Strategy Journal</label><label><input type="checkbox" value="6" checked> Journal of International Business Policy</label><label><input type="checkbox" value="7" checked> Academy of Management Journal</label><label><input type="checkbox" value="8" checked> Academy of Management Review</label><label><input type="checkbox" value="9" checked> Administrative Science Quarterly</label><label><input type="checkbox" value="10" checked> American Economic Review</label><label><input type="checkbox" value="11" checked> Journal of Applied Psychology</label><label><input type="checkbox" value="12" checked> Journal of Finance</label><label><input type="checkbox" value="13" checked> Journal of Management</label><label><input type="checkbox" value="14" checked> Journal of Management Studies</label><label><input type="checkbox" value="15" checked> Journal of Marketing</label><label><input type="checkbox" value="16" checked> Management Science</label><label><input type="checkbox" value="17" checked> Organization Science</label><label><input type="checkbox" value="18" checked> Strategic Entrepreneurship Journal</label><label><input type="checkbox" value="19" checked> Strategic Management Journal</label><label><input type="checkbox" value="20" checked> Strategy Science</label></div>
@@ -62,7 +61,7 @@
     <th class="hide-sm">Affiliation</th>
     <th class="r"><button data-k="ib"><span id="ibh">IB papers</span> <span class="sa" aria-hidden="true"></span></button></th>
     <th class="r hide-sm"><button data-k="sh">IB share <span class="sa" aria-hidden="true"></span></button></th>
-    <th class="r hide-sm"><button data-k="l">Years <span class="sa" aria-hidden="true"></span></button></th>
+    <th class="r hide-sm"><button data-k="l">Active years <span class="sa" aria-hidden="true"></span></button></th>
   </tr></thead>
   <tbody id="rows"></tbody>
 </table>
@@ -77,8 +76,8 @@
 (() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
-<script src="/static/suggest.js?v=202612120833"></script>
-<script src="/static/scholars.js?v=202612120833" defer></script>
-<script src="/static/nav.js?v=202612120833" defer></script>
+<script src="/static/suggest.js?v=202612120905"></script>
+<script src="/static/scholars.js?v=202612120905" defer></script>
+<script src="/static/nav.js?v=202612120905" defer></script>
 </body>
 </html>

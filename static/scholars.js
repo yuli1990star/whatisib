@@ -22,6 +22,15 @@
   document.querySelectorAll("#jr .jquick button").forEach(bt => bt.addEventListener("click", () => {
     const q = bt.dataset.q; boxes.forEach(b => b.checked = q !== "none" && (q === "all" || (q === "ib") === IBSET.has(+b.value)));
     document.querySelectorAll("#jr .jquick button").forEach(x => x.setAttribute("aria-pressed", x === bt)); syncJ(); page = 0; view(); }));
+  // years: two handles on one track
+  let YMIN = 9999, YMAX = 0; for (const d of data) for (const c of d.ps) { const y = c % 10000; if (y < YMIN) YMIN = y; if (y > YMAX) YMAX = y; }
+  const y0in = $("py0"), y1in = $("py1");
+  for (const el of [y0in, y1in]) { el.min = YMIN; el.max = YMAX; el.step = 1; }
+  y0in.value = YMIN; y1in.value = YMAX;
+  const getPer = () => { const a = Math.min(+y0in.value, +y1in.value), b = Math.max(+y0in.value, +y1in.value);
+    $("pyrl").textContent = a === YMIN && b === YMAX ? "at any time" : a === b ? `in ${a}` : `${a} to ${b}`;
+    const tr = $("pyr").querySelector(".yrs"); tr.style.setProperty("--a", ((a - YMIN) / (YMAX - YMIN) * 100) + "%"); tr.style.setProperty("--b", ((b - YMIN) / (YMAX - YMIN) * 100) + "%");
+    return a === YMIN && b === YMAX ? null : [a, b]; };
   function count(d, per) {
     if (!per && !jset) return d.ib;
     let n = 0;
@@ -38,7 +47,7 @@
     const q = fold($("q").value.trim());
     // each search word must match the start of a word in the name or affiliation ("li" finds Li and Liu, not Ahlström)
     const res = q ? q.split(/\s+/).map(t => new RegExp("(^|[\\s\\-'(.,])" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))) : [];
-    const per = $("per").value ? $("per").value.split("-").map(Number) : null;
+    const per = getPer();
     const filtered = !!per || !!jset;
     $("ibh").textContent = filtered ? "IB papers in selection" : "IB papers";
     let v = [];
@@ -73,7 +82,7 @@
     if (!userSorted) { if ($("q").value.trim()) { sortK = "n"; dir = 1; } else { sortK = "ib"; dir = -1; } }
     view();
   });
-  $("per").addEventListener("change", () => { page = 0; view(); });
+  for (const el of [y0in, y1in]) el.addEventListener("input", () => { page = 0; view(); });
   $("prev").onclick = () => { page--; view(); };
   $("next").onclick = () => { page++; view(); };
   document.querySelectorAll("th button").forEach(b => b.onclick = () => {
