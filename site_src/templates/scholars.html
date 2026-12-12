@@ -9,10 +9,8 @@
 </div>
 <div class="finder ui">
   <input type="search" id="q" placeholder="Search by name or institution" aria-label="Search by name or institution">
-  <label>IB papers published <select id="per">
-    <option value="">at any time</option>
-    {% for p in s.periods %}<option value="{{ p[0] }}-{{ p[1] }}">{{ p[2] }}</option>{% endfor %}
-  </select></label>
+  <div class="yrange" id="pyr"><span class="yrl">IB papers published <b id="pyrl">at any time</b></span>
+    <span class="yrs"><input type="range" id="py0" aria-label="From year"><input type="range" id="py1" aria-label="To year"></span></div>
   <details class="jfilter" id="jr"><summary>Journals: <b id="jrl">all</b></summary>
     <div class="jpanel"><div class="jquick"><button type="button" data-q="all" aria-pressed="true">All</button><button type="button" data-q="ib">IB journals</button><button type="button" data-q="other">Other journals</button><button type="button" data-q="none">Clear all</button></div>
     {% for j in s.jlist %}<label><input type="checkbox" value="{{ loop.index0 }}" checked> {{ j }}</label>{% endfor %}</div>
@@ -25,7 +23,7 @@
     <th class="hide-sm">Affiliation</th>
     <th class="r"><button data-k="ib"><span id="ibh">IB papers</span> <span class="sa" aria-hidden="true"></span></button></th>
     <th class="r hide-sm"><button data-k="sh">IB share <span class="sa" aria-hidden="true"></span></button></th>
-    <th class="r hide-sm"><button data-k="l">Years <span class="sa" aria-hidden="true"></span></button></th>
+    <th class="r hide-sm"><button data-k="l">Active years <span class="sa" aria-hidden="true"></span></button></th>
   </tr></thead>
   <tbody id="rows"></tbody>
 </table>

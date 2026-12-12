@@ -48,11 +48,11 @@
   <tbody>{% for e in events %}<tr data-year="{{ e.year }}" data-event="{{ e.event }}" data-category="{{ e.category }}" data-n="{{ e.n }}" data-first="{{ e.first or '' }}" data-lag="{{ '' if e.lag is none else e.lag }}" data-peak="{{ e.peak or '' }}">
     <td class="num">{{ e.year }}</td><td><span class="sw" style="background:{{ e.colour }}"></span>{{ e.event }}</td><td>{{ e.category }}</td><td class="num">{{ e.n }}</td><td class="num">{{ e.first or '' }}</td><td class="num">{{ '' if e.lag is none else e.lag }}</td><td class="num">{{ e.peak or '' }}</td></tr>{% endfor %}</tbody>
 </table>
-<p class="note">Click a column heading to sort. The list of events and the keywords used to find papers are on the <a href="/method/">Method</a> page.</p>
+<p class="note">Click a column heading to sort. The list of events and the keywords used to find papers are on the <a href="/about/">About</a> page.</p>
 
 {% if c.next %}<div class="upnext"><small>Up next</small><h2>Chapter {{ c.next.n }}: {{ c.next.q }}</h2><a class="btn" href="/chapters/{{ c.next.slug }}/">Continue reading</a></div>
 {% else %}<div class="upnext"><small>That is the last chapter</small><h2>Explore the data yourself</h2><a class="btn" href="/explore/map/">Open the map</a>
-<div class="links">{% if c.prev %}<a href="/chapters/{{ c.prev.slug }}/">Chapter {{ c.prev.n }}: {{ c.prev.q }}</a>{% endif %}<a href="/scholars/">Scholars</a><a href="/method/">About this project</a></div></div>{% endif %}
+<div class="links">{% if c.prev %}<a href="/chapters/{{ c.prev.slug }}/">Chapter {{ c.prev.n }}: {{ c.prev.q }}</a>{% endif %}<a href="/scholars/">Scholars</a><a href="/about/">About this project</a></div></div>{% endif %}
 </div>
 {% endblock %}
 {% block scripts %}<script id="evp" type="application/json">{{ evp|safe }}</script>

@@ -694,7 +694,7 @@ NAV = {"chapters": [{"n": i + 1, "slug": c["slug"], "q": c["q"]} for i, c in enu
                    {"id": "topics", "label": "Topic lifecycles", "href": "/explore/topics/"},
                    {"id": "citations", "label": "Citation network", "href": "/explore/citations/"},
                    {"id": "scholars", "label": "Scholars", "href": "/scholars/"},
-                   {"id": "method", "label": "Method and data", "href": "/method/"}]}
+                   {"id": "method", "label": "About", "href": "/about/"}]}
 env.globals["nav"] = NAV
 VER = datetime.datetime.now().strftime("%Y%m%d%H%M")
 def render(tpl, path, **kw):
@@ -704,6 +704,8 @@ def render(tpl, path, **kw):
     html = _re.sub(r'<a href="(https?://(?!(?:www\.)?whatisib\.org)[^"]+)"(?! target)', r'<a href="\1" target="_blank" rel="noopener"', html)   # outside links open in a new tab
     p.write_text(html)
 
+(OUT / "method").mkdir(exist_ok=True)
+(OUT / "method" / "index.html").write_text('<!doctype html><meta charset="utf-8"><title>Moved</title><meta http-equiv="refresh" content="0; url=/about/"><link rel="canonical" href="https://whatisib.org/about/"><script>location.replace("/about/"+location.hash)</script><a href="/about/">This page is now About</a>')
 if map_files:
     (OUT / "static" / "map" / "meta").mkdir(parents=True)
     (OUT / "static" / "map" / "points.json").write_text(json.dumps(map_files["points"], separators=(",", ":")))
@@ -1073,6 +1075,16 @@ N.update({
      "ev_ukr": "Russia-Ukraine War", "ev_gfc": "Global financial crisis", "ev_terror": "September 11 attacks and terrorism", "ev_bri": "Belt and Road Initiative",
      "ev_brexit": "Brexit", "ev_paris": "Paris climate agreement", "ev_rana": "Rana Plaza collapse", "ev_ai": "Generative AI (ChatGPT)", "ev_ifrs": "Mandatory IFRS adoption"}.items()},
 })
+
+# ---- methods and data chapter (src/17_methods_data.py)
+MD = json.load(open(ROOT / "data" / "site" / "methods.json"))
+_d = MD["design"]["series"]; _tot = [sum(_d[k][i] for k in _d) for i in range(len(MD["design"]["x"]))]
+_sh = lambda k, i: _d[k][i] / max(1, _tot[i])
+N.update({"m_n": f"{MD['n_papers']:,}", "m_noabs": f"{MD['n_noabs']:,}", "m_nc": f"{MD['multi']['n']:,}",
+          "m_quant_now": P(_sh("Quantitative", -1)), "m_qual_90": P(_sh("Qualitative", 2)), "m_qual_now": P(_sh("Qualitative", -1)),
+          "m_conc_90": P(_sh("Conceptual", 2)), "m_conc_now": P(_sh("Conceptual", -1)),
+          "m_multi_now": P(MD["multi"]["multi"][-1]), "m_multi_90": P(MD["multi"]["multi"][2]), "m_china_now": P(MD["multi"]["china"][-1]), "m_china_90": P(MD["multi"]["china"][2]),
+          "m_theory_now": P(MD["theory"]["any"][-1]), "m_theory_90": P(MD["theory"]["any"][2])})
 fill = lambda t: t.format(**N)
 win_ok = lambda arr, ws: arr
 def chart_cfg(name):
@@ -1276,6 +1288,25 @@ def chart_cfg(name):
             tot = sum(INST[p].values())
             per[p] = [{"label": i, "v": round(v / tot, 5), "n": round(v, 1)} for i, v in INST[p].most_common(15)]
         return {"kind": "rankbars", "periods": per, "order": list(PER)}
+    if name == "meth_design":
+        return {"kind": "stack", "x": MD["design"]["x"], "series": MD["design"]["series"], "normalize": True, "tall": True,
+                "colours": ["#4E79A7", "#F28E2B", "#EDC948", "#B07AA1", "#76B7B2", "#E15759", "#59A14F", "#BAB0AC"]}
+    if name == "meth_data":
+        return {"kind": "lines", "x": MD["data"]["x"], "series": MD["data"]["series"], "names": {}, "fmt": "pct", "tickEvery": 5, "labelAll": False}
+    if name == "meth_where":
+        W_ = MD["where"]
+        mk = lambda v, n: [{"label": cname(c), "v": round(x, 5), "n": round(x * n)} for c, x in zip(W_["codes"], v)]
+        return {"kind": "rankbars", "periods": {"Where the authors are": mk(W_["auth"], W_["na"]), "Where the data come from": mk(W_["data"], W_["nd"])},
+                "order": ["Where the authors are", "Where the data come from"]}
+    if name == "meth_multi":
+        M_ = MD["multi"]
+        return {"kind": "lines", "x": M_["x"], "series": {"One country": M_["single"], "Two or more countries": M_["multi"], "China only": M_["china"]},
+                "names": {}, "fmt": "pct", "tickEvery": 5}
+    if name == "meth_theory":
+        T_ = MD["theory"]
+        return {"kind": "lines", "x": T_["x"], "series": {k.capitalize(): v for k, v in T_["series"].items()}, "names": {}, "fmt": "pct", "tickEvery": 5, "labelAll": False}
+    if name == "meth_ident":
+        return {"kind": "lines", "x": MD["ident"]["x"], "series": MD["ident"]["series"], "names": {}, "fmt": "pct", "tickEvery": 5, "labelAll": False}
     if name == "collab":
         ser = {c: [sum(COLJ[j]["s"][c][k] for j in JLIST) for k in range(len(YRS))] for c in COLT}
         return {"kind": "stack", "x": YRS, "series": ser, "normalize": True, "colours": ["#BAB0AC", "#76B7B2", "#4E79A7", "#F28E2B"],
@@ -1491,7 +1522,7 @@ _rev["criteria"], _rev["criteria_out"] = _cin, _cout
 _man = json.load(open(D / "manual_ib.json")) if (D / "manual_ib.json").exists() else {"include": []}
 _rev["manual"] = [{"title": _cw[r[0]]["title"], "journal": journals[_cw[r[0]]["journal"]]["name"], "year": _cw[r[0]]["year"], "doi": _cw[r[0]]["doi"],
                    "reason": r[1] if len(r) > 1 else ""} for r in _man.get("include", []) if r[0] in _cw]
-render("method.html", "method/index.html", page="method", boundary=_bnd, review=_rev, theories=TH["patterns"], journals=jt, decades=decades, coverage=coverage,
+render("method.html", "about/index.html", page="about", boundary=_bnd, review=_rev, theories=TH["patterns"], journals=jt, decades=decades, coverage=coverage,
        rob=rob, jibs_table=jibs_table, n_other_journals=len(journals) - 7, n_search_terms=f"{len(json.load(open(OUT / "static" / "home" / "search.json"))["vocab"]):,}" if (OUT / "static" / "home" / "search.json").exists() else "several thousand")
 (OUT / "static" / "scholars.json").write_text(json.dumps(
     {"ib": [k for k, j in enumerate(SJ) if journals[j]["group"] in IB_GROUPS],

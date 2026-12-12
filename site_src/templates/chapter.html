@@ -28,8 +28,8 @@
   <small>Up next</small>
   <h2>Chapter {{ c.next.n }}: {{ c.next.q }}</h2>
   <a class="btn" href="/chapters/{{ c.next.slug }}/">Continue reading</a>
-  <div class="links">{% if c.prev %}<a href="/chapters/{{ c.prev.slug }}/">Chapter {{ c.prev.n }}: {{ c.prev.q }}</a>{% else %}<a href="/">Home</a>{% endif %}<a href="/explore/map/">Explore the data</a><a href="/method/">About this project</a></div>
-</div>{% else %}<div class="upnext"><small>That is the last chapter</small><h2>Explore the data yourself</h2><a class="btn" href="/explore/map/">Open the map</a><div class="links"><a href="/">Home</a><a href="/scholars/">Scholars</a><a href="/method/">About this project</a></div></div>{% endif %}
+  <div class="links">{% if c.prev %}<a href="/chapters/{{ c.prev.slug }}/">Chapter {{ c.prev.n }}: {{ c.prev.q }}</a>{% else %}<a href="/">Home</a>{% endif %}<a href="/explore/map/">Explore the data</a><a href="/about/">About this project</a></div>
+</div>{% else %}<div class="upnext"><small>That is the last chapter</small><h2>Explore the data yourself</h2><a class="btn" href="/explore/map/">Open the map</a><div class="links"><a href="/">Home</a><a href="/scholars/">Scholars</a><a href="/about/">About this project</a></div></div>{% endif %}
 </div>
 <script type="application/json" id="chdata">{{ chdata|safe }}</script>
 {% endblock %}

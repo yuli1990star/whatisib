@@ -550,3 +550,8 @@ details summary { cursor: pointer; color: var(--ib); font: 400 .9rem var(--sans)
 .sugg li .sn { color: var(--graphite); font-size: .78rem; font-variant-numeric: tabular-nums; }
 .sugg li:hover, .sugg li.on { background: #EEF3F7; }
 #iq { min-width: 17rem; }
+
+/* scholars finder: wider search box, filters pushed right */
+.finder .sgwrap { flex: 0 0 min(25rem, 100%); }
+.finder .sgwrap input[type=search] { width: 100%; }
+.finder .yrange { margin-left: 1.5rem; }
