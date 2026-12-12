@@ -6,7 +6,7 @@
 <title>Internationalization and MNE strategy: an area of IB research</title>
 <meta name="description" content="An empirical map of international business research: 10,583 IB papers from 21 journals, 1970 to 2026.">
 <link rel="preload" href="/static/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/style.css?v=202612120937">
+<link rel="stylesheet" href="/static/style.css?v=202612121026">
 </head>
 <body>
 <div class="shell">
@@ -32,6 +32,7 @@
     <li><a href="/explore/topics/" >Topic lifecycles</a></li>
     <li><a href="/explore/citations/" >Citation network</a></li>
     <li><a href="/scholars/" >Scholars</a></li>
+    <li><a href="/institutions/" >Institutions</a></li>
     <li><a href="/about/" >About</a></li>
     </ul>
   </nav>
@@ -68,11 +69,11 @@
 (() => { const s = document.getElementById("side"), b = s.querySelector(".menu-toggle");
   b.addEventListener("click", () => { const o = s.classList.toggle("open"); b.setAttribute("aria-expanded", o); }); })();
 </script>
-<script src="/static/suggest.js?v=202612120937"></script>
-<script src="/static/vendor/d3.min.js?v=202612120937"></script><script src="/static/charts.js?v=202612120937"></script>
+<script src="/static/suggest.js?v=202612121026"></script>
+<script src="/static/vendor/d3.min.js?v=202612121026"></script><script src="/static/charts.js?v=202612121026"></script>
 <script>(() => { const d = JSON.parse(document.getElementById("adata").textContent);
   const sm = d.share.map((v, i) => { const z = [i - 1, i, i + 1].filter(k => k >= 0 && k < d.share.length && d.share[k] != null); return z.length ? z.reduce((a, k) => a + d.share[k], 0) / z.length : null; });
   WIBcharts.lines(document.getElementById("atrend"), { x: d.years, series: { [d.label]: sm }, names: { [d.label]: "" }, fmt: "pct", hl: [d.label], compact: false, tickEvery: 5 }); })();</script>
-<script src="/static/nav.js?v=202612120937" defer></script>
+<script src="/static/nav.js?v=202612121026" defer></script>
 </body>
 </html>

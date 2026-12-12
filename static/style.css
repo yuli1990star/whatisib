@@ -555,3 +555,4 @@ details summary { cursor: pointer; color: var(--ib); font: 400 .9rem var(--sans)
 .finder .sgwrap { flex: 0 0 min(25rem, 100%); }
 .finder .sgwrap input[type=search] { width: 100%; }
 .finder .yrange { margin-left: 1.5rem; }
+.wrap > .itab .secnote { text-align: left; margin-left: 0; max-width: 46rem; }
